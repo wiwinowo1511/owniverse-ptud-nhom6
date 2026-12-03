@@ -376,4 +376,43 @@ VALUES
     'Phí và thời gian giao hàng sẽ được cập nhật'
   ) ON CONFLICT (Code) DO NOTHING;
 
+-- Coupon không hết hạn dùng NULL; thời điểm sale cố định dùng UTC+07 (Asia/Ho_Chi_Minh).
+-- SAVE10 dùng ngưỡng 500000.01 để biểu diễn điều kiện OrderAmount > 500000
+-- với kiểu DECIMAL(18,2), khi so sánh mức đơn tối thiểu theo >=.
+INSERT INTO public.Coupons
+  (Code, DiscountType, DiscountValue, MinOrderAmount, UsageLimit, StartsAt, ExpiresAt, IsActive)
+SELECT coupon.Code, coupon.DiscountType, coupon.DiscountValue, coupon.MinOrderAmount,
+       coupon.UsageLimit, coupon.StartsAt, coupon.ExpiresAt, coupon.IsActive
+FROM (
+  VALUES
+    ('SAVE10', 'Percent', 10::DECIMAL(18,2), 500000.01::DECIMAL(18,2), 100::INT,
+     CURRENT_TIMESTAMP, NULL::TIMESTAMP WITH TIME ZONE, TRUE),
+    ('SAVE20', 'Percent', 20::DECIMAL(18,2), 800000.00::DECIMAL(18,2), 100::INT,
+     CURRENT_TIMESTAMP, NULL::TIMESTAMP WITH TIME ZONE, TRUE)
+) AS coupon(Code, DiscountType, DiscountValue, MinOrderAmount, UsageLimit, StartsAt, ExpiresAt, IsActive)
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM public.Coupons existing
+  WHERE existing.Code = coupon.Code
+)
+ON CONFLICT (Code) DO NOTHING;
+
+-- SALE1212 dùng MinOrderAmount mặc định của schema; không đặt ngưỡng đơn tối thiểu.
+INSERT INTO public.Coupons
+  (Code, DiscountType, DiscountValue, UsageLimit, StartsAt, ExpiresAt, IsActive)
+SELECT
+  'SALE1212',
+  'Percent',
+  20,
+  NULL,
+  TIMESTAMPTZ '2026-12-12 00:00:00+07:00',
+  TIMESTAMPTZ '2026-12-13 00:00:00+07:00',
+  TRUE
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM public.Coupons existing
+  WHERE existing.Code = 'SALE1212'
+)
+ON CONFLICT (Code) DO NOTHING;
+
 COMMIT;

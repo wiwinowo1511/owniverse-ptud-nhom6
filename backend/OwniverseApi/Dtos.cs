@@ -99,17 +99,21 @@ public sealed record OrderItemDto(
     int VariantId,
     string ProductName,
     string Sku,
-    int UnitPrice,
+    string? Size,
+    string? Color,
+    decimal UnitPrice,
     int Quantity,
-    int LineTotal);
+    decimal LineTotal);
 
 public sealed record OrderDto(
     int Id,
     string Code,
+    int? CouponId,
     string ReceiverName,
     string ReceiverPhone,
     string ShippingAddress,
     string Note,
+    decimal DiscountAmount,
     decimal ShippingFee,
     decimal TotalAmount,
     string Status,
