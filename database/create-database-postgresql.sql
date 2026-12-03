@@ -217,7 +217,7 @@ CREATE TABLE public.Coupons (
     UsageLimit         INT               NULL,       -- NULL = không giới hạn
     PerUserLimit       INT               NOT NULL DEFAULT 1,
     StartsAt           TIMESTAMP WITH TIME ZONE         NOT NULL,
-    ExpiresAt          TIMESTAMP WITH TIME ZONE         NOT NULL,
+    ExpiresAt          TIMESTAMP WITH TIME ZONE         NULL,
     IsActive           BOOLEAN               NOT NULL DEFAULT TRUE,
     CreatedAt          TIMESTAMP WITH TIME ZONE         NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT PK_Coupons PRIMARY KEY (CouponId),
