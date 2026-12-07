@@ -105,7 +105,15 @@
           invalid = true;
           return;
         }
-        items.push({ id: product.id, name: product.name, artist: product.artist || "", image: product.image || "", price: price, quantity: row.quantity });
+        items.push({
+          id: product.id,
+          name: product.name,
+          artist: product.artist || "",
+          category: product.category || "",
+          image: product.image || "",
+          price: price,
+          quantity: row.quantity
+        });
       });
       return { items: items, invalid: invalid };
     }
@@ -238,12 +246,21 @@
         }
 
         const validationItems = selection.items.map(function (item) {
-          const product = products.find(function (candidate) {
-            return String(candidate.id) === String(item.id);
+          function normalize(value) {
+            return String(value || "").trim().toLocaleLowerCase();
+          }
+          const matches = products.filter(function (candidate) {
+            return normalize(candidate.name) === normalize(item.name) &&
+              normalize(candidate.artist) === normalize(item.artist) &&
+              normalize(candidate.category) === normalize(item.category);
           });
-          if (!product) {
+          if (matches.length === 0) {
             throw new Error("Không tìm thấy sản phẩm trong Backend để kiểm tra mã giảm giá.");
           }
+          if (matches.length !== 1) {
+            throw new Error("Không thể ánh xạ duy nhất sản phẩm trong giỏ hàng sang Backend.");
+          }
+          const product = matches[0];
           if (!Array.isArray(product.variants) || product.variants.length !== 1) {
             throw new Error("Không thể xác định biến thể sản phẩm trong giỏ hàng. Vui lòng chọn sản phẩm có một biến thể.");
           }
