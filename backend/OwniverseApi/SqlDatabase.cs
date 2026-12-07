@@ -189,13 +189,14 @@ sealed class SqlDatabase(string connectionString)
             """
             SELECT "orderid" AS Id, "ordercode" AS Code, "userid", "receivername",
                    "receiverphone", "shippingaddress", COALESCE("note", '') AS Note,
+                   "couponid" AS CouponId, "discountamount" AS DiscountAmount,
                    "shippingfee", "totalamount", "orderstatus" AS Status, "createdat"
             FROM public.orders
             """)).ToList();
         var orderItems = (await connection.QueryAsync<OrderItemRow>(
             """
-            SELECT "orderid", "variantid", "productname", "sku",
-                   CAST("unitprice" AS INT) AS UnitPrice, "quantity"
+            SELECT "orderid", "variantid", "productname", "sku", "size", "color",
+                   "unitprice", "quantity"
             FROM public.orderitems
             """)).GroupBy(row => row.OrderId).ToDictionary(group => group.Key, group => group.ToList());
         foreach (var order in orderRows)
@@ -206,6 +207,8 @@ sealed class SqlDatabase(string connectionString)
                     VariantId = item.VariantId,
                     ProductName = item.ProductName,
                     Sku = item.Sku,
+                    Size = item.Size,
+                    Color = item.Color,
                     UnitPrice = item.UnitPrice,
                     Quantity = item.Quantity,
                 }).ToList();
@@ -484,14 +487,15 @@ sealed class SqlDatabase(string connectionString)
         {
             var args = new
             {
-                order.Id, order.Code, order.UserId, order.ReceiverName, order.ReceiverPhone,
-                order.ShippingAddress, order.Note, order.ShippingFee, order.TotalAmount,
+                order.Id, order.Code, order.UserId, order.CouponId, order.ReceiverName, order.ReceiverPhone,
+                order.ShippingAddress, order.Note, order.DiscountAmount, order.ShippingFee, order.TotalAmount,
                 order.Status, order.CreatedAt,
             };
             await connection.ExecuteAsync(
                 """
                 UPDATE public.orders SET "ordercode"=@Code, "userid"=@UserId, "receivername"=@ReceiverName,
-                    "receiverphone"=@ReceiverPhone, "shippingaddress"=@ShippingAddress, "note"=@Note,
+                    "couponid"=@CouponId, "receiverphone"=@ReceiverPhone, "shippingaddress"=@ShippingAddress, "note"=@Note,
+                    "discountamount"=@DiscountAmount,
                     "shippingfee"=@ShippingFee, "totalamount"=@TotalAmount, "orderstatus"=@Status,
                     "updatedat"=NOW() AT TIME ZONE 'UTC'
                 WHERE "orderid"=@Id
@@ -502,13 +506,13 @@ sealed class SqlDatabase(string connectionString)
                 await connection.ExecuteAsync(
                     """
                     INSERT INTO public.orders
-                        ("orderid", "ordercode", "userid", "shippingmethodid", "receivername",
-                         "receiverphone", "shippingaddress", "note", "discountamount",
+                        ("orderid", "ordercode", "userid", "shippingmethodid", "couponid",
+                         "receivername", "receiverphone", "shippingaddress", "note", "discountamount",
                          "shippingfee", "totalamount", "orderstatus", "createdat")
                     VALUES
                         (@Id, @Code, @UserId,
                          (SELECT "shippingmethodid" FROM public.shippingmethods WHERE "code"='STANDARD'),
-                         @ReceiverName, @ReceiverPhone, @ShippingAddress, @Note, 0,
+                         @CouponId, @ReceiverName, @ReceiverPhone, @ShippingAddress, @Note, @DiscountAmount,
                          @ShippingFee, @TotalAmount, @Status, @CreatedAt)
                     """, args, transaction);
             }
@@ -518,15 +522,18 @@ sealed class SqlDatabase(string connectionString)
                 var itemArgs = new
                 {
                     OrderId = order.Id, item.VariantId, item.ProductName,
-                    item.Sku, UnitPrice = (decimal)item.UnitPrice, item.Quantity,
+                    item.Sku, item.Size, item.Color, item.UnitPrice, item.Quantity,
                 };
                 await connection.ExecuteAsync(
                     """
-                    INSERT INTO public.orderitems ("orderid", "variantid", "productname", "sku", "unitprice", "quantity")
-                    VALUES (@OrderId, @VariantId, @ProductName, @Sku, @UnitPrice, @Quantity)
+                    INSERT INTO public.orderitems
+                        ("orderid", "variantid", "productname", "sku", "size", "color", "unitprice", "quantity")
+                    VALUES (@OrderId, @VariantId, @ProductName, @Sku, @Size, @Color, @UnitPrice, @Quantity)
                     ON CONFLICT ("orderid", "variantid") DO UPDATE SET
                         "productname" = EXCLUDED."productname",
                         "sku" = EXCLUDED."sku",
+                        "size" = EXCLUDED."size",
+                        "color" = EXCLUDED."color",
                         "unitprice" = EXCLUDED."unitprice",
                         "quantity" = EXCLUDED."quantity";
                     """, itemArgs, transaction);
@@ -636,7 +643,9 @@ sealed class SqlDatabase(string connectionString)
         public int VariantId { get; set; }
         public string ProductName { get; set; } = "";
         public string Sku { get; set; } = "";
-        public int UnitPrice { get; set; }
+        public string? Size { get; set; }
+        public string? Color { get; set; }
+        public decimal UnitPrice { get; set; }
         public int Quantity { get; set; }
     }
 

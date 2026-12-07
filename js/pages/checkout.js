@@ -7,8 +7,6 @@
   "use strict";
 
   const SHIPPING_FEE = 30000;                     // Demo configuration: 30.000 VND
-  const DEMO_VOUCHER = "OWNI10";                  // Demo: 10% off merchandise only
-  const DEMO_VOUCHER_RATE = 10;
   const PREVIEW_KEY = "owniverse_checkout_preview";
   const phonePattern = /^(03|05|07|08|09)\d{8}$/;
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -30,7 +28,8 @@
     const fieldMap = Object.fromEntries(fieldNames.map(function (name) {
       return [name, form.elements.namedItem(name)];
     }));
-    let voucherApplied = false;
+    let appliedCoupon = null;
+    let isApplyingVoucher = false;
     let isSubmitting = false;
     let currentItems = [];
     let isCartValid = false;
@@ -106,16 +105,39 @@
           invalid = true;
           return;
         }
-        items.push({ id: product.id, name: product.name, artist: product.artist || "", image: product.image || "", price: price, quantity: row.quantity });
+        items.push({
+          id: product.id,
+          name: product.name,
+          artist: product.artist || "",
+          category: product.category || "",
+          image: product.image || "",
+          price: price,
+          quantity: row.quantity
+        });
       });
       return { items: items, invalid: invalid };
     }
 
+    function selectionSignature(items) {
+      return JSON.stringify(items
+        .map(function (item) { return { id: String(item.id), quantity: item.quantity }; })
+        .sort(function (a, b) { return a.id.localeCompare(b.id); }));
+    }
+
     function calcTotals(items) {
-      const subtotal = items.reduce(function (sum, item) { return sum + item.price * item.quantity; }, 0);
       const shippingFee = items.length ? SHIPPING_FEE : 0;
-      const discount = voucherApplied ? Math.round(subtotal * DEMO_VOUCHER_RATE / 100) : 0;
-      return { subtotal: subtotal, shippingFee: shippingFee, discount: discount, total: Math.max(0, subtotal + shippingFee - discount) };
+      if (appliedCoupon && appliedCoupon.selectionKey === selectionSignature(items)) {
+        return {
+          subtotal: appliedCoupon.subtotal,
+          shippingFee: shippingFee,
+          discount: appliedCoupon.discountAmount,
+          // The validation API returns merchandise total; shipping is display-only here.
+          total: appliedCoupon.totalAmount + shippingFee
+        };
+      }
+
+      const subtotal = items.reduce(function (sum, item) { return sum + item.price * item.quantity; }, 0);
+      return { subtotal: subtotal, shippingFee: shippingFee, discount: 0, total: subtotal + shippingFee };
     }
 
     function textElement(tag, className, content) {
@@ -153,6 +175,11 @@
       const data = readItems();
       currentItems = data.items;
       isCartValid = !data.invalid && currentItems.length > 0;
+      if (appliedCoupon && appliedCoupon.selectionKey !== selectionSignature(currentItems)) {
+        appliedCoupon = null;
+        voucherRemoveButton.hidden = true;
+        setVoucherMessage("Giỏ hàng đã thay đổi. Vui lòng áp dụng lại mã giảm giá.", true);
+      }
       orderItemsElement.replaceChildren();
       currentItems.forEach(function (item) { orderItemsElement.appendChild(renderOrderItem(item)); });
       emptyElement.hidden = isCartValid;
@@ -168,8 +195,11 @@
       document.getElementById("checkout-shipping").textContent = money(totals.shippingFee);
       document.getElementById("checkout-discount").textContent = totals.discount ? "− " + money(totals.discount) : "0đ";
       document.getElementById("checkout-total").textContent = money(totals.total);
-      submitButton.disabled = !isCartValid || isSubmitting;
-      voucherApplyButton.disabled = !isCartValid || isSubmitting;
+      submitButton.disabled = !isCartValid || isSubmitting || isApplyingVoucher;
+      voucherApplyButton.disabled = !isCartValid || isSubmitting || isApplyingVoucher;
+      voucherApplyButton.textContent = isApplyingVoucher ? "ĐANG KIỂM TRA..." : "ÁP DỤNG";
+      voucherInput.disabled = isApplyingVoucher;
+      voucherRemoveButton.disabled = isApplyingVoucher;
       return totals;
     }
 
@@ -178,20 +208,116 @@
       voucherFeedback.classList.toggle("is-error", !!isError);
     }
 
-    function applyVoucher() {
-      if (!isCartValid) return;
+    async function applyVoucher() {
+      if (!isCartValid || isApplyingVoucher) return;
       const code = voucherInput.value.trim().toUpperCase();
-      if (code !== DEMO_VOUCHER) {
-        voucherApplied = false;
+      if (!code) {
+        appliedCoupon = null;
         voucherRemoveButton.hidden = true;
-        setVoucherMessage(code ? "Mã ưu đãi không hợp lệ. Hãy thử OWNI10." : "Vui lòng nhập mã ưu đãi.", true);
-      } else {
-        voucherApplied = true;
-        voucherRemoveButton.hidden = false;
-        voucherInput.value = DEMO_VOUCHER;
-        setVoucherMessage("Áp dụng OWNI10: giảm 10% trên tiền sản phẩm.", false);
+        setVoucherMessage("Vui lòng nhập mã giảm giá.", true);
+        renderTotals();
+        return;
       }
+
+      const selection = readItems();
+      if (selection.invalid || !selection.items.length) {
+        appliedCoupon = null;
+        voucherRemoveButton.hidden = true;
+        setVoucherMessage("Giỏ hàng không hợp lệ. Vui lòng kiểm tra lại sản phẩm.", true);
+        renderTotals();
+        return;
+      }
+
+      appliedCoupon = null;
+      voucherRemoveButton.hidden = true;
+      isApplyingVoucher = true;
+      setVoucherMessage("Đang kiểm tra mã giảm giá...", false);
       renderTotals();
+
+      const selectionKey = selectionSignature(selection.items);
+      try {
+        if (typeof apiRequest !== "function") {
+          throw new Error("Không thể kết nối API kiểm tra mã giảm giá.");
+        }
+
+        const products = await apiRequest("/api/products");
+        if (!Array.isArray(products)) {
+          throw new Error("Backend trả về danh sách sản phẩm không hợp lệ.");
+        }
+
+        const validationItems = selection.items.map(function (item) {
+          function normalize(value) {
+            return String(value || "").trim().toLocaleLowerCase();
+          }
+          const matches = products.filter(function (candidate) {
+            return normalize(candidate.name) === normalize(item.name) &&
+              normalize(candidate.artist) === normalize(item.artist) &&
+              normalize(candidate.category) === normalize(item.category);
+          });
+          if (matches.length === 0) {
+            throw new Error("Không tìm thấy sản phẩm trong Backend để kiểm tra mã giảm giá.");
+          }
+          if (matches.length !== 1) {
+            throw new Error("Không thể ánh xạ duy nhất sản phẩm trong giỏ hàng sang Backend.");
+          }
+          const product = matches[0];
+          if (!Array.isArray(product.variants) || product.variants.length !== 1) {
+            throw new Error("Không thể xác định biến thể sản phẩm trong giỏ hàng. Vui lòng chọn sản phẩm có một biến thể.");
+          }
+          const variantId = Number(product.variants[0].id);
+          if (!Number.isInteger(variantId) || variantId <= 0) {
+            throw new Error("Backend trả về biến thể sản phẩm không hợp lệ.");
+          }
+          return { variantId: variantId, quantity: item.quantity };
+        });
+
+        const result = await apiRequest("/api/coupons/validate", {
+          method: "POST",
+          auth: true,
+          body: { couponCode: code, items: validationItems }
+        });
+
+        if (!result || result.valid !== true ||
+            typeof result.couponCode !== "string" ||
+            typeof result.message !== "string" ||
+            !Number.isFinite(Number(result.subtotal)) ||
+            !Number.isFinite(Number(result.discountAmount)) ||
+            !Number.isFinite(Number(result.totalAmount)) ||
+            Number(result.subtotal) < 0 ||
+            Number(result.discountAmount) < 0 ||
+            Number(result.totalAmount) < 0) {
+          throw new Error("Backend trả về kết quả kiểm tra mã giảm giá không hợp lệ.");
+        }
+
+        const latest = readItems();
+        if (latest.invalid || selectionSignature(latest.items) !== selectionKey) {
+          throw new Error("Giỏ hàng đã thay đổi trong lúc kiểm tra. Vui lòng áp dụng lại mã.");
+        }
+
+        appliedCoupon = {
+          code: result.couponCode,
+          subtotal: Number(result.subtotal),
+          discountAmount: Number(result.discountAmount),
+          totalAmount: Number(result.totalAmount),
+          selectionKey: selectionKey
+        };
+        voucherInput.value = result.couponCode;
+        voucherRemoveButton.hidden = false;
+        setVoucherMessage(result.message, false);
+      } catch (error) {
+        appliedCoupon = null;
+        voucherRemoveButton.hidden = true;
+        const errorMessage = error && typeof error.message === "string" ? error.message : "";
+        setVoucherMessage(
+          errorMessage.includes("Không kết nối được máy chủ")
+            ? "Không thể kết nối Backend để kiểm tra mã. Vui lòng thử lại và kiểm tra mạng, Backend hoặc CORS."
+            : errorMessage || "Không thể kiểm tra mã giảm giá lúc này. Vui lòng thử lại.",
+          true
+        );
+      } finally {
+        isApplyingVoucher = false;
+        renderTotals();
+      }
     }
 
     function prefillProfile() {
@@ -248,7 +374,7 @@
             return { id: item.id, name: item.name, artist: item.artist, quantity: item.quantity, unitPrice: item.price };
           }),
           paymentMethod: paymentMethod,
-          voucherCode: voucherApplied ? DEMO_VOUCHER : null,
+          voucherCode: appliedCoupon ? appliedCoupon.code : null,
           totals: totals
         };
         // No server request; no cart deletion; no real order number generation.
@@ -279,8 +405,16 @@
     voucherInput.addEventListener("keydown", function (event) {
       if (event.key === "Enter") { event.preventDefault(); applyVoucher(); }
     });
+    voucherInput.addEventListener("input", function () {
+      if (appliedCoupon && voucherInput.value.trim().toUpperCase() !== appliedCoupon.code) {
+        appliedCoupon = null;
+        voucherRemoveButton.hidden = true;
+        setVoucherMessage("Mã giảm giá đã thay đổi. Vui lòng áp dụng lại.", true);
+        renderTotals();
+      }
+    });
     voucherRemoveButton.addEventListener("click", function () {
-      voucherApplied = false;
+      appliedCoupon = null;
       voucherInput.value = "";
       voucherRemoveButton.hidden = true;
       setVoucherMessage("Đã bỏ mã giảm giá.", false);
@@ -290,6 +424,7 @@
       event.preventDefault();
       previewOrder();
     });
+    document.addEventListener("cart:change", function () { renderTotals(); });
     window.addEventListener("storage", function (event) {
       if (event.key === "owniverse_cart" || event.key === null) renderTotals();
     });

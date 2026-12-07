@@ -136,30 +136,38 @@ await connection.ExecuteAsync(new CommandDefinition(
         string? q, string? status, CancellationToken cancellationToken = default)
     {
         const string sql = """
-            SELECT c."couponid" AS Id,
-                   c."code",
-                   COALESCE(c."description", '') AS Name,
-                   LOWER(c."discounttype") AS Type,
-                   c."discountvalue" AS Value,
-                   c."minorderamount" AS MinimumOrder,
-                   c."usagelimit" AS UsageLimit,
-                   TO_CHAR(c."startsat", 'YYYY-MM-DD') AS StartDate,
-                   TO_CHAR(c."expiresat", 'YYYY-MM-DD') AS EndDate,
-                   (SELECT COUNT(1) FROM public.orders o WHERE o."couponid" = c."couponid") AS Used,
-                   CASE WHEN c."isactive" = false THEN 'draft'
-                        WHEN c."startsat"::date > (NOW() AT TIME ZONE 'UTC' + INTERVAL '7 hours')::date THEN 'upcoming'
-                        WHEN c."expiresat"::date < (NOW() AT TIME ZONE 'UTC' + INTERVAL '7 hours')::date THEN 'expired'
-                        ELSE 'running' END AS Status,
-                   CASE WHEN c."isactive" = true THEN 'publish' ELSE 'draft' END AS Release
-            FROM public.coupons c
-            WHERE (@Query IS NULL OR @Query = '' OR c."code" ILIKE '%' || @Query || '%'
-                   OR COALESCE(c."description", '') ILIKE '%' || @Query || '%')
-              AND (@Status IS NULL OR
-                   CASE WHEN c."isactive" = false THEN 'draft'
-                        WHEN c."startsat"::date > (NOW() AT TIME ZONE 'UTC' + INTERVAL '7 hours')::date THEN 'upcoming'
-                        WHEN c."expiresat"::date < (NOW() AT TIME ZONE 'UTC' + INTERVAL '7 hours')::date THEN 'expired'
-                        ELSE 'running' END = @Status)
-            ORDER BY c."couponid" DESC;
+            WITH CouponRows AS (
+                SELECT c."couponid" AS Id,
+                       c."code" AS Code,
+                       COALESCE(c."description", '') AS Name,
+                       LOWER(c."discounttype") AS Type,
+                       c."discountvalue" AS Value,
+                       c."minorderamount" AS MinimumOrder,
+                       c."usagelimit" AS UsageLimit,
+                       TO_CHAR(c."startsat", 'YYYY-MM-DD') AS StartDate,
+                       TO_CHAR(c."expiresat", 'YYYY-MM-DD') AS EndDate,
+                       COALESCE(used."used", 0) AS Used,
+                       CASE WHEN c."isactive" = false THEN 'draft'
+                            WHEN c."startsat" > NOW() THEN 'upcoming'
+                            WHEN c."expiresat" IS NOT NULL AND c."expiresat" <= NOW() THEN 'expired'
+                            WHEN c."usagelimit" IS NOT NULL
+                             AND COALESCE(used."used", 0) >= c."usagelimit" THEN 'expired'
+                            ELSE 'running' END AS Status,
+                       CASE WHEN c."isactive" = true THEN 'publish' ELSE 'draft' END AS Release
+                FROM public.coupons c
+                LEFT JOIN (
+                    SELECT o."couponid", COUNT(1) AS "used"
+                    FROM public.orders o
+                    WHERE o."couponid" IS NOT NULL
+                    GROUP BY o."couponid"
+                ) used ON used."couponid" = c."couponid"
+            )
+            SELECT *
+            FROM CouponRows
+            WHERE (@Query IS NULL OR @Query = '' OR Code ILIKE '%' || @Query || '%'
+                   OR Name ILIKE '%' || @Query || '%')
+              AND (@Status IS NULL OR Status = @Status)
+            ORDER BY Id DESC;
             """;
 
         await using var connection = new NpgsqlConnection(connectionString);
@@ -240,7 +248,7 @@ public sealed class AdminPromotionRow
     public decimal MinimumOrder { get; set; }
     public int? UsageLimit { get; set; }
     public string StartDate { get; set; } = "";
-    public string EndDate { get; set; } = "";
+    public string? EndDate { get; set; }
     public int Used { get; set; }
     public string Status { get; set; } = "";
     public string Release { get; set; } = "";
@@ -255,6 +263,6 @@ public sealed class AdminPromotionWrite
     public decimal MinimumOrder { get; init; }
     public int? UsageLimit { get; init; }
     public DateTime StartsAt { get; init; }
-    public DateTime ExpiresAt { get; init; }
+    public DateTime? ExpiresAt { get; init; }
     public bool IsActive { get; init; }
 }

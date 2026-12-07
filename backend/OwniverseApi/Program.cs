@@ -60,6 +60,7 @@ var app = builder.Build();
 var passwordHasher = app.Services.GetRequiredService<IPasswordHasher<User>>();
 var userRepository = new UserRepository(connectionString);
 var communityRepository = new CommunityRepository(connectionString);
+var orderRepository = new OrderRepository(connectionString);
 app.UseCors("FrontendPreview");
 
 // =====================================================
@@ -87,7 +88,6 @@ var nextVariantId = products.SelectMany(p => p.Variants).Max(v => v.Id) + 1;
 
 var carts = new Dictionary<int, List<CartItem>>();
 var orders = new List<Order>();
-var nextOrderId = 1;
 
 // Theo DB: Artists 1:1 Communities; Users N:N Communities qua CommunityMembers.
 var communities = artists.Select(a => new Community
@@ -112,7 +112,6 @@ nextCategoryId = categories.Select(category => category.Id).DefaultIfEmpty(0).Ma
 nextProductId = products.Select(product => product.Id).DefaultIfEmpty(0).Max() + 1;
 nextVariantId = products.SelectMany(product => product.Variants).Select(variant => variant.Id).DefaultIfEmpty(0).Max() + 1;
 nextCommunityId = communities.Select(community => community.Id).DefaultIfEmpty(0).Max() + 1;
-nextOrderId = orders.Select(order => order.Id).DefaultIfEmpty(0).Max() + 1;
 
 // Database luôn chứa PasswordHash, không bao giờ trả mật khẩu ra ngoài.
 foreach (var u in users)
@@ -390,10 +389,13 @@ object OrderView(Order order) => new
 {
     order.Id,
     order.Code,
+    order.CouponId,
     order.ReceiverName,
     order.ReceiverPhone,
     order.ShippingAddress,
     order.Note,
+    Subtotal = order.Items.Sum(item => item.UnitPrice * item.Quantity),
+    order.DiscountAmount,
     order.ShippingFee,
     order.TotalAmount,
     order.Status,
@@ -1184,7 +1186,7 @@ admin.MapPut("/orders/{id:int}/status", async Task<IResult> (int id, HttpContext
     return Results.Ok(updatedOrder);
 });
 
-// Khuyến mãi được lưu trực tiếp trong dbo.Coupons.
+// Khuyến mãi được lưu trực tiếp trong public.coupons.
 IResult? BuildPromotion(AdminPromotionRequest req, out AdminPromotionWrite? promotion)
 {
     promotion = null;
@@ -1202,10 +1204,16 @@ IResult? BuildPromotion(AdminPromotionRequest req, out AdminPromotionWrite? prom
     if (req.UsageLimit is < 1) return Msg(400, "Lượt sử dụng tối đa phải từ 1 trở lên");
     if (release is not ("publish" or "draft")) return Msg(400, "Trạng thái phát hành không hợp lệ");
     if (!DateOnly.TryParseExact(req.Start, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.None, out var startDate) ||
-        !DateOnly.TryParseExact(req.End, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.None, out var endDate) || endDate < startDate)
+            System.Globalization.DateTimeStyles.None, out var startDate))
         return Msg(400, "Thời gian khuyến mãi không hợp lệ");
+    DateOnly? endDate = null;
+    if (!string.IsNullOrWhiteSpace(req.End))
+    {
+        if (!DateOnly.TryParseExact(req.End, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var parsedEndDate) || parsedEndDate < startDate)
+            return Msg(400, "Thời gian khuyến mãi không hợp lệ");
+        endDate = parsedEndDate;
+    }
 
     promotion = new AdminPromotionWrite
     {
@@ -1216,7 +1224,7 @@ IResult? BuildPromotion(AdminPromotionRequest req, out AdminPromotionWrite? prom
         MinimumOrder = req.MinimumOrder.Value,
         UsageLimit = req.UsageLimit,
         StartsAt = startDate.ToDateTime(TimeOnly.MinValue),
-        ExpiresAt = endDate.AddDays(1).ToDateTime(TimeOnly.MinValue).AddTicks(-1),
+        ExpiresAt = endDate?.AddDays(1).ToDateTime(TimeOnly.MinValue).AddTicks(-1),
         IsActive = release == "publish",
     };
     return null;
@@ -1894,8 +1902,23 @@ app.MapDelete("/api/cart", IResult (HttpContext ctx) =>
     }
 });
 
-// Tạo đơn từ giỏ hàng. Giá và tồn kho luôn được máy chủ kiểm tra/tính toán.
-app.MapPost("/api/orders", IResult (HttpContext ctx, CreateOrderRequest req) =>
+app.MapPost("/api/coupons/validate", async Task<IResult> (HttpContext ctx, CouponValidationRequest req) =>
+{
+    if (CheckRole(ctx, Roles.Customer) is { } denied) return denied;
+    var user = GetCurrentUser(ctx)!;
+    var result = await orderRepository.ValidateCouponAsync(
+        user.Id, req.CouponCode, req.Items, ctx.RequestAborted);
+    if (!result.Valid)
+        return Results.Json(
+            new { valid = false, message = result.Message },
+            statusCode: result.StatusCode);
+
+    ctx.Items["SkipApiStateSave"] = true;
+    return Results.Ok(result);
+});
+
+// Tạo đơn trong một transaction; giá, tồn kho và coupon được xác minh trong PostgreSQL.
+app.MapPost("/api/orders", async Task<IResult> (HttpContext ctx, CreateOrderRequest req) =>
 {
     if (CheckRole(ctx, Roles.Customer) is { } denied) return denied;
 
@@ -1913,57 +1936,27 @@ app.MapPost("/api/orders", IResult (HttpContext ctx, CreateOrderRequest req) =>
         return Msg(400, "Ghi chú không được vượt quá 500 ký tự");
 
     var user = GetCurrentUser(ctx)!;
+    var result = await orderRepository.CreateOrderFromCartAsync(
+        user.Id, receiverName, receiverPhone, shippingAddress, note, req.CouponCode, ctx.RequestAborted);
+    if (!result.Success || result.Order is null)
+        return Results.Json(
+            new { message = result.Message },
+            statusCode: result.StatusCode);
+
     lock (dataLock)
     {
-        var cart = carts.GetValueOrDefault(user.Id);
-        if (cart is null || cart.Count == 0) return Msg(409, "Giỏ hàng đang trống");
-
-        var orderItems = new List<OrderItem>();
-        foreach (var cartItem in cart)
+        foreach (var stock in result.StockByVariant)
         {
-            var product = products.FirstOrDefault(p => p.Variants.Any(v => v.Id == cartItem.VariantId));
-            var variant = product?.Variants.FirstOrDefault(v => v.Id == cartItem.VariantId);
-            if (product is null || variant is null || product.Status != "active")
-                return Msg(409, "Một sản phẩm trong giỏ hiện không thể đặt mua");
-            if (cartItem.Quantity > variant.Stock)
-                return Msg(409, $"Sản phẩm '{product.Name}' chỉ còn {variant.Stock} sản phẩm trong kho");
-
-            orderItems.Add(new OrderItem
-            {
-                VariantId = variant.Id,
-                ProductName = product.Name,
-                Sku = variant.Sku,
-                UnitPrice = product.Price,
-                Quantity = cartItem.Quantity,
-            });
+            var variant = products.SelectMany(product => product.Variants)
+                .FirstOrDefault(item => item.Id == stock.Key);
+            if (variant is not null) variant.Stock = stock.Value;
         }
 
-        var subtotal = orderItems.Sum(item => (decimal)item.UnitPrice * item.Quantity);
-        var orderId = nextOrderId++;
-        var order = new Order
-        {
-            Id = orderId,
-            Code = $"OV{DateTime.UtcNow:yyMMdd}{orderId:D6}",
-            UserId = user.Id,
-            ReceiverName = receiverName,
-            ReceiverPhone = receiverPhone,
-            ShippingAddress = shippingAddress,
-            Note = note,
-            ShippingFee = 0,
-            TotalAmount = subtotal,
-            Items = orderItems,
-        };
-
-        foreach (var cartItem in cart)
-        {
-            var variant = products.SelectMany(p => p.Variants).First(v => v.Id == cartItem.VariantId);
-            variant.Stock -= cartItem.Quantity;
-        }
-        orders.Add(order);
+        orders.Add(result.Order);
         carts.Remove(user.Id);
-
-        return Results.Created($"/api/orders/{order.Id}", OrderView(order));
     }
+    ctx.Items["SkipApiStateSave"] = true;
+    return Results.Created($"/api/orders/{result.Order.Id}", OrderView(result.Order));
 });
 
 // Danh sách đơn của người dùng hiện tại
