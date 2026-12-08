@@ -36,8 +36,7 @@
 #view-products td.actions button:hover,#view-categories td.actions button:hover{text-decoration:underline;color:#5b3fd0}
 #view-products td.actions button.ow-danger-text:hover,#view-categories td.actions button.ow-danger-text:hover{color:#b42318}
 .ow-status{display:inline-block;padding:6px 12px;font-size:12px;font-weight:700;white-space:nowrap;border-radius:5px;background:#e9ecef;color:#374151}
-.ow-status.active,.ow-status.visible{background:#e2f5e9;color:#216a40}
-.ow-status.coming_soon{background:#fff3d7;color:#875d0c}
+.ow-status.active{background:#e2f5e9;color:#216a40}
 .ow-status.sold_out{background:#fce8e8;color:#9d2525}
 .ow-status.hidden{background:#eaecf0;color:#636b77}
 #view-products .panel_foot,#view-categories .panel_foot{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;gap:10px}
@@ -50,6 +49,10 @@
 .ow-dashboard-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,1fr);gap:20px;margin-bottom:20px}
 .ow-db-chart{height:252px;padding:25px;display:grid;place-items:center;background:repeating-linear-gradient(to bottom,#fff 0,#fff 50px,#ecedf0 51px)}
 .ow-db-chart-placeholder{text-align:center;color:#6b7280;max-width:260px;line-height:1.8}
+.ow-db-chart svg{display:block;width:100%;height:100%;overflow:visible}
+.ow-db-gridline{stroke:#e6e9ed;stroke-width:1}
+.ow-db-bar{fill:#cbd2da}
+.ow-db-axis-label{fill:#667085;font:11px Inter,"Segoe UI",Arial,sans-serif}
 .ow-db-statuses{padding:6px 20px 20px}
 .ow-db-statuses>div{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #e9ecef;gap:12px}
 .ow-db-statuses>div:last-child{border:0}
@@ -68,8 +71,6 @@
 .ow-product-aside .ow-image-placeholder{height:184px;display:grid;place-items:center;background:#f0f2f5;color:#6b7280;border:1px dashed #cbd0d6;border-radius:8px;overflow:hidden}
 .ow-image-placeholder img{height:100%;width:100%;object-fit:contain}
 .ow-product-aside{align-content:start;gap:12px}
-.ow-product-aside .ow-checkbox{display:flex;align-items:center;gap:10px;border-top:1px solid #e3e6ea;padding-top:16px}
-.ow-checkbox input{height:auto!important;width:auto!important}
 .ow-form-actions{display:flex;justify-content:flex-end;gap:12px;padding-top:20px}
 .ow-form-error{color:#b42318;background:#fef1f0;border:1px solid #ffc6c1;border-radius:6px;padding:10px 14px;margin-top:14px}
 #view-products .ow-dialog,#view-categories .ow-dialog{width:min(540px,calc(100vw - 28px));max-height:calc(100vh - 36px);overflow:auto;border:0;border-radius:14px;padding:24px;background:#fff;color:#0b0b0f;box-shadow:0 30px 60px #0004}
@@ -83,9 +84,8 @@
 .ow-warn{color:#b42318;font-size:13px}
 .ow-category-form{display:grid;grid-template-columns:130px minmax(0,1fr);gap:13px;align-items:center}
 .ow-category-form label{font-weight:650;font-size:13px}
-.ow-category-form textarea{grid-column:2}
 #ow-onepage-toast{position:fixed;bottom:20px;right:24px;z-index:9999;padding:12px 18px;max-width:min(360px,90vw);border-radius:8px;background:#101115;color:#fff;box-shadow:0 6px 26px #0003;opacity:0;pointer-events:none;transform:translateY(6px);transition:opacity .2s,transform .2s}
 #ow-onepage-toast.ow-toast-visible{opacity:1;transform:none}
 @media(max-width:1180px){.ow-dashboard-grid,.ow-product-form-grid{grid-template-columns:1fr}.ow-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:700px){.ow-kpis{grid-template-columns:1fr 1fr}.ow-product-fields{grid-template-columns:1fr;gap:8px}.ow-product-fields textarea{grid-column:1}.ow-category-form{grid-template-columns:1fr;gap:7px}.ow-category-form textarea{grid-column:1}.ow-pagehead{align-items:flex-start}.ow-pagehead h1{font-size:25px!important}}
+@media(max-width:700px){.ow-kpis{grid-template-columns:1fr 1fr}.ow-product-fields{grid-template-columns:1fr;gap:8px}.ow-product-fields textarea{grid-column:1}.ow-category-form{grid-template-columns:1fr;gap:7px}.ow-pagehead{align-items:flex-start}.ow-pagehead h1{font-size:25px!important}}
 @media(max-width:450px){.ow-kpis{grid-template-columns:1fr}.ow-toolbar>*{width:100%}.ow-period-label{align-items:flex-start;flex-direction:column}}
