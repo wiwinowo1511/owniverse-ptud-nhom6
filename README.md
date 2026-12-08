@@ -2,7 +2,7 @@
 
 ## 1. Giới thiệu và mục tiêu dự án
 
-**OWNIVERSE** là dự án website thương mại điện tử dành cho merchandise gắn với nghệ sĩ, được xây dựng theo định hướng D2C (Direct-to-Consumer): một đơn vị vận hành tập trung giới thiệu sản phẩm và kết nối nghệ sĩ với người hâm mộ, thay vì hoạt động như sàn giao dịch nhiều nhà bán.
+**Owniverse** là dự án website thương mại điện tử dành cho merchandise gắn với nghệ sĩ, được xây dựng theo định hướng D2C (Direct-to-Consumer): một đơn vị vận hành tập trung giới thiệu sản phẩm và kết nối nghệ sĩ với người hâm mộ, thay vì hoạt động như sàn giao dịch nhiều nhà bán.
 
 Website sử dụng dữ liệu minh họa về ba nghệ sĩ **KAIRO, MIRA và RHEA** cùng các sản phẩm như album, áo, phụ kiện và đồ lưu niệm. Dự án hướng tới trải nghiệm khám phá nghệ sĩ, tìm sản phẩm phù hợp và quản lý giỏ hàng trên một giao diện thống nhất.
 
@@ -13,7 +13,7 @@ Website sử dụng dữ liệu minh họa về ba nghệ sĩ **KAIRO, MIRA và 
 - Phát triển các tương tác phía trình duyệt: tìm kiếm, lọc, sắp xếp, xem chi tiết và quản lý giỏ hàng.
 - Rèn luyện quy trình làm việc nhóm: phân tích yêu cầu, thiết kế giao diện, lập trình, tích hợp, kiểm thử và quản lý mã nguồn.
 
-**Phạm vi hiện tại:** Website frontend được xây dựng bằng HTML, CSS và JavaScript; dữ liệu sản phẩm và giỏ hàng trên giao diện vẫn dùng JavaScript/`localStorage`. Backend ASP.NET Core cung cấp API cho tài khoản, nghệ sĩ, sản phẩm, giỏ hàng, đơn hàng và quản trị; các API sử dụng SQL Server `Owniverse`. Frontend hiện chưa tích hợp API nên dữ liệu giao diện chưa đồng bộ với database.
+**Phạm vi hiện tại:** Website frontend được xây dựng bằng HTML, CSS và JavaScript; sản phẩm và giỏ hàng trên một số trang vẫn dùng JavaScript/`localStorage`. Backend ASP.NET Core dùng PostgreSQL qua Npgsql. Trang tin tức gọi API để đọc các bài đã xuất bản; các nội dung seed mới được lưu ở trạng thái nháp cho đến khi được duyệt.
 
 ## 2. Thành viên và phân công công việc
 
@@ -35,7 +35,7 @@ Website sử dụng dữ liệu minh họa về ba nghệ sĩ **KAIRO, MIRA và 
 | **JavaScript (Vanilla JS)** | Quản lý dữ liệu sản phẩm, thao tác DOM, tìm kiếm/lọc/sắp xếp, điều hướng chi tiết và logic giỏ hàng. |
 | **Web Storage API (`localStorage`)** | Lưu trạng thái giỏ hàng trong trình duyệt với khóa `owniverse_cart`. |
 | **ASP.NET Core Minimal API (.NET 10)** | Cung cấp API tài khoản, sản phẩm, giỏ hàng, đơn hàng và quản trị. |
-| **SQL Server Express** | Lưu dữ liệu backend trong database `Owniverse`. |
+| **PostgreSQL / Neon** | Lưu dữ liệu backend và tin tức. |
 | **Git và GitHub** | Lưu trữ mã nguồn, theo dõi thay đổi và phối hợp nhóm. |
 | **Visual Studio Code, Live Server, Chrome DevTools** | Phát triển, chạy website và kiểm thử giao diện, JavaScript, tài nguyên mạng, dữ liệu lưu trữ. |
 
@@ -49,6 +49,7 @@ owniverse-ptud-nhom6/
 ├── about.html                 # Giới thiệu OWNIVERSE
 ├── products.html              # Danh sách và bộ lọc sản phẩm
 ├── product-detail.html        # Chi tiết sản phẩm theo ID
+├── news.html                  # Danh sách và chi tiết tin tức theo ID
 ├── artist.html                # Danh sách nghệ sĩ
 ├── artist-detail.html         # Chi tiết nghệ sĩ
 ├── cart.html                  # Giỏ hàng
@@ -65,6 +66,7 @@ owniverse-ptud-nhom6/
 │   ├── common/                # Tiện ích dùng chung
 │   └── data/                  # Thư mục dữ liệu trong cấu trúc dự án
 ├── images/                    # Hình sản phẩm, nghệ sĩ, banner, logo...
+├── database/                  # Schema và seed PostgreSQL
 ├── docs/                      # Yêu cầu, kế hoạch, thiết kế và nhật ký AI
 └── README.md
 ```
@@ -80,10 +82,11 @@ owniverse-ptud-nhom6/
 | **Nghệ sĩ** | Danh sách ba nghệ sĩ KAIRO, MIRA, RHEA; tìm kiếm nghệ sĩ và xem trang chi tiết theo tham số URL. |
 | **Giỏ hàng** | Thêm sản phẩm, cộng dồn sản phẩm trùng ID, tăng/giảm số lượng, xóa sản phẩm, cập nhật tổng tiền và số lượng trên header. |
 | **Lưu trữ giỏ hàng** | Duy trì dữ liệu sau khi tải lại trang và đồng bộ giữa các trang thông qua `localStorage`. |
-| **Backend API** | Có API công khai để tìm/xem sản phẩm; API yêu cầu đăng nhập để quản lý giỏ hàng, tạo đơn, xem lịch sử và chi tiết đơn. |
+| **Tin tức** | Danh sách và chi tiết bài theo ID, lọc danh mục, phân trang và hiển thị bài đã xuất bản từ PostgreSQL. |
+| **Backend API** | API PostgreSQL cho tài khoản, sản phẩm, đơn hàng và tin tức; thao tác quản trị cần quyền phù hợp. |
 | **Responsive** | Giao diện đã được quan sát trên Desktop (1366px), Tablet (768px) và Mobile (390px); còn một số điểm cần tối ưu. |
 
-Frontend chưa gọi các API; giỏ hàng giao diện vẫn lưu trong trình duyệt. Backend đã kết nối SQL Server cho dữ liệu API, chưa tính phí vận chuyển và chưa thực hiện thanh toán trực tuyến.
+Các trang sản phẩm và giỏ hàng vẫn còn dùng dữ liệu phía trình duyệt; trang tin tức lấy bài đã xuất bản từ API. Backend chưa tính phí vận chuyển và chưa thực hiện thanh toán trực tuyến.
 
 ## 6. Hướng dẫn cài đặt và chạy website
 
@@ -105,24 +108,16 @@ Hoặc chọn **Code → Download ZIP** trên GitHub, sau đó giải nén.
 
 Website frontend không yêu cầu cài đặt Node.js hay cơ sở dữ liệu để chạy các chức năng đã nêu. Cổng localhost có thể thay đổi tùy môi trường.
 
-**Khởi tạo SQL Server Express** (chỉ cần làm một lần trên database mới; `create-database.sql` không chạy lặp):
+**Khởi tạo PostgreSQL:** cấu hình `ConnectionStrings__Owniverse` cho database PostgreSQL, sau đó chạy các schema/seed tương ứng trong thư mục `database` trên chính database đó. Để bật tin tức, chạy lần lượt `news-postgresql.sql` và `seed-news-articles-postgresql.sql` bằng `psql` hoặc SQL Editor của Neon. Các bài viết mẫu được thêm ở trạng thái `draft`; cần tải ảnh lên, cập nhật URL và xuất bản sau khi duyệt.
 
-```powershell
-sqlcmd -S .\SQLEXPRESS -E -C -I -f 65001 -i .\database\create-database.sql
-sqlcmd -S .\SQLEXPRESS -E -C -I -f 65001 -i .\database\seed-data.sql
-sqlcmd -S .\SQLEXPRESS -E -C -I -f 65001 -i .\database\upgrade-api-storage.sql
-```
-
-Tài khoản Windows đang chạy backend cần quyền truy cập database. Máy chủ/database khác có thể cấu hình qua biến môi trường `ConnectionStrings__Owniverse`.
-
-**Chạy backend API (cần .NET 10 SDK và SQL Server Express):**
+**Chạy backend API (cần .NET 10 SDK và PostgreSQL):**
 
 ```powershell
 Set-Location .\backend\OwniverseApi
 dotnet run
 ```
 
-Backend chạy tại `http://localhost:3000`. Trong Development, cấu hình kết nối mặc định dùng `.\SQLEXPRESS` và tự thêm tài khoản demo nếu chưa có. Endpoint, payload, lệnh khởi tạo database và kiểm thử được mô tả trong [docs/backend-api.md](docs/backend-api.md). Chạy test trong một terminal khác bằng:
+Backend kết nối PostgreSQL qua `ConnectionStrings__Owniverse` và tự thêm tài khoản demo trong Development nếu chưa có. Endpoint, payload, cấu hình database và kiểm thử được mô tả trong [docs/backend-api.md](docs/backend-api.md). Chạy test trong một terminal khác bằng:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\backend\test-api.ps1

@@ -16,7 +16,9 @@ const LOGIN_PAGE = "login.html";
 // Frontend deploy and local preview can run on a different origin from .NET API.
 // Set window.OWNIVERSE_API_BASE before auth.js to override the API URL.
 const API_BASE_URL = (() => {
-    if (window.OWNIVERSE_API_BASE) return String(window.OWNIVERSE_API_BASE).replace(/\/$/, "");
+    if (Object.prototype.hasOwnProperty.call(window, "OWNIVERSE_API_BASE")) {
+        return String(window.OWNIVERSE_API_BASE || "").replace(/\/$/, "");
+    }
     const configured = localStorage.getItem("owniverse_api_base");
     if (configured) return configured.replace(/\/$/, "");
     const meta = document.querySelector('meta[name="owniverse-api-base"]');
@@ -45,7 +47,7 @@ function normalizeEmail(email) {
    apiRequest("/api/users/me", { auth: true })          -> GET, có gửi token
    apiRequest("/api/x", { method: "POST", body: {...}, auth: true })
    Lỗi sẽ được throw ra với đúng thông báo từ backend (error.message). */
-async function apiRequest(path, { method = "GET", body, auth = false } = {}) {
+async function apiRequest(path, { method = "GET", body, auth = false, signal } = {}) {
     const headers = { "Content-Type": "application/json" };
     if (auth) {
         const token = localStorage.getItem(TOKEN_KEY);
@@ -57,9 +59,11 @@ async function apiRequest(path, { method = "GET", body, auth = false } = {}) {
         res = await fetch(`${API_BASE_URL}${path}`, {
             method,
             headers,
-            body: body !== undefined ? JSON.stringify(body) : undefined
+            body: body !== undefined ? JSON.stringify(body) : undefined,
+            signal
         });
     } catch (e) {
+        if (e.name === "AbortError") throw e;
         throw new Error("Không kết nối được máy chủ. Hãy kiểm tra backend đã chạy chưa.");
     }
 
@@ -76,7 +80,9 @@ async function apiRequest(path, { method = "GET", body, auth = false } = {}) {
             clearSession();
             throw new Error("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại");
         }
-        throw new Error((data && data.message) || "Có lỗi xảy ra, vui lòng thử lại");
+        const error = new Error((data && data.message) || "Có lỗi xảy ra, vui lòng thử lại");
+        error.status = res.status;
+        throw error;
     }
     return data;
 }

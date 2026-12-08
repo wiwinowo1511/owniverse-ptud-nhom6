@@ -7,11 +7,11 @@
 //   Program.cs   - TẤT CẢ các API (file này)
 //   Model.cs     - kiểu dữ liệu (User, Artist, Product...)
 //   SeedData.cs  - dữ liệu mẫu
-//   SqlDatabase.cs - nạp và lưu dữ liệu SQL Server
+//   SqlDatabase.cs - nạp và lưu dữ liệu PostgreSQL
 //
 // =====================================================
 // BẢNG MỤC LỤC CÁC NHÓM ENDPOINT (Ctrl + F tìm theo số):
-//   1. DỮ LIỆU NẠP TỪ SQL SERVER        (users, artists, categories, products, communities...)
+//   1. DỮ LIỆU NẠP TỪ POSTGRESQL        (users, artists, categories, products, communities...)
 //   2. HÀM HỖ TRỢ                        (Msg, GetCurrentUser, CheckRole, PublicUser, CartView...)
 //   3. TÀI KHOẢN                         (POST /api/auth/register, login, forgot-password, reset-password, logout; GET/PUT /api/users/me)
 //   4. NGHỆ SĨ                           (GET/PUT /api/artists, follow, admin CRUD /api/artists)
@@ -20,6 +20,7 @@
 //   7. QUẢN TRỊ: DANH MỤC SẢN PHẨM       (/api/admin/categories ...)
 //   8. QUẢN TRỊ: SẢN PHẨM VÀ BIẾN THỂ   (/api/admin/products ...)
 //   9. PHẦN CỦA NGƯỜI B                  (/api/products công khai, /api/cart, /api/orders)
+//  10. TIN TỨC                           (/api/news, đọc từ PostgreSQL)
 //   Middleware lưu trạng thái vào SQL    (app.Use ... trước app.Run)
 // =====================================================
 
@@ -63,10 +64,11 @@ var wishlistRepository = new WishlistRepository(connectionString);
 var addressRepository = new AddressRepository(connectionString);
 var communityRepository = new CommunityRepository(connectionString);
 var orderRepository = new OrderRepository(connectionString);
+var newsRepository = new NewsRepository(connectionString);
 app.UseCors("FrontendPreview");
 
 // =====================================================
-// 1. DỮ LIỆU NẠP TỪ SQL SERVER
+// 1. DỮ LIỆU NẠP TỪ POSTGRESQL
 // =====================================================
 
 var users = new List<User>();
@@ -1127,7 +1129,7 @@ app.MapGet("/api/users/me/following", async (HttpContext ctx) =>
     return Results.Ok(await communityRepository.GetFollowingArtistIdsAsync(user.Id, ctx.RequestAborted));
 });
 
-// API cộng đồng đọc/ghi trực tiếp SQL Server.
+// API cộng đồng đọc/ghi trực tiếp PostgreSQL.
 app.MapGet("/api/communities", async (HttpContext ctx) =>
 {
     var user = await GetCurrentUserFromDatabaseAsync(ctx);
@@ -2149,6 +2151,41 @@ admin.MapDelete("/products/{id:int}/variants/{variantId:int}", IResult (int id, 
     return Results.Ok(ProductView(product));
 });
 
+// API tin tức công khai chỉ đọc từ view chứa các bài đã xuất bản.
+app.MapGet("/api/news", async Task<IResult> (
+    string? category, int? page, int? pageSize, HttpContext ctx) =>
+{
+    var requestedPage = page ?? 1;
+    var requestedPageSize = pageSize ?? 6;
+    if (requestedPage < 1 || requestedPageSize is < 1 or > 24)
+        return Results.BadRequest(new { message = "Trang hoặc số bài viết mỗi trang không hợp lệ." });
+
+    var result = await newsRepository.GetPageAsync(
+        category, requestedPage, requestedPageSize, ctx.RequestAborted);
+    return Results.Ok(result);
+});
+
+app.MapGet("/api/news/{id:long}", async Task<IResult> (long id, HttpContext ctx) =>
+{
+    if (id < 1) return Results.NotFound(new { message = "Không tìm thấy bài viết." });
+    var article = await newsRepository.GetByIdAsync(id, ctx.RequestAborted);
+    return article is null
+        ? Results.NotFound(new { message = "Không tìm thấy bài viết." })
+        : Results.Ok(article);
+});
+
+app.MapGet("/api/news/{id:long}/related", async Task<IResult> (
+    long id, int? limit, HttpContext ctx) =>
+{
+    if (id < 1) return Results.NotFound(new { message = "Không tìm thấy bài viết." });
+    var articles = await newsRepository.GetByIdAsync(id, ctx.RequestAborted);
+    if (articles is null) return Results.NotFound(new { message = "Không tìm thấy bài viết." });
+
+    var result = await newsRepository.GetRelatedAsync(
+        id, Math.Clamp(limit ?? 3, 0, 3), ctx.RequestAborted);
+    return Results.Ok(result);
+});
+
 // Danh sách sản phẩm công khai. Sản phẩm ẩn không được hiển thị hoặc đặt mua.
 app.MapGet("/api/products", IResult (
     string? q, int? artistId, int? categoryId, int? minPrice, int? maxPrice, string? sort) =>
@@ -2412,7 +2449,7 @@ app.Use(async (ctx, next) =>
             }
             catch (Exception ex)
             {
-                app.Logger.LogError(ex, "Failed to commit API state to SQL Server.");
+                app.Logger.LogError(ex, "Failed to commit API state to PostgreSQL.");
                 ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
                 ctx.Response.ContentType = "application/json; charset=utf-8";
                 ctx.Response.Headers.ContentLength = null;

@@ -80,7 +80,7 @@ js/
 
 ### 3.2 Gọi API (apiRequest)
 - Tất cả gọi backend thông qua hàm `apiRequest(path, options)` trong `js/auth/auth.js`.
-- Options: `{ method, body, auth }`.
+- Options: `{ method, body, auth, signal }`; truyền `AbortSignal` khi trang cần hủy request cũ.
 - `auth: true` sẽ gửi `Authorization: Bearer <token>` từ `localStorage`.
 - Lỗi 401 + `auth: true` → xóa session, ném lỗi "Phiên đăng nhập đã hết hạn".
 - Không được gọi `fetch` trực tiếp ở các trang riêng lẻ, phải dùng `apiRequest`.

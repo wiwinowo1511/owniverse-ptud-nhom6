@@ -1,13 +1,13 @@
-# Backend API: sản phẩm, giỏ hàng và đơn hàng
+# Backend API: sản phẩm, giỏ hàng, đơn hàng và tin tức
 
-Backend dùng ASP.NET Minimal API và SQL Server tại `http://localhost:3000`. Trên máy phát triển, cấu hình mặc định trong `backend/OwniverseApi/appsettings.Development.json` kết nối Windows Authentication tới `.\SQLEXPRESS`, database `Owniverse`. Khởi chạy từ thư mục dự án:
+Backend dùng ASP.NET Minimal API, Npgsql và PostgreSQL. Đặt connection string trong cấu hình bảo mật qua `ConnectionStrings__Owniverse`; không commit thông tin truy cập database. Khởi chạy từ thư mục dự án:
 
 ```powershell
 Set-Location .\backend\OwniverseApi
 dotnet run
 ```
 
-Database cần được tạo và nạp dữ liệu trước khi khởi chạy API: chạy `database/create-database.sql`, `database/seed-data.sql` và `database/upgrade-api-storage.sql` qua `sqlcmd -S .\SQLEXPRESS -E -C -I -f 65001 -i <file>`. Không chạy lại `create-database.sql` trên database đã tạo. Nếu dùng máy chủ khác, đặt biến môi trường `ConnectionStrings__Owniverse`; không đưa thông tin xác thực production vào file cấu hình. Mỗi request thay đổi dữ liệu được ghi xuống SQL trong transaction trước khi phản hồi thành công.
+Các bảng cần thiết phải được khởi tạo trước khi gọi API. Để bật phần tin tức, chạy `database/news-postgresql.sql`, sau đó `database/seed-news-articles-postgresql.sql` trên PostgreSQL/Neon. File seed có thể chạy lặp lại và chỉ tạo bài viết ở trạng thái `draft`; tải ảnh lên, cập nhật URL, rồi xuất bản sau khi duyệt. Mỗi request thay đổi dữ liệu của các module hiện có được ghi trong transaction trước khi phản hồi thành công.
 
 Các API giỏ hàng và đơn hàng yêu cầu tài khoản khách hàng đã đăng nhập. Gửi token nhận được từ `POST /api/auth/login` trong header:
 
@@ -35,6 +35,20 @@ Backend chỉ mở tài khoản seed `kairo@owniverse.vn` khi có cấu hình n�
 `GET /api/products` hỗ trợ các query tùy chọn `q`, `artistId`, `categoryId`, `minPrice`, `maxPrice` và `sort` (`price-asc`, `price-desc`, `name-asc`). Ví dụ: `/api/products?q=hoodie&artistId=1&sort=price-asc`.
 
 Thông tin sản phẩm gồm ID, tên, mô tả, giá VND, nghệ sĩ, danh mục, ảnh, tổng tồn kho và các biến thể (`id`, `sku`, `name`, `stock`). Sản phẩm ẩn không xuất hiện trong API công khai.
+
+## Tin tức
+
+Các endpoint tin tức chỉ đọc từ `public.v_news_published`, vì vậy bài nháp, bài lưu trữ, bài chưa đến ngày xuất bản và bài thuộc danh mục không hoạt động sẽ không được trả về.
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| `GET` | `/api/news?category=<slug>&page=1&pageSize=6` | Danh sách bài đã xuất bản, lọc và phân trang |
+| `GET` | `/api/news/{id}` | Chi tiết bài viết; trả `404` nếu không tìm thấy |
+| `GET` | `/api/news/{id}/related?limit=3` | Tối đa ba bài liên quan |
+
+Danh sách trả về `{ items, page, pageSize, totalItems, totalPages }`. Mỗi bài gồm `id`, `slug`, `title`, `excerpt`, `thumbnailUrl`, `thumbnailAlt`, `publishedAt`, `categorySlug` và `categoryName`. Chi tiết bổ sung `content`, `coverUrl`, `coverAlt`, `authorName` và `readingMinutes`. Nội dung `content` dùng các khối văn bản phân tách bằng dòng trống; `## Tiêu đề` tạo tiêu đề phụ, còn `![mô tả](URL)` tạo ảnh minh họa.
+
+Seed bốn bài mẫu ở trạng thái `draft`; chỉ quản trị viên nên duyệt ảnh/nội dung và cập nhật trạng thái cùng `published_at` trong PostgreSQL để chúng xuất hiện công khai. Hiện chưa có API CRUD tin tức.
 
 ## Giỏ hàng
 
