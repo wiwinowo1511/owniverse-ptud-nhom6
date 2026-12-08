@@ -102,6 +102,14 @@
         });
     }
 
+    function formatBreadcrumbTitle(value) {
+        return value
+            .toLocaleLowerCase('vi-VN')
+            .replace(/(^|\s)(\S)/g, (_, separator, character) =>
+                separator + character.toLocaleUpperCase('vi-VN')
+            );
+    }
+
     function normalize(raw) {
         const article = raw || {};
         const readingMinutes = Number(article.readingMinutes);
@@ -527,7 +535,7 @@
     }
 
     function renderDetail(article) {
-        el.crumbDetailText.textContent = article.title;
+        el.crumbDetailText.textContent = formatBreadcrumbTitle(article.title);
         el.crumbDetail.hidden = false;
         el.detailTitle.textContent = article.title;
         renderMeta(article);
