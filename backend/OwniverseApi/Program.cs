@@ -59,6 +59,8 @@ builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 var app = builder.Build();
 var passwordHasher = app.Services.GetRequiredService<IPasswordHasher<User>>();
 var userRepository = new UserRepository(connectionString);
+var wishlistRepository = new WishlistRepository(connectionString);
+var addressRepository = new AddressRepository(connectionString);
 var communityRepository = new CommunityRepository(connectionString);
 var orderRepository = new OrderRepository(connectionString);
 app.UseCors("FrontendPreview");
@@ -92,8 +94,12 @@ var orders = new List<Order>();
 // Theo DB: Artists 1:1 Communities; Users N:N Communities qua CommunityMembers.
 var communities = artists.Select(a => new Community
 {
-    Id = a.Id, ArtistId = a.Id, Name = $"Cộng đồng {a.Name}",
-    Description = a.Summary, Avatar = a.Avatar, Cover = a.Cover
+    Id = a.Id,
+    ArtistId = a.Id,
+    Name = $"Cộng đồng {a.Name}",
+    Description = a.Summary,
+    Avatar = a.Avatar,
+    Cover = a.Cover
 }).ToList();
 var communityMembers = new List<CommunityMember>();
 var nextCommunityId = communities.Max(c => c.Id) + 1;
@@ -411,6 +417,8 @@ object OrderView(Order order) => new
         item.VariantId,
         item.ProductName,
         item.Sku,
+        item.Size,
+        item.Color,
         item.UnitPrice,
         item.Quantity,
         LineTotal = (decimal)item.UnitPrice * item.Quantity,
@@ -576,7 +584,9 @@ app.MapPost("/api/auth/forgot-password", IResult (ForgotPasswordRequest req) =>
             InvalidateResetTokens(user.Id);
             passwordResetTokens.Add(new PasswordResetToken
             {
-                Id = Guid.NewGuid(), UserId = user.Id, TokenHash = HashResetToken(rawToken),
+                Id = Guid.NewGuid(),
+                UserId = user.Id,
+                TokenHash = HashResetToken(rawToken),
                 ExpiresAt = DateTime.UtcNow.AddMinutes(15)
             });
         }
@@ -636,6 +646,296 @@ app.MapGet("/api/users/me/addresses", async (HttpContext ctx) =>
     return Results.Ok(await userRepository.GetAccountAddressesAsync(user.Id, ctx.RequestAborted));
 });
 
+// =====================================================
+// QUẢN LÝ SỔ ĐỊA CHỈ KHÁCH HÀNG
+// =====================================================
+
+// Chuẩn hóa dữ liệu trước khi lưu
+AddressRequest NormalizeAddressRequest(AddressRequest req)
+{
+    return req with
+    {
+        ReceiverName = req.ReceiverName?.Trim() ?? "",
+        ReceiverPhone = req.ReceiverPhone?.Trim() ?? "",
+        AddressLine = req.AddressLine?.Trim() ?? "",
+        Ward = string.IsNullOrWhiteSpace(req.Ward)
+            ? null : req.Ward.Trim(),
+        District = string.IsNullOrWhiteSpace(req.District)
+            ? null : req.District.Trim(),
+        City = req.City?.Trim() ?? ""
+    };
+}
+
+// Kiểm tra dữ liệu theo cấu trúc database
+string? ValidateAddressRequest(AddressRequest req)
+{
+    if (string.IsNullOrWhiteSpace(req.ReceiverName) ||
+        req.ReceiverName.Length is < 2 or > 100)
+        return "Tên người nhận phải từ 2 đến 100 ký tự.";
+
+    if (!System.Text.RegularExpressions.Regex.IsMatch(
+        req.ReceiverPhone ?? "",
+        @"^[0-9+()\-\s]{8,20}$") ||
+        (req.ReceiverPhone ?? "").Count(char.IsDigit) < 8)
+        return "Số điện thoại người nhận không hợp lệ.";
+
+    if (string.IsNullOrWhiteSpace(req.AddressLine) ||
+        req.AddressLine.Length is < 5 or > 255)
+        return "Địa chỉ cụ thể phải từ 5 đến 255 ký tự.";
+
+    if (string.IsNullOrWhiteSpace(req.City) ||
+        req.City.Length > 100)
+        return "Vui lòng nhập tỉnh hoặc thành phố hợp lệ.";
+
+    if ((req.Ward?.Length ?? 0) > 100)
+        return "Tên phường/xã không được vượt quá 100 ký tự.";
+
+    if ((req.District?.Length ?? 0) > 100)
+        return "Tên quận/huyện không được vượt quá 100 ký tự.";
+
+    return null;
+}
+
+// -----------------------------------------------------
+// 1. THÊM ĐỊA CHỈ MỚI
+// -----------------------------------------------------
+
+app.MapPost("/api/users/me/addresses",
+    async Task<IResult> (HttpContext ctx, AddressRequest req) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+
+    if (user is null)
+        return Msg(401, "Bạn chưa đăng nhập");
+
+    if (!string.Equals(
+        user.Role, "Customer",
+        StringComparison.OrdinalIgnoreCase))
+        return Msg(403, "Chức năng dành cho khách hàng");
+
+    req = NormalizeAddressRequest(req);
+
+    var error = ValidateAddressRequest(req);
+
+    if (error is not null)
+        return Msg(400, error);
+
+    var addressId = await addressRepository.CreateAsync(
+        user.Id,
+        req,
+        ctx.RequestAborted);
+
+    ctx.Items["SkipApiStateSave"] = true;
+
+    return Results.Ok(new
+    {
+        message = "Đã thêm địa chỉ nhận hàng.",
+        addressId
+    });
+});
+
+// -----------------------------------------------------
+// 2. CHỈNH SỬA ĐỊA CHỈ
+// -----------------------------------------------------
+
+app.MapPut("/api/users/me/addresses/{id:int}",
+    async Task<IResult> (
+        int id,
+        HttpContext ctx,
+        AddressRequest req) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+
+    if (user is null)
+        return Msg(401, "Bạn chưa đăng nhập");
+
+    if (!string.Equals(
+        user.Role, "Customer",
+        StringComparison.OrdinalIgnoreCase))
+        return Msg(403, "Chức năng dành cho khách hàng");
+
+    req = NormalizeAddressRequest(req);
+
+    var error = ValidateAddressRequest(req);
+
+    if (error is not null)
+        return Msg(400, error);
+
+    var updated = await addressRepository.UpdateAsync(
+        user.Id,
+        id,
+        req,
+        ctx.RequestAborted);
+
+    if (!updated)
+        return Msg(404, "Không tìm thấy địa chỉ.");
+
+    ctx.Items["SkipApiStateSave"] = true;
+
+    return Results.Ok(new
+    {
+        message = "Đã cập nhật địa chỉ nhận hàng."
+    });
+});
+
+// -----------------------------------------------------
+// 3. XÓA ĐỊA CHỈ
+// -----------------------------------------------------
+
+app.MapDelete("/api/users/me/addresses/{id:int}",
+    async Task<IResult> (int id, HttpContext ctx) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+
+    if (user is null)
+        return Msg(401, "Bạn chưa đăng nhập");
+
+    if (!string.Equals(
+        user.Role, "Customer",
+        StringComparison.OrdinalIgnoreCase))
+        return Msg(403, "Chức năng dành cho khách hàng");
+
+    var deleted = await addressRepository.DeleteAsync(
+        user.Id,
+        id,
+        ctx.RequestAborted);
+
+    if (!deleted)
+        return Msg(404, "Không tìm thấy địa chỉ.");
+
+    ctx.Items["SkipApiStateSave"] = true;
+
+    return Results.Ok(new
+    {
+        message = "Đã xóa địa chỉ nhận hàng."
+    });
+});
+
+// -----------------------------------------------------
+// 4. ĐẶT ĐỊA CHỈ MẶC ĐỊNH
+// -----------------------------------------------------
+
+app.MapPatch("/api/users/me/addresses/{id:int}/default",
+    async Task<IResult> (int id, HttpContext ctx) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+
+    if (user is null)
+        return Msg(401, "Bạn chưa đăng nhập");
+
+    if (!string.Equals(
+        user.Role, "Customer",
+        StringComparison.OrdinalIgnoreCase))
+        return Msg(403, "Chức năng dành cho khách hàng");
+
+    var updated = await addressRepository.SetDefaultAsync(
+        user.Id,
+        id,
+        ctx.RequestAborted);
+
+    if (!updated)
+        return Msg(404, "Không tìm thấy địa chỉ.");
+
+    ctx.Items["SkipApiStateSave"] = true;
+
+    return Results.Ok(new
+    {
+        message = "Đã đặt địa chỉ nhận hàng mặc định"
+    });
+});
+
+// =====================================================
+// QUẢN LÝ SẢN PHẨM YÊU THÍCH - WISHLIST
+// =====================================================
+
+// Lấy danh sách sản phẩm yêu thích
+app.MapGet("/api/users/me/wishlist",
+    async Task<IResult> (HttpContext ctx) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+
+    if (user is null)
+        return Msg(401, "Bạn chưa đăng nhập");
+
+    if (!string.Equals(user.Role, "Customer",
+        StringComparison.OrdinalIgnoreCase))
+        return Msg(403, "Chức năng dành cho khách hàng");
+
+    var productIds = await wishlistRepository.GetAsync(
+        user.Id,
+        ctx.RequestAborted);
+
+    return Results.Ok(new
+    {
+        productIds,
+        total = productIds.Count
+    });
+});
+
+// Thêm sản phẩm vào danh sách yêu thích
+app.MapPost("/api/users/me/wishlist/{productId:int}",
+    async Task<IResult> (int productId, HttpContext ctx) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+
+    if (user is null)
+        return Msg(401, "Bạn chưa đăng nhập");
+
+    if (!string.Equals(user.Role, "Customer",
+        StringComparison.OrdinalIgnoreCase))
+        return Msg(403, "Chức năng dành cho khách hàng");
+
+    var exists = await wishlistRepository.ProductExistsAsync(
+        productId,
+        ctx.RequestAborted);
+
+    if (!exists)
+        return Msg(404, "Sản phẩm không tồn tại");
+
+    await wishlistRepository.AddAsync(
+        user.Id,
+        productId,
+        ctx.RequestAborted);
+
+    ctx.Items["SkipApiStateSave"] = true;
+
+
+    return Results.Ok(new
+    {
+        message = "Đã thêm vào danh sách yêu thích",
+        productId,
+        isFavorite = true
+    });
+});
+
+// Xóa sản phẩm khỏi danh sách yêu thích
+app.MapDelete("/api/users/me/wishlist/{productId:int}",
+    async Task<IResult> (int productId, HttpContext ctx) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+
+    if (user is null)
+        return Msg(401, "Bạn chưa đăng nhập");
+
+    if (!string.Equals(user.Role, "Customer",
+        StringComparison.OrdinalIgnoreCase))
+        return Msg(403, "Chức năng dành cho khách hàng");
+
+    await wishlistRepository.RemoveAsync(
+        user.Id,
+        productId,
+        ctx.RequestAborted);
+    ctx.Items["SkipApiStateSave"] = true;
+
+
+    return Results.Ok(new
+    {
+        message = "Đã xóa khỏi danh sách yêu thích",
+        productId,
+        isFavorite = false
+    });
+});
+
 // Cập nhật thông tin cá nhân của User trong SQL.
 app.MapPut("/api/users/me", async (HttpContext ctx, UpdateProfileRequest req) =>
 {
@@ -653,10 +953,22 @@ app.MapPut("/api/users/me", async (HttpContext ctx, UpdateProfileRequest req) =>
     try
     {
         var updatedUser = await userRepository.UpdateProfileAsync(
-            user.Id, fullName, email, phone, ctx.RequestAborted);
-        if (updatedUser is null) return Msg(401, "Bạn chưa đăng nhập");
+    user.Id, fullName, email, phone, ctx.RequestAborted);
+
+        if (updatedUser is null)
+            return Msg(401, "Bạn chưa đăng nhập");
+
         CacheUser(updatedUser);
-        return Results.Ok(new { message = "Cập nhật thành công", user = PublicUser(updatedUser) });
+
+        // Dữ liệu hồ sơ đã được lưu trực tiếp vào PostgreSQL.
+        // Không cần lưu lại toàn bộ trạng thái database.
+        ctx.Items["SkipApiStateSave"] = true;
+
+        return Results.Ok(new
+        {
+            message = "Cập nhật thành công",
+            user = PublicUser(updatedUser)
+        });
     }
     catch (PostgresException ex) when (ex.SqlState == "23505")
     {
@@ -1037,8 +1349,15 @@ app.MapPost("/api/artists", IResult (HttpContext ctx, Artist req) =>
     req.Id = nextArtistId++;
     req.UserId = null;
     artists.Add(req);
-    communities.Add(new Community { Id = nextCommunityId++, ArtistId = req.Id, Name = $"Cộng đồng {req.Name}",
-        Description = req.Summary, Avatar = req.Avatar, Cover = req.Cover });
+    communities.Add(new Community
+    {
+        Id = nextCommunityId++,
+        ArtistId = req.Id,
+        Name = $"Cộng đồng {req.Name}",
+        Description = req.Summary,
+        Avatar = req.Avatar,
+        Cover = req.Cover
+    });
     return Results.Json(req, statusCode: 201);
 });
 
@@ -1099,9 +1418,25 @@ app.MapGet("/api/admin/artists", IResult (HttpContext ctx) =>
     if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
     return Results.Ok(artists.Select(a => new
     {
-        a.Id, a.UserId, a.Slug, a.Name, a.Handle, a.Genre, a.Description, a.Cover,
-        a.Avatar, a.Photo, a.Summary, a.CommunityLink, a.Social, a.Promotion,
-        a.Information, a.Activities, a.MusicVideos, a.Status, a.AdminNote,
+        a.Id,
+        a.UserId,
+        a.Slug,
+        a.Name,
+        a.Handle,
+        a.Genre,
+        a.Description,
+        a.Cover,
+        a.Avatar,
+        a.Photo,
+        a.Summary,
+        a.CommunityLink,
+        a.Social,
+        a.Promotion,
+        a.Information,
+        a.Activities,
+        a.MusicVideos,
+        a.Status,
+        a.AdminNote,
         ProductCount = products.Count(p => p.ArtistId == a.Id),
     }).ToList());
 });
@@ -2028,6 +2363,25 @@ app.MapGet("/api/orders/{id:int}", IResult (int id, HttpContext ctx) =>
         var order = orders.FirstOrDefault(item => item.Id == id && item.UserId == user.Id);
         return order is null ? Msg(404, "Không tìm thấy đơn hàng") : Results.Ok(OrderView(order));
     }
+});
+
+app.MapGet("/api/orders/{id:int}/payment",
+    async Task<IResult> (int id, HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Customer) is { } denied)
+        return denied;
+
+    var user = GetCurrentUser(ctx)!;
+
+    var payment = await orderRepository.GetCustomerPaymentAsync(
+        id,
+        user.Id,
+        ctx.RequestAborted);
+
+    return Results.Ok(new
+    {
+        payment
+    });
 });
 
 // Ghi mọi thay đổi thành công vào SQL trước khi trả phản hồi thành công cho client.

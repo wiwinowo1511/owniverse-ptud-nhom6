@@ -131,14 +131,14 @@ function buyNow(id, quantity) {
     return false;
   }
   const qty = Math.max(1, Math.floor(Number(quantity)) || 1);
-  
+
   try {
     sessionStorage.setItem(BUY_NOW_STORAGE_KEY, JSON.stringify({ id: product.id, quantity: qty }));
   } catch (error) {
     console.warn("Không thể lưu thông tin mua ngay:", error);
     return false;
   }
-  
+
   window.location.href = CHECKOUT_PAGE;
   return true;
 }

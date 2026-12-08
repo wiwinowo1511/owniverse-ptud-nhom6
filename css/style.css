@@ -78,9 +78,9 @@ input:focus-visible {
   cursor: pointer;
 }
 
-.btn--primary { 
-  background: var(--bg-black); 
-  color: var(--pure-white); 
+.btn--primary {
+  background: var(--bg-black);
+  color: var(--pure-white);
   box-shadow: var(--shadow-sm);
 }
 .btn--primary:hover {
@@ -95,13 +95,13 @@ input:focus-visible {
   box-shadow: var(--shadow-sm);
 }
 
-.btn--secondary { 
-  background: var(--pure-white); 
-  color: var(--bg-black); 
+.btn--secondary {
+  background: var(--pure-white);
+  color: var(--bg-black);
   box-shadow: var(--shadow-sm);
 }
-.btn--secondary:hover { 
-  background: var(--brand-purple-soft); 
+.btn--secondary:hover {
+  background: var(--brand-purple-soft);
   border-color: var(--brand-purple);
   box-shadow: var(--shadow-md);
   transform: translateY(-1px);
@@ -153,8 +153,8 @@ input:focus-visible {
 .artist-card:hover,
 .artist-card:focus-within,
 .product-card:hover,
-.product-card:focus-within { 
-  border-color: var(--brand-purple); 
+.product-card:focus-within {
+  border-color: var(--brand-purple);
   box-shadow: var(--shadow-lg);
   transform: translateY(-2px);
 }

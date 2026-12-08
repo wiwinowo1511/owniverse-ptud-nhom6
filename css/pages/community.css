@@ -66,12 +66,12 @@
   color: var(--brand-purple-soft, #E9DBFF);
 }
 
-.community-hero__art > * {
+.community-hero__art>* {
   position: relative;
   z-index: 1;
 }
 
-.community-hero__art > span:last-child {
+.community-hero__art>span:last-child {
   font-family: var(--font-heading, "Montserrat", sans-serif);
   font-size: 0.68rem;
   font-weight: 600;
@@ -281,8 +281,8 @@
   font-size: 0.88rem;
 }
 
-.joined-community__info > p,
-.discover-card__details > p {
+.joined-community__info>p,
+.discover-card__details>p {
   margin: 0;
   color: var(--text-muted, #626273);
   font-size: 0.76rem;
@@ -575,7 +575,7 @@
     font-size: 0.78rem;
   }
 
-  .joined-community__info > p {
+  .joined-community__info>p {
     font-size: 0.7rem;
   }
 
@@ -611,6 +611,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .community-page *,
   .community-page *::before,
   .community-page *::after {
@@ -621,11 +622,416 @@
   }
 }
 
+/* OWNIVERSE - COMMUNITY REDESIGN */
+
+.community-page {
+  --ov-black: #0B0B0F;
+  --ov-purple: #A78BFA;
+  --ov-lavender: #E5DBFF;
+  font-family: "Inter", sans-serif;
+  padding-bottom: 70px;
+}
+
+.community-page .community-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 310px;
+  padding: 48px;
+  border: 0;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 90% 90%,
+      #56369c 0%,
+      transparent 48%),
+    linear-gradient(120deg,
+      #0B0B0F,
+      #191326);
+  color: #fff;
+}
+
+.community-page .community-hero__content {
+  position: relative;
+  z-index: 2;
+}
+
+.community-page .community-hero .community-eyebrow {
+  color: #A78BFA;
+  font-size: 11px;
+  letter-spacing: 3px;
+  font-weight: 700;
+}
+
+.community-page #community-title {
+  color: #fff;
+  font: 800 clamp(30px, 4vw, 49px)/1.2 "Montserrat", sans-serif;
+  margin: 18px 0;
+  letter-spacing: -1px;
+}
+
+.community-page #community-title span {
+  color: #CDB9FF;
+}
+
+.community-page .community-hero__content p {
+  color: #d5ccdf;
+  max-width: 510px;
+  font-size: 14px;
+  line-height: 1.9;
+}
+
+.community-hero__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 20px;
+  padding: 13px 22px;
+  border-radius: 30px;
+  margin-top: 18px;
+  background: #A78BFA;
+  color: #0B0B0F;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.community-hero__button:hover {
+  background: #E5DBFF;
+}
+
+.community-page .community-hero__art {
+  background: transparent;
+}
+
+.community-page .community-section {
+  margin-top: 44px;
+}
+
+.community-page .community-section__heading h2 {
+  font-family: "Montserrat", sans-serif;
+  font-size: 23px;
+  font-weight: 700;
+  color: #0B0B0F;
+  letter-spacing: -.5px;
+}
+
+.community-page .community-section__heading p {
+  color: #777482;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.community-page .community-search {
+  border: 1px solid #e3dcec;
+  background: #fff;
+  border-radius: 30px;
+  padding: 7px;
+  margin: 20px 0;
+}
+
+.community-page .community-search input {
+  border: 0;
+  background: transparent;
+}
+
+.community-page .community-create {
+  background: #E5DBFF;
+  color: #503586;
+  border-radius: 50%;
+}
+
+.community-page .community-search__submit {
+  color: #7952b8;
+}
+
+.community-page .community-empty-hint {
+  padding: 25px;
+  border-radius: 16px;
+  border: 1px dashed #cdb9f0;
+  background: #f8f5ff;
+  color: #75648c;
+  text-align: center;
+}
+
+.community-page .discover-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.community-page .discover-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 1px solid #e8e3ef;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #fff;
+  min-width: 0;
+  transition: transform .2s ease,
+    box-shadow .2s ease,
+    border-color .2s ease;
+}
+
+.community-page .discover-card:hover {
+  transform: translateY(-4px);
+  border-color: #A78BFA;
+  box-shadow: 0 12px 26px rgba(67, 43, 107, .10);
+}
+
+.community-page .discover-card__cover {
+  border-radius: 0;
+  height: 210px;
+  background: linear-gradient(140deg,
+      #302046,
+      #0B0B0F);
+  overflow: hidden;
+}
+
+.community-page .discover-card__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+}
+
+.community-page .discover-card__cover-label {
+  font-family: "Montserrat", sans-serif;
+  letter-spacing: 1.2px;
+  font-size: 12px;
+}
+
+.community-page .discover-card__details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 20px;
+}
+
+.community-page .discover-card__title {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.community-page .discover-card__title h3 {
+  font: 700 18px "Montserrat", sans-serif;
+}
+
+.community-page .discover-card__title span {
+  color: #7952b8;
+  font-size: 12px;
+}
+
+.community-page .discover-card__details p {
+  color: #777482;
+  font-size: 13px;
+  line-height: 1.8;
+  margin-bottom: 20px;
+}
+
+.community-page .discover-card__join,
+.community-page .joined-community__link {
+  margin-top: auto;
+  border: 1px solid #A78BFA;
+  border-radius: 30px;
+  background: #A78BFA;
+  color: #0B0B0F;
+  padding: 12px 18px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.community-page .discover-card__join:hover,
+.community-page .joined-community__link:hover {
+  background: #E5DBFF;
+  color: #0B0B0F;
+}
+
+.community-page .joined-community {
+  border-radius: 18px;
+  border: 1px solid #d6c7f4;
+  background: #faf7ff;
+}
+
+.community-page .joined-badge {
+  background: #E5DBFF;
+  color: #644298;
+  border-radius: 20px;
+}
+
+.community-page [hidden] {
+  display: none !important;
+}
+
+@media (max-width: 1000px) {
+  .community-page .discover-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .community-page .community-hero {
+    padding: 28px 22px;
+  }
+
+  .community-page .community-hero__art {
+    display: none;
+  }
+
+  .community-page .discover-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .community-page .discover-card {
+    transition: none;
+  }
+
+  .community-page .discover-card:hover {
+    transform: none;
+  }
+}
+
+/* OWNIVERSE - COMMUNITY CARD REFINEMENT */
+
+.community-page .discover-card__cover {
+  height: auto;
+  aspect-ratio: 2 / 1;
+}
+
+.community-page .discover-card__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.community-page .discover-card__identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.community-page .discover-card__avatar {
+  display: block;
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  border-radius: 13px;
+  border: 2px solid #E5DBFF;
+  object-fit: cover;
+  background: #f3effc;
+}
+
+.community-page .discover-card__title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.community-page .discover-card__title h3 {
+  margin: 0;
+  color: #0B0B0F;
+  font: 800 18px "Montserrat", sans-serif;
+}
+
+.community-page .discover-card__title span {
+  color: #7952b8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+
+.community-page .discover-card__details>p {
+  margin: 0 0 15px;
+  color: #777482;
+  font-size: 13px;
+}
+
+.discover-card__members {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #817989;
+  font-size: 12px;
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #eee9f4;
+}
+
+.discover-card__members svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: #9475df;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.community-page .discover-card__join {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.community-page .discover-card__join span {
+  font-size: 17px;
+}
+
+.community-page .discover-card[data-artist-id="1"] .discover-card__cover {
+  background: #15365c;
+}
+
+.community-page .discover-card[data-artist-id="2"] .discover-card__cover {
+  background: #926a98;
+}
+
+.community-page .discover-card[data-artist-id="3"] .discover-card__cover {
+  background: #562633;
+}
+
 /* Breadcrumb */
-.breadcrumb { margin-bottom: 16px; font-size: 13px; }
-.breadcrumb__list { list-style: none; display: flex; gap: 8px; padding: 0; margin: 0; }
-.breadcrumb__item::marker { content: ''; }
-.breadcrumb__item + .breadcrumb__item::before { content: '>'; margin-right: 8px; color: #999; }
-.breadcrumb__link { color: #475467; text-decoration: none; }
-.breadcrumb__link:hover { color: #111; }
-.breadcrumb__item--current { color: #111; font-weight: 500; }
+.breadcrumb {
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.breadcrumb__list {
+  list-style: none;
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+}
+
+.breadcrumb__item::marker {
+  content: '';
+}
+
+.breadcrumb__item+.breadcrumb__item::before {
+  content: '>';
+  margin-right: 8px;
+  color: #999;
+}
+
+.breadcrumb__link {
+  color: #475467;
+  text-decoration: none;
+}
+
+.breadcrumb__link:hover {
+  color: #111;
+}
+
+.breadcrumb__item--current {
+  color: #111;
+  font-weight: 500;
+}
