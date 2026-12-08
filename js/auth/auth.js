@@ -231,9 +231,12 @@ function safeRedirectTarget(target) {
 function goToLogin(redirectTo, loginPage) {
     const target = safeRedirectTarget(redirectTo);
     const destination = loginPage === "login.html" ? loginPage : LOGIN_PAGE;
+    const destinationUrl = window.location.pathname.includes("/artist-panel/")
+        ? new URL("../" + destination, window.location.href).href
+        : new URL(destination, window.location.href).href;
     window.location.href = target
-        ? `${destination}?redirect=${encodeURIComponent(target)}`
-        : destination;
+        ? `${destinationUrl}?redirect=${encodeURIComponent(target)}`
+        : destinationUrl;
 }
 
 // Icon tài khoản dùng hai luồng: đã đăng nhập -> trang tài khoản,
@@ -243,13 +246,13 @@ function initAccountAvatarLink() {
         link.addEventListener("click", function (event) {
             event.preventDefault();
             if (typeof window.isArtistDemoSession === "function" && window.isArtistDemoSession()) {
-                window.location.href = "artist-account.html";
+                window.location.href = "artist-panel/dashboard.html";
             } else if (isLoggedIn()) {
                 const user = getCurrentUser();
                 window.location.href = String(user && user.role).toLowerCase() === "admin"
                     ? "admin.html"
                     : String(user && user.role).toLowerCase() === "artist"
-                        ? "artist-account.html"
+                        ? "artist-panel/dashboard.html"
                         : "account.html";
             } else {
                 goToLogin("account.html");

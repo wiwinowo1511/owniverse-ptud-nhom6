@@ -87,13 +87,30 @@
       <span aria-current="page">XÁC NHẬN ĐƠN HÀNG</span>
     </nav>
     <article class="ow-confirm-card">
-      <span class="ow-confirm-status" id="preview-status">ĐƠN HÀNG ĐÃ XÁC NHẬN</span>
-      <h1 id="preview-title">Xác nhận đơn hàng thành công</h1>
-      <p id="preview-intro">Đơn hàng của bạn đã được ghi nhận. Cảm ơn bạn đã mua sắm tại Owniverse.</p>
+      <span class="ow-confirm-status" id="preview-status">THÔNG TIN ĐƠN HÀNG</span>
+      <h1 id="preview-title">Thông tin đơn hàng</h1>
+      <p id="preview-intro">Đang tải thông tin đơn hàng...</p>
       <div id="preview-warning" class="ow-confirm-warning" hidden>
-        <strong>Thông báo:</strong> Chi tiết đơn hàng sẽ được gửi đến email của bạn.
+        <strong>Lưu ý:</strong> Đây là bản xem trước phía frontend; đơn hàng chưa được lưu vào hệ thống.
       </div>
-      <dl id="preview-details" class="ow-confirm-details">
+      <section id="bank-transfer-panel" class="ow-bank-transfer" hidden aria-labelledby="bank-transfer-title">
+        <h2 id="bank-transfer-title">Thanh toán chuyển khoản</h2>
+        <p>Đơn hàng đang chờ thanh toán. Vui lòng chỉ chuyển khoản khi thông tin tài khoản và mã QR được hiển thị.</p>
+        <div class="ow-bank-transfer-layout">
+          <div class="ow-bank-qr" id="bank-qr-placeholder" role="status">
+            <span>QR thanh toán sẽ hiển thị sau khi cấu hình tài khoản nhận tiền.</span>
+            <small>Vui lòng chưa chuyển khoản ở bước xem trước này.</small>
+          </div>
+          <img class="ow-bank-qr-image" id="bank-qr-image" alt="Mã QR thanh toán chuyển khoản" hidden>
+          <dl class="ow-bank-details" id="bank-details" hidden>
+            <div><dt>Ngân hàng</dt><dd id="bank-name"></dd></div>
+            <div><dt>Số tài khoản</dt><dd id="bank-account"></dd></div>
+            <div><dt>Chủ tài khoản</dt><dd id="bank-holder"></dd></div>
+            <div><dt>Số tiền</dt><dd id="bank-amount"></dd></div>
+          </dl>
+        </div>
+      </section>
+      <dl id="preview-details" class="ow-confirm-details" hidden>
         <div><dt>Người nhận</dt><dd id="preview-recipient"></dd></div>
         <div><dt>Điện thoại</dt><dd id="preview-phone"></dd></div>
         <div><dt>Địa chỉ giao hàng</dt><dd id="preview-address"></dd></div>

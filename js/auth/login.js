@@ -8,15 +8,6 @@ if (loginForm) {
   const submitButton = loginForm.querySelector('[type="submit"]');
   const submitButtonLabel = submitButton?.textContent.trim();
   const requiredRole = (document.body.dataset.loginRole || "").toLowerCase();
-  const demoEnterButton = document.querySelector("#artist-demo-enter");
-
-  if (demoEnterButton) {
-    document.getElementById("artist-demo-email").textContent = window.getArtistDemoEmail();
-    demoEnterButton.addEventListener("click", function () {
-      window.startArtistDemoSession();
-      window.location.href = "artist-account.html";
-    });
-  }
 
   loginForm.addEventListener("submit", async function (event) {
     event.preventDefault();
@@ -59,14 +50,10 @@ if (loginForm) {
 
       const redirect = new URLSearchParams(window.location.search).get("redirect");
       const requestedPage = safeRedirectTarget(redirect);
-      if (role === "artist") {
-        if (typeof window.startArtistDemoSession === "function") window.startArtistDemoSession();
-        if (typeof window.saveArtistDemoUser === "function") window.saveArtistDemoUser(user);
-      }
       const defaultPage = role === "admin"
         ? "admin.html"
         : role === "artist"
-          ? "artist-account.html"
+          ? "artist-panel/dashboard.html"
           : "account.html";
       const destination = requestedPage || defaultPage;
       window.location.href = destination;
