@@ -551,6 +551,10 @@ async function renderAccountWishlist() {
     "account-wishlist-count"
   );
 
+  const overviewCount = document.getElementById(
+    "account-wishlist-stat-count"
+  );
+
   const emptyState = document.getElementById(
     "account-wishlist-empty"
   );
@@ -564,11 +568,13 @@ async function renderAccountWishlist() {
   status.hidden = false;
   status.textContent = "Đang tải sản phẩm yêu thích…";
   count.textContent = "—";
+  if (overviewCount) overviewCount.textContent = "—";
 
   try {
     const ids = await OwniverseWishlist.getIds();
 
     count.textContent = ids.length;
+    if (overviewCount) overviewCount.textContent = ids.length;
 
     if (ids.length === 0) {
       status.hidden = true;
@@ -728,6 +734,7 @@ async function renderAccountWishlist() {
 
   } catch (error) {
     count.textContent = "—";
+    if (overviewCount) overviewCount.textContent = "—";
     status.hidden = false;
 
     status.textContent =

@@ -146,6 +146,13 @@
             Đơn hàng
           </a>
 
+          <a class="account-navigation-link" href="#wishlist">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z" />
+            </svg>
+            Sản phẩm yêu thích
+          </a>
+
           <a class="account-navigation-link" href="#addresses">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
@@ -244,6 +251,20 @@
               <span>Cộng đồng</span>
               <strong id="account-community-count">—</strong>
               <p>Fandom đã tham gia</p>
+
+            </a>
+
+            <a class="account-stat-card" href="#wishlist" data-account-tab="wishlist">
+
+              <div class="overview-stat-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z" />
+                </svg>
+              </div>
+
+              <span>Sản phẩm yêu thích</span>
+              <strong id="account-wishlist-stat-count">—</strong>
+              <p>Sản phẩm đã lưu</p>
 
             </a>
 
@@ -349,6 +370,38 @@
 
           </div>
 
+        </section>
+
+        <section class="account-card" id="wishlist" aria-labelledby="wishlist-title">
+          <div class="account-card-heading">
+            <div>
+              <p class="account-eyebrow">MY WISHLIST</p>
+              <h2 id="wishlist-title">Sản phẩm yêu thích</h2>
+              <p><span id="account-wishlist-count" aria-live="polite">—</span> sản phẩm đã lưu</p>
+            </div>
+
+            <svg class="account-section-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z" />
+            </svg>
+          </div>
+
+          <p id="account-wishlist-status" role="status" aria-live="polite" hidden></p>
+
+          <div id="account-wishlist-list" class="account-wishlist-grid"></div>
+
+          <div class="account-empty-panel" id="account-wishlist-empty" hidden>
+            <div class="account-empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z" />
+              </svg>
+            </div>
+            <h3>Chưa có sản phẩm yêu thích</h3>
+            <p>Lưu lại sản phẩm bạn yêu thích để dễ dàng tìm thấy sau này.</p>
+            <a href="products.html" class="account-empty-cta">
+              Khám phá sản phẩm
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
         </section>
 
         <!-- OWNIVERSE - OVERVIEW QUICK INFORMATION -->
@@ -1037,6 +1090,7 @@
   <script src="js/pages/account-addresses.js"></script>
   <script src="js/pages/account-communities.js"></script>
   <script src="js/pages/account-overview.js"></script>
+  <script src="js/pages/wishlist.js"></script>
   <script src="js/pages/account.js"></script>
 </body>
 </html>
