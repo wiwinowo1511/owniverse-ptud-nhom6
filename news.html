@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="owniverse-api-base" content="">
+  <meta name="description" content="Tin tức mới nhất từ Owniverse và thế giới merchandise nghệ sĩ.">
+  <title>Tin tức | Owniverse</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/chuanHeader.css">
+  <link rel="stylesheet" href="css/chuanFooter.css">
+  <link rel="stylesheet" href="css/pages/notifications.css">
+  <link rel="stylesheet" href="css/pages/news.css">
+  <script>
+    if (!Object.prototype.hasOwnProperty.call(window, 'OWNIVERSE_API_BASE')) {
+      var apiBaseMeta = document.querySelector('meta[name="owniverse-api-base"]');
+      window.OWNIVERSE_API_BASE = apiBaseMeta ? apiBaseMeta.content.trim() : '';
+    }
+  </script>
+  <script src="js/auth/auth.js"></script>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <main class="news-page">
+    <div class="news-container">
+      <nav class="news-breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="index.html">Trang chủ</a></li>
+          <li><a id="news-crumb-link" href="news.html" aria-current="page">Tin tức</a></li>
+          <li id="news-crumb-detail" hidden>
+            <span id="news-crumb-detail-text"></span>
+          </li>
+        </ol>
+      </nav>
+
+      <section id="news-list-view" aria-labelledby="news-page-title">
+        <header class="news-intro">
+          <h1 id="news-page-title">TIN TỨC</h1>
+          <p>Cập nhật những thông tin mới nhất từ Owniverse và thế giới merchandise nghệ sĩ. Khám phá các sản phẩm mới, thông báo quan trọng và những hoạt động cộng đồng thú vị.</p>
+        </header>
+
+        <section class="news-categories-section" aria-labelledby="news-categories-title">
+          <h2 id="news-categories-title" class="news-section-title">DANH MỤC TIN TỨC</h2>
+          <nav id="news-categories" class="news-categories" aria-label="Lọc tin tức">
+            <a href="news.html" data-category="" class="is-active" aria-current="page">Tất cả</a>
+            <a href="news.html?category=tin-tuc-owniverse" data-category="tin-tuc-owniverse">Tin tức Owniverse</a>
+            <a href="news.html?category=san-pham-moi" data-category="san-pham-moi">Sản phẩm mới</a>
+            <a href="news.html?category=thong-tin-nghe-si" data-category="thong-tin-nghe-si">Thông tin nghệ sĩ</a>
+            <a href="news.html?category=su-kien-cong-dong" data-category="su-kien-cong-dong">Sự kiện &amp; cộng đồng</a>
+          </nav>
+        </section>
+
+        <section class="news-latest" aria-labelledby="news-latest-title">
+          <header class="news-latest__header">
+            <h2 id="news-latest-title" class="news-section-title">BÀI VIẾT MỚI NHẤT</h2>
+            <p>Khám phá những bài viết mới nhất được cập nhật tại Owniverse.</p>
+          </header>
+
+          <p id="news-status" class="news-status" role="status" aria-live="polite">Đang tải bài viết…</p>
+          <ul id="news-grid" class="news-grid" aria-busy="true"></ul>
+
+          <div id="news-empty" class="news-message" hidden>
+            <p>Hiện chưa có bài viết nào. Hãy quay lại sau để cập nhật những tin tức mới nhất từ Owniverse!</p>
+          </div>
+          <div id="news-error" class="news-message news-message--error" role="alert" hidden>
+            <p>Không thể tải danh sách tin tức. Vui lòng thử lại.</p>
+            <button id="news-retry" class="news-button" type="button">Tải lại</button>
+          </div>
+          <nav id="news-pagination" class="news-pagination" aria-label="Phân trang tin tức" hidden></nav>
+        </section>
+
+        <aside class="news-promo">
+          <div>
+            <h2>CHƯA TÌM THẤY BÀI VIẾT PHÙ HỢP?</h2>
+            <p>Hãy quay lại sau để cập nhật những tin tức mới nhất từ Owniverse.</p>
+          </div>
+          <a class="news-button news-button--dark" href="index.html">KHÁM PHÁ Owniverse</a>
+        </aside>
+      </section>
+
+      <section id="news-detail-view" class="news-detail" aria-labelledby="news-detail-title" hidden>
+        <p id="news-detail-status" class="news-status" role="status" aria-live="polite"></p>
+        <div id="news-detail-notfound" class="news-message" role="status" hidden>
+          <h1>Không tìm thấy bài viết</h1>
+          <a id="news-notfound-back" class="news-button" href="news.html">Quay lại tin tức</a>
+        </div>
+        <div id="news-detail-error" class="news-message news-message--error" role="alert" hidden>
+          <p>Không thể tải bài viết. Vui lòng thử lại.</p>
+          <button id="news-detail-retry" class="news-button" type="button">Tải lại</button>
+          <a class="news-button" href="news.html">Quay lại tin tức</a>
+        </div>
+
+        <article id="news-detail-content" hidden>
+          <header class="news-detail__header">
+            <p id="news-detail-category" class="news-detail__category" hidden></p>
+            <h1 id="news-detail-title" tabindex="-1"></h1>
+            <p id="news-detail-meta" class="news-detail__meta"></p>
+          </header>
+
+          <figure id="news-detail-figure" class="news-detail__cover" hidden>
+            <img id="news-detail-image" alt="">
+          </figure>
+
+          <section class="news-share" aria-labelledby="news-share-title">
+            <h2 id="news-share-title">CHIA SẺ BÀI VIẾT</h2>
+            <div class="news-share__actions">
+              <a id="news-share-facebook" class="news-button" target="_blank" rel="noopener noreferrer">Facebook</a>
+              <a id="news-share-x" class="news-button" target="_blank" rel="noopener noreferrer">X</a>
+              <button id="news-share-copy" class="news-button" type="button">Sao chép liên kết</button>
+            </div>
+            <p id="news-share-status" class="news-share__status" aria-live="polite"></p>
+          </section>
+
+          <section class="news-article-body" aria-labelledby="news-body-title">
+            <h2 id="news-body-title">NỘI DUNG BÀI VIẾT</h2>
+            <div id="news-detail-body" class="news-article-body__content"></div>
+          </section>
+
+          <section id="news-related" class="news-related" aria-labelledby="news-related-title" hidden>
+            <h2 id="news-related-title" class="news-section-title">TIN TỨC LIÊN QUAN</h2>
+            <ul id="news-related-grid" class="news-grid news-grid--related"></ul>
+          </section>
+
+          <a id="news-back" class="news-button news-back" href="news.html">Quay lại tin tức</a>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="js/cart/cart-store.js"></script>
+  <script src="js/common/notifications.js"></script>
+  <script src="js/pages/news.js"></script>
+</body>
+</html>
