@@ -113,48 +113,55 @@
       <button class="account-button account-button--outline" id="edit-profile-open" type="button">Chỉnh sửa hồ sơ</button>
     </section>
 
-    <div class="account-layout">
-      <aside class="account-sidebar" aria-label="Quản lý tài khoản">
-        <h2>Quản lý tài khoản</h2>
-        <nav class="account-navigation">
-          <a class="account-navigation-link is-active" href="#overview" aria-current="location">
-            <span aria-hidden="true">▦</span> Tổng quan
-          </a>
-          <a class="account-navigation-link" href="#personal-info"><span aria-hidden="true">♙</span> Thông tin cá nhân</a>
-          <a class="account-navigation-link" href="#orders"><span aria-hidden="true">▤</span> Đơn hàng của tôi</a>
-          <a class="account-navigation-link" href="#addresses"><span aria-hidden="true">⌖</span> Sổ địa chỉ</a>
-          <a class="account-navigation-link" href="#security"><span aria-hidden="true">▣</span> Đổi mật khẩu</a>
-          <a class="account-navigation-link" href="#communities"><span aria-hidden="true">♡</span> Cộng đồng đã tham gia</a>
-          <a class="account-navigation-link account-navigation-link--logout" href="#sign-out"><span aria-hidden="true">↪</span> Đăng xuất</a>
-        </nav>
-      </aside>
+    <div class="account-tabs" role="tablist" aria-label="Quản lý tài khoản">
+      <button class="account-tab is-active" role="tab" aria-selected="true" aria-controls="tab-overview" id="tab-btn-overview">Tổng quan</button>
+      <button class="account-tab" role="tab" aria-selected="false" aria-controls="tab-personal" id="tab-btn-personal">Thông tin cá nhân</button>
+      <button class="account-tab" role="tab" aria-selected="false" aria-controls="tab-orders" id="tab-btn-orders">Đơn hàng</button>
+      <button class="account-tab" role="tab" aria-selected="false" aria-controls="tab-addresses" id="tab-btn-addresses">Sổ địa chỉ</button>
+      <button class="account-tab" role="tab" aria-selected="false" aria-controls="tab-security" id="tab-btn-security">Bảo mật</button>
+      <button class="account-tab" role="tab" aria-selected="false" aria-controls="tab-communities" id="tab-btn-communities">Cộng đồng</button>
+      <button class="account-tab account-tab--logout" role="tab" aria-selected="false" aria-controls="tab-logout" id="tab-btn-logout">Đăng xuất</button>
+    </div>
 
-      <div class="account-content">
-        <section class="account-overview" id="overview" aria-labelledby="overview-title">
-          <h2 class="account-section-title" id="overview-title">Tổng quan</h2>
-          <div class="account-stat-grid">
-            <article class="account-stat-card">
-              <span>Đơn hàng</span>
-              <strong id="account-order-count">0</strong>
-              <p>Tổng số đơn đã đặt</p>
-            </article>
-            <article class="account-stat-card">
-              <span>Đang xử lý</span>
-              <strong id="account-processing-count">0</strong>
-              <p>Đơn hàng đang chuẩn bị</p>
-            </article>
-            <article class="account-stat-card">
-              <span>Cộng đồng</span>
-              <strong id="account-community-count">0</strong>
-              <p>Fandom đã tham gia</p>
-            </article>
-          </div>
-        </section>
+    <div class="account-tab-panels">
+      <section class="account-tab-panel is-active" id="tab-overview" role="tabpanel" aria-labelledby="tab-btn-overview" aria-label="Tổng quan tài khoản">
+        <h2 class="account-section-title">Tổng quan</h2>
+        <div class="account-stat-grid">
+          <article class="account-stat-card">
+            <span>Đơn hàng</span>
+            <strong id="account-order-count">0</strong>
+            <p>Tổng số đơn đã đặt</p>
+          </article>
+          <article class="account-stat-card">
+            <span>Đang xử lý</span>
+            <strong id="account-processing-count">0</strong>
+            <p>Đơn hàng đang chuẩn bị</p>
+          </article>
+          <article class="account-stat-card">
+            <span>Cộng đồng</span>
+            <strong id="account-community-count">0</strong>
+            <p>Fandom đã tham gia</p>
+          </article>
+        </div>
+      </section>
 
-        <section class="account-card account-orders" id="orders" aria-labelledby="orders-title">
+      <section class="account-tab-panel" id="tab-personal" role="tabpanel" aria-labelledby="tab-btn-personal" aria-label="Thông tin cá nhân" hidden>
+        <div class="account-card account-detail-card">
+          <h2>Thông tin cá nhân</h2>
+          <dl class="account-info-list">
+            <div><dt>Họ và tên:</dt><dd id="personal-name"></dd></div>
+            <div><dt>Số điện thoại:</dt><dd id="personal-phone"></dd></div>
+            <div><dt>Email:</dt><dd id="personal-email"></dd></div>
+          </dl>
+          <button class="account-text-link" type="button" data-open-profile>Chỉnh sửa thông tin <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+
+      <section class="account-tab-panel" id="tab-orders" role="tabpanel" aria-labelledby="tab-btn-orders" aria-label="Đơn hàng của tôi" hidden>
+        <div class="account-card account-orders">
           <div class="account-card-heading">
             <div>
-              <h2 id="orders-title">Đơn hàng gần đây</h2>
+              <h2>Đơn hàng gần đây</h2>
               <p>Đơn hàng được đặt bằng tài khoản này</p>
             </div>
             <a href="cart.html">Xem tất cả <span aria-hidden="true">→</span></a>
@@ -175,43 +182,37 @@
               </tbody>
             </table>
           </div>
-          <p class="account-empty-state" id="account-orders-empty" hidden>Bạn chưa có đơn hàng nào.</p>
-        </section>
-
-        <div class="account-detail-grid">
-          <section class="account-card account-detail-card" id="personal-info" aria-labelledby="personal-title">
-            <h2 id="personal-title">Thông tin cá nhân</h2>
-            <dl class="account-info-list">
-              <div><dt>Họ và tên:</dt><dd id="personal-name"></dd></div>
-              <div><dt>Số điện thoại:</dt><dd id="personal-phone"></dd></div>
-              <div><dt>Email:</dt><dd id="personal-email"></dd></div>
-            </dl>
-            <button class="account-text-link" type="button" data-open-profile>Chỉnh sửa thông tin <span aria-hidden="true">→</span></button>
-          </section>
-
-          <section class="account-card account-detail-card" id="addresses" aria-labelledby="address-title">
-            <h2 id="address-title">Sổ địa chỉ</h2>
-            <div id="account-address-list"><p>Đang tải địa chỉ…</p></div>
-            <a class="account-text-link" href="#addresses">Quản lý sổ địa chỉ <span aria-hidden="true">→</span></a>
-          </section>
-
-          <section class="account-card account-security-card" id="security" aria-labelledby="security-title">
-            <h2 id="security-title">Bảo mật tài khoản</h2>
-            <p>Cập nhật mật khẩu định kỳ để bảo vệ tài khoản.</p>
-            <button class="account-text-link" id="password-change-open" type="button" aria-haspopup="dialog" aria-controls="password-dialog">Đổi mật khẩu <span aria-hidden="true">→</span></button>
-            <p class="account-inline-message" id="password-change-status" role="status" aria-live="polite" hidden></p>
-          </section>
-
-          <section class="account-card account-detail-card" id="communities" aria-labelledby="communities-title">
-            <h2 id="communities-title">Cộng đồng của tôi</h2>
-            <p id="account-community-summary">Đang tải cộng đồng…</p>
-            <div class="account-community-links" id="account-community-list">
-            </div>
-            <p class="account-empty-state" id="account-communities-empty" hidden>Bạn chưa tham gia cộng đồng nào.</p>
-            <a class="account-text-link" href="community.html">Xem cộng đồng đã tham gia <span aria-hidden="true">→</span></a>
-          </section>
+          <p class="account-empty-state" id="account-orders-empty">Bạn chưa có đơn hàng nào.</p>
         </div>
-      </div>
+      </section>
+
+      <section class="account-tab-panel" id="tab-addresses" role="tabpanel" aria-labelledby="tab-btn-addresses" aria-label="Sổ địa chỉ" hidden>
+        <div class="account-card account-detail-card">
+          <h2>Sổ địa chỉ</h2>
+          <div id="account-address-list"><p>Đang tải địa chỉ…</p></div>
+          <a class="account-text-link" href="#addresses">Quản lý sổ địa chỉ <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+
+      <section class="account-tab-panel" id="tab-security" role="tabpanel" aria-labelledby="tab-btn-security" aria-label="Bảo mật tài khoản" hidden>
+        <div class="account-card account-security-card">
+          <h2>Bảo mật tài khoản</h2>
+          <p>Cập nhật mật khẩu định kỳ để bảo vệ tài khoản.</p>
+          <button class="account-text-link" id="password-change-open" type="button" aria-haspopup="dialog" aria-controls="password-dialog">Đổi mật khẩu <span aria-hidden="true">→</span></button>
+          <p class="account-inline-message" id="password-change-status" role="status" aria-live="polite" hidden></p>
+        </div>
+      </section>
+
+      <section class="account-tab-panel" id="tab-communities" role="tabpanel" aria-labelledby="tab-btn-communities" aria-label="Cộng đồng của tôi" hidden>
+        <div class="account-card account-detail-card">
+          <h2>Cộng đồng của tôi</h2>
+          <p id="account-community-summary">Đang tải cộng đồng…</p>
+          <div class="account-community-links" id="account-community-list">
+          </div>
+          <p class="account-empty-state" id="account-communities-empty">Bạn chưa tham gia cộng đồng nào.</p>
+          <a class="account-text-link" href="community.html">Xem cộng đồng đã tham gia <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
     </div>
   </main>
 
@@ -371,9 +372,9 @@
       <div class="site-footer__column">
         <h3>HỖ TRỢ</h3>
         <ul>
+          <li><a href="mailto:support@owniverse.com">Liên hệ hỗ trợ</a></li>
           <li><a href="#">Chính sách bảo mật</a></li>
           <li><a href="#">Điều khoản dịch vụ</a></li>
-          <li><a href="#">Quyền truy cập</a></li>
         </ul>
       </div>
 

@@ -919,6 +919,14 @@
   font-size: 1rem;
   letter-spacing: 0.08em;
   white-space: nowrap;
+  display: inline-flex;
+  gap: 2px;
+}
+
+.product-detail__star {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
 }
 
 

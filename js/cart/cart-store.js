@@ -4,10 +4,12 @@
    Thông tin hiển thị (tên, giá, ảnh) lấy từ PRODUCTS theo id.
    ========================================================== */
 const CART_STORAGE_KEY = "owniverse_cart";
+const BUY_NOW_STORAGE_KEY = "owniverse_buy_now";
 const CART_MAX_QTY = 99;          // Số lượng tối đa mỗi sản phẩm
 const CART_PAGE = "cart.html";
 const CART_CHECKOUT_HASH = "#cart-summary";               // khu vực tóm tắt + nút THANH TOÁN
 const CART_CHECKOUT_URL = CART_PAGE + CART_CHECKOUT_HASH; // đích của nút "Mua ngay"
+const CHECKOUT_PAGE = "checkout.html";
 
 /* ---------- 1. DỮ LIỆU ---------- */
 
@@ -119,13 +121,26 @@ function removeFromCart(id) {
   }));
 }
 
-// "Mua ngay": thêm vào giỏ rồi chuyển thẳng tới khu vực thanh toán của giỏ hàng
+// "Mua ngay": lưu sản phẩm vào sessionStorage rồi chuyển thẳng tới trang thanh toán
 function buyNow(id, quantity) {
-  if (addToCart(id, quantity)) {
-    window.location.href = CART_CHECKOUT_URL;
-    return true;
+  if (!requireCartLogin()) return false;
+
+  const product = typeof getProductById === "function" ? getProductById(id) : null;
+  if (!product) {
+    console.warn("Không tìm thấy sản phẩm có id =", id);
+    return false;
   }
-  return false;
+  const qty = Math.max(1, Math.floor(Number(quantity)) || 1);
+  
+  try {
+    sessionStorage.setItem(BUY_NOW_STORAGE_KEY, JSON.stringify({ id: product.id, quantity: qty }));
+  } catch (error) {
+    console.warn("Không thể lưu thông tin mua ngay:", error);
+    return false;
+  }
+  
+  window.location.href = CHECKOUT_PAGE;
+  return true;
 }
 
 /* ---------- 3. TÍNH TOÁN ---------- */

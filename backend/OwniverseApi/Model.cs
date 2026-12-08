@@ -28,6 +28,7 @@ public class User
     public int Id { get; set; }
     public string FullName { get; set; } = "";
     public string Email { get; set; } = "";
+    public string Username { get; set; } = "";
 
     // Không bao giờ được trả mật khẩu ra ngoài (thêm JsonIgnore để chắc chắn)
     [System.Text.Json.Serialization.JsonIgnore]
@@ -179,7 +180,7 @@ public class OrderItem
 // =====================================================
 
 // ----- Tài khoản -----
-record RegisterRequest(string? FullName, string? Email, string? Phone, string? Password);
+record RegisterRequest(string? FullName, string? Email, string? Phone, string? Password, string? Username);
 record LoginRequest(string? Email, string? Password);
 record UpdateProfileRequest(string? FullName, string? Email, string? Phone, string? Address);
 record ChangePasswordRequest(string? OldPassword, string? NewPassword);

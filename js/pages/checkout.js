@@ -1,15 +1,45 @@
 /* OWNIVERSE Checkout | Frontend-only preview, no real order API call.
    Dependencies: js/auth/auth.js, js/pages/products.js, js/cart/cart-store.js
    Cart schema is owned by cart-store.js: [{ id, quantity }].
+   BUY_NOW schema: { id, quantity } from sessionStorage.
+   FORM_DATA_KEY: checkout form data persisted in sessionStorage.
    IMPORTANT: Do not treat client totals, client vouchers or this preview as a real order.
-*/
+ */
 (function () {
   "use strict";
 
   const SHIPPING_FEE = 30000;                     // Demo configuration: 30.000 VND
   const PREVIEW_KEY = "owniverse_checkout_preview";
+  const BUY_NOW_KEY = "owniverse_buy_now";
+  const FORM_DATA_KEY = "owniverse_checkout_form_data";
   const phonePattern = /^(03|05|07|08|09)\d{8}$/;
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  function saveFormData(formData) {
+    try {
+      sessionStorage.setItem(FORM_DATA_KEY, JSON.stringify(formData));
+    } catch (error) {
+      console.warn("Không thể lưu dữ liệu form:", error);
+    }
+  }
+
+  function loadFormData() {
+    try {
+      const raw = sessionStorage.getItem(FORM_DATA_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (error) {
+      console.warn("Không thể đọc dữ liệu form:", error);
+      return null;
+    }
+  }
+
+  function clearFormData() {
+    try {
+      sessionStorage.removeItem(FORM_DATA_KEY);
+    } catch (error) {
+      console.warn("Không thể xóa dữ liệu form:", error);
+    }
+  }
 
   document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("checkout-form");
@@ -92,7 +122,40 @@
     }
 
     function readItems() {
-      if (typeof getCart !== "function" || typeof getProductById !== "function") {
+      if (typeof getProductById !== "function") {
+        return { items: [], invalid: true };
+      }
+
+      // Check for buy now item first (from sessionStorage)
+      const buyNowRaw = sessionStorage.getItem(BUY_NOW_KEY);
+      if (buyNowRaw) {
+        try {
+          const buyNowItem = JSON.parse(buyNowRaw);
+          if (buyNowItem && buyNowItem.id && buyNowItem.quantity) {
+            const product = getProductById(buyNowItem.id);
+            const price = product && Number(product.price);
+            if (product && Number.isSafeInteger(price) && price >= 0 && Number.isSafeInteger(buyNowItem.quantity) && buyNowItem.quantity >= 1) {
+              return {
+                items: [{
+                  id: product.id,
+                  name: product.name,
+                  artist: product.artist || "",
+                  category: product.category || "",
+                  image: product.image || "",
+                  price: price,
+                  quantity: buyNowItem.quantity
+                }],
+                invalid: false
+              };
+            }
+          }
+        } catch (error) {
+          console.warn("Không thể đọc thông tin mua ngay:", error);
+        }
+      }
+
+      // Fallback to cart
+      if (typeof getCart !== "function") {
         return { items: [], invalid: true };
       }
       const cart = getCart();
@@ -321,12 +384,23 @@
     }
 
     function prefillProfile() {
+      // First restore saved form data from sessionStorage
+      const savedFormData = loadFormData();
+      if (savedFormData) {
+        fieldNames.forEach(function (name) {
+          if (savedFormData[name] && fieldMap[name]) {
+            fieldMap[name].value = savedFormData[name];
+          }
+        });
+      }
+
+      // Then prefill from user profile (overrides saved data if user has profile info)
       if (typeof getCurrentUser !== "function") return;
       const user = getCurrentUser();
       if (!user) return;
-      fieldMap.fullName.value = user.fullName || "";
-      fieldMap.phone.value = user.phone || "";
-      fieldMap.email.value = user.email || "";
+      fieldMap.fullName.value = user.fullName || fieldMap.fullName.value;
+      fieldMap.phone.value = user.phone || fieldMap.phone.value;
+      fieldMap.email.value = user.email || fieldMap.email.value;
     }
 
     async function previewOrder() {
@@ -379,13 +453,17 @@
         };
         // No server request; no cart deletion; no real order number generation.
         sessionStorage.setItem(PREVIEW_KEY, JSON.stringify(preview));
+        // Clear buy now item after successful preview
+        sessionStorage.removeItem(BUY_NOW_KEY);
+        // Clear form data after successful order
+        clearFormData();
         const isPreviewLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) &&
           new URLSearchParams(location.search).get("demo") === "1";
         window.location.assign("order-confirmation.html" + (isPreviewLocal ? "?demo=1" : ""));
       } catch (error) {
-        showError(error.message || "Không thể chuẩn bị bản xem trước đơn hàng.");
+        showError(error.message || "Không thể chuẩn bị xác nhận đơn hàng.");
         isSubmitting = false;
-        submitButton.textContent = "XEM TRƯỚC ĐƠN HÀNG";
+        submitButton.textContent = "XÁC NHẬN ĐƠN HÀNG";
         renderTotals();
       }
     }
@@ -398,6 +476,12 @@
       fieldMap[name].addEventListener("input", function () {
         if (fieldMap[name].getAttribute("aria-invalid") === "true") setFieldError(name, getFieldError(name));
         clearError();
+        // Save form data on input
+        const formData = {};
+        fieldNames.forEach(function (fieldName) {
+          formData[fieldName] = fieldMap[fieldName].value;
+        });
+        saveFormData(formData);
       });
     });
 

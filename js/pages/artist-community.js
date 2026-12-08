@@ -9,7 +9,7 @@ const COMMUNITY_ARTISTS = {
     description: "Cộng đồng người hâm mộ chính thức của KAIRO",
     artistDescription: "KAIRO theo đuổi Pop, R&B và Dance-pop hiện đại với hình tượng trẻ trung, tinh nghịch và nguồn năng lượng tích cực.",
     fanNotices: ["Lịch hoạt động của nghệ sĩ", "Thông tin sự kiện fan", "Cập nhật mới từ Owniverse"],
-    communityRules: "12.500 thành viên đang cùng đồng hành với KALEO.",
+    communityRules: "1. Tôn trọng tất cả thành viên trong cộng đồng\n2. Không chia sẻ nội dung vi phạm bản quyền\n3. Không spam, quảng cáo hoặc tự quảng cáo\n4. Tôn trọng quyền riêng tư của nghệ sĩ và thành viên khác\n5. Giữ gìn văn hóa thảo luận văn minh, xây dựng\n6. Tuân thủ quy định của Owniverse và pháp luật Việt Nam\n7. Báo cáo vi phạm cho quản trị viên qua mục Thông báo\n—\n12.500 thành viên đang cùng đồng hành với KALEO.",
     fanPosts: [
       { author: "Thành viên KALEO", time: "2 giờ trước", text: "Mọi người đã nghe ca khúc mới của KAIRO chưa? Cùng chia sẻ cảm nhận và khoảnh khắc yêu thích nhé!", image: "images/event/kairo-streaming-party.png", likes: 24, comments: 6 },
       { author: "Thành viên KALEO", time: "5 giờ trước", text: "Cùng chuẩn bị playlist và tiếp thêm thật nhiều năng lượng cho dự án streaming của KALEO nào!", image: "images/event/kairo-shiny-paradise-fan-meeting.png", likes: 18, comments: 3 }
@@ -41,7 +41,7 @@ const COMMUNITY_ARTISTS = {
     description: "Cộng đồng người hâm mộ chính thức của MIRA",
     artistDescription: "MIRA mang đến màu sắc V-Pop và Dance-pop trẻ trung, ngọt ngào cùng nguồn năng lượng tích cực.",
     fanNotices: ["Lịch hoạt động của MIRA", "Thông tin sự kiện dành cho MIEL", "Tin tức mới từ Owniverse"],
-    communityRules: "9.800 thành viên đang cùng lan tỏa năng lượng tích cực.",
+    communityRules: "1. Tôn trọng tất cả thành viên trong cộng đồng\n2. Không chia sẻ nội dung vi phạm bản quyền\n3. Không spam, quảng cáo hoặc tự quảng cáo\n4. Tôn trọng quyền riêng tư của nghệ sĩ và thành viên khác\n5. Giữ gìn văn hóa thảo luận văn minh, xây dựng\n6. Tuân thủ quy định của Owniverse và pháp luật Việt Nam\n7. Báo cáo vi phạm cho quản trị viên qua mục Thông báo\n—\n9.800 thành viên đang cùng lan tỏa năng lượng tích cực.",
     fanPosts: [
       { author: "Thành viên MIEL", time: "1 giờ trước", text: "Giai điệu mới của MIRA nghe thật đáng yêu! Mọi người thích đoạn nào nhất?", image: "images/event/mira-streaming-party.png", likes: 31, comments: 8 },
       { author: "Thành viên MIEL", time: "4 giờ trước", text: "Cùng gửi thật nhiều tình yêu đến MIRA và tham gia dự án streaming của MIEL nhé!", image: "images/event/mira-beyond-the-stars.png", likes: 22, comments: 5 }
@@ -73,7 +73,7 @@ const COMMUNITY_ARTISTS = {
     description: "Cộng đồng người hâm mộ chính thức của RHEA",
     artistDescription: "RHEA theo đuổi Dark Pop, Hip-hop và Alternative R&B với hình tượng mạnh mẽ, sắc sảo và cá tính.",
     fanNotices: ["Lịch trình và hoạt động của RHEA", "Thông tin sự kiện dành cho VANTA", "Cập nhật từ Owniverse"],
-    communityRules: "11.200 thành viên đang cùng đồng hành với VANTA.",
+    communityRules: "1. Tôn trọng tất cả thành viên trong cộng đồng\n2. Không chia sẻ nội dung vi phạm bản quyền\n3. Không spam, quảng cáo hoặc tự quảng cáo\n4. Tôn trọng quyền riêng tư của nghệ sĩ và thành viên khác\n5. Giữ gìn văn hóa thảo luận văn minh, xây dựng\n6. Tuân thủ quy định của Owniverse và pháp luật Việt Nam\n7. Báo cáo vi phạm cho quản trị viên qua mục Thông báo\n—\n11.200 thành viên đang cùng đồng hành với VANTA.",
     fanPosts: [
       { author: "Thành viên VANTA", time: "2 giờ trước", text: "ECLIPSE đang được bật liên tục! Mọi người cùng chia sẻ khoảnh khắc yêu thích nhé.", image: "images/event/rhea-eclipse-comback-streaming-project.png", likes: 42, comments: 11 },
       { author: "Thành viên VANTA", time: "6 giờ trước", text: "Concept mới của RHEA quá cuốn. VANTA đã sẵn sàng cho showcase chưa?", image: "images/event/rhea-eclipse-showcase.png", likes: 35, comments: 9 }
@@ -239,6 +239,17 @@ function initCommunityJoin(artist, state) {
       .some(item => Number(communityApiField(item, "communityId")) === Number(state.communityId));
     if (row) state.memberCount = Number(communityApiField(row, "memberCount")) || 0;
     state.isMember = joined;
+    // Cache updated membership state
+    try {
+      window.localStorage.setItem("owniverse_community_membership_" + state.artistId, JSON.stringify({
+        communityId: state.communityId,
+        artistId: state.artistId,
+        isMember: state.isMember,
+        memberCount: state.memberCount
+      }));
+    } catch (error) {
+      console.warn("Failed to cache community membership", error);
+    }
     render();
   }
 
@@ -250,6 +261,7 @@ function initCommunityJoin(artist, state) {
         auth: true
       });
       await refreshFromSql();
+      // Update cross-tab sync timestamp
       window.localStorage.setItem("owniverse_community_membership_updated", String(Date.now()));
       window.dispatchEvent(new Event("owniverse:community-membership-updated"));
     } catch (error) {
@@ -274,11 +286,23 @@ function initCommunityShop(artist) {
   const chips = Array.from(document.querySelectorAll(".category-chip"));
   if (!grid || !input || !form || !sort || !count || !empty) return;
 
+  // Get all products from global PRODUCTS for this artist
+  let allProducts = [];
+  if (typeof getProductById === "function" && typeof PRODUCTS !== "undefined") {
+    allProducts = PRODUCTS.filter(function (p) {
+      return p.artist && p.artist.toLocaleLowerCase("vi") === artist.name.toLocaleLowerCase("vi");
+    });
+  }
+  // Fallback to artist.products if no global PRODUCTS
+  if (!allProducts.length) {
+    allProducts = artist.products || [];
+  }
+
   let activeCategory = "all";
 
   function render() {
     const query = normalizeCommunityText(input.value);
-    let products = artist.products.filter(function (product) {
+    let products = allProducts.filter(function (product) {
       const matchesQuery = normalizeCommunityText(product.name).includes(query);
       const matchesCategory = activeCategory === "all" || product.categories.includes(activeCategory);
       return matchesQuery && matchesCategory;
@@ -373,15 +397,34 @@ function createCommunityPost(post, artist, isOfficial) {
   likeButton.type = "button";
   likeButton.disabled = !communityMembershipState.isMember;
   likeButton.setAttribute("aria-pressed", "false");
-  let likes = Number(post.likes) || 0;
-  likeButton.textContent = "♡ Thích" + (likes ? " (" + new Intl.NumberFormat("vi-VN").format(likes) + ")" : "");
+  
+  // Load persisted likes from localStorage
+  const postId = "post-" + (post.id || Math.random().toString(36).slice(2, 10));
+  const storageKey = "owniverse_community_post_" + postId;
+  let savedData = {};
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved) savedData = JSON.parse(saved);
+  } catch (e) {}
+  
+  let likes = Number(savedData.likes) || Number(post.likes) || 0;
+  const liked = savedData.liked === true;
+  likeButton.setAttribute("aria-pressed", String(liked));
+  likeButton.classList.toggle("is-liked", liked);
+  likeButton.textContent = (liked ? "♥ Đã thích" : "♡ Thích") + (likes ? " (" + new Intl.NumberFormat("vi-VN").format(likes) + ")" : "");
+  
   likeButton.addEventListener("click", function () {
     if (!communityMembershipState.isMember) return;
-    const liked = likeButton.getAttribute("aria-pressed") !== "true";
-    likeButton.setAttribute("aria-pressed", String(liked));
-    likeButton.classList.toggle("is-liked", liked);
-    likes += liked ? 1 : -1;
-    likeButton.textContent = (liked ? "♥ Đã thích" : "♡ Thích") + (likes ? " (" + new Intl.NumberFormat("vi-VN").format(likes) + ")" : "");
+    const nowLiked = likeButton.getAttribute("aria-pressed") !== "true";
+    likeButton.setAttribute("aria-pressed", String(nowLiked));
+    likeButton.classList.toggle("is-liked", nowLiked);
+    likes += nowLiked ? 1 : -1;
+    likeButton.textContent = (nowLiked ? "♥ Đã thích" : "♡ Thích") + (likes ? " (" + new Intl.NumberFormat("vi-VN").format(likes) + ")" : "");
+    
+    // Persist to localStorage
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ liked: nowLiked, likes: likes }));
+    } catch (e) {}
   });
 
   const commentButton = document.createElement("button");
@@ -419,6 +462,17 @@ function createCommunityPost(post, artist, isOfficial) {
   commentForm.append(commentInput, commentField, commentSubmit);
   const commentsList = document.createElement("ul");
   commentsList.className = "post-comments-list";
+  
+  // Load persisted comments
+  const savedComments = savedData.comments || [];
+  savedComments.forEach(function (comment) {
+    const item = document.createElement("li");
+    const name = document.createElement("strong");
+    name.textContent = comment.name || "Thành viên";
+    item.append(name, document.createTextNode(" " + comment.text));
+    commentsList.appendChild(item);
+  });
+  
   commentForm.addEventListener("submit", function (event) {
     event.preventDefault();
     if (!communityMembershipState.isMember) return;
@@ -431,6 +485,13 @@ function createCommunityPost(post, artist, isOfficial) {
     commentsList.appendChild(item);
     post.comments = (Number(post.comments) || 0) + 1;
     commentButton.textContent = "♧ Bình luận (" + new Intl.NumberFormat("vi-VN").format(post.comments) + ")";
+    
+    // Persist comment
+    try {
+      const newComments = [...savedComments, { name: "Bạn", text: value, time: new Date().toISOString() }];
+      localStorage.setItem(storageKey, JSON.stringify({ ...savedData, comments: newComments }));
+    } catch (e) {}
+    
     commentField.value = "";
     commentField.focus();
   });
@@ -444,9 +505,11 @@ function createCommunityPost(post, artist, isOfficial) {
 
   shareButton.addEventListener("click", async function () {
     const shareData = { title: artist.fandom + " Community", text: post.text, url: window.location.href };
+    const originalText = shareButton.textContent;
     try {
       if (navigator.share) {
         await navigator.share(shareData);
+        shareButton.textContent = "✓ Đã chia sẻ";
       } else if (navigator.clipboard) {
         await navigator.clipboard.writeText(window.location.href);
         shareButton.textContent = "✓ Đã sao chép liên kết";
@@ -458,6 +521,10 @@ function createCommunityPost(post, artist, isOfficial) {
         shareButton.textContent = "Không thể chia sẻ lúc này";
       }
     }
+    // Reset button text after 2 seconds
+    setTimeout(function () {
+      shareButton.textContent = originalText;
+    }, 2000);
   });
 
   return article;
@@ -485,6 +552,7 @@ function initFanCommunity(artist) {
   document.getElementById("fan-composer-avatar").alt = "Ảnh đại diện cộng đồng " + artist.fandom;
   document.getElementById("fan-post-text").placeholder = "Bạn muốn chia sẻ điều gì với " + artist.fandom + "?";
   document.getElementById("fan-community-about").textContent = artist.communityRules;
+  document.getElementById("fan-community-about").style.whiteSpace = "pre-wrap";
   appendCommunityList(document.getElementById("fan-notice-list"), artist.fanNotices);
   artist.fanPosts.forEach(function (post) {
     postList.appendChild(createCommunityPost(post, artist, false));
@@ -528,7 +596,22 @@ function initFanCommunity(artist) {
     } else {
       media.alt = "Ảnh xem trước bài đăng";
     }
+    
+    // Add delete button
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "fan-preview-delete";
+    deleteBtn.setAttribute("aria-label", "Xóa ảnh/video đã chọn");
+    deleteBtn.innerHTML = "×";
+    deleteBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      clearPreview();
+      fileInput.value = "";
+    });
+    
     preview.appendChild(media);
+    preview.appendChild(deleteBtn);
     preview.hidden = false;
     uploadName.textContent = file.name;
   });
@@ -645,9 +728,22 @@ const membership = {
     artistId: Number(requestedId),
     isMember: false,
     memberCount: 0
-};
+  };
 
-try {
+  // Try to load cached membership state from localStorage for immediate UI rendering
+  try {
+    const cached = window.localStorage.getItem("owniverse_community_membership_" + requestedId);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      membership.isMember = !!parsed.isMember;
+      membership.memberCount = Number(parsed.memberCount) || 0;
+      if (parsed.communityId) membership.communityId = parsed.communityId;
+    }
+  } catch (error) {
+    console.warn("Failed to load cached community membership", error);
+  }
+
+  try {
     const [allCommunities, joinedCommunities] = await Promise.all([
         apiRequest("/api/communities", { auth: true }),
         apiRequest("/api/users/me/communities", { auth: true })
@@ -668,6 +764,17 @@ try {
                 Number(communityApiField(item, "communityId")) ===
                 Number(communityApiField(community, "id"))
             );
+      // Cache the membership state to localStorage for immediate UI on future loads
+      try {
+        window.localStorage.setItem("owniverse_community_membership_" + requestedId, JSON.stringify({
+          communityId: membership.communityId,
+          artistId: membership.artistId,
+          isMember: membership.isMember,
+          memberCount: membership.memberCount
+        }));
+      } catch (error) {
+        console.warn("Failed to cache community membership", error);
+      }
     }
 } catch (error) {
     console.error("Unable to load SQL community membership", error);
