@@ -9,6 +9,8 @@ dotnet run
 
 Các bảng cần thiết phải được khởi tạo trước khi gọi API. Để bật phần tin tức, chạy `database/news-postgresql.sql`, sau đó `database/seed-news-articles-postgresql.sql` trên PostgreSQL/Neon. File seed có thể chạy lặp lại và chỉ tạo bài viết ở trạng thái `draft`; tải ảnh lên, cập nhật URL, rồi xuất bản sau khi duyệt. Mỗi request thay đổi dữ liệu của các module hiện có được ghi trong transaction trước khi phản hồi thành công.
 
+Với database đã có dữ liệu, chạy `database/migration-wishlist-product-catalog-ids-postgresql.sql` một lần để ánh xạ wishlist cũ sang ProductId trong database, và `database/migration-product-image-case-postgresql.sql` để sửa các đường dẫn ảnh sai chữ hoa/thường.
+
 Các API giỏ hàng và đơn hàng yêu cầu tài khoản khách hàng đã đăng nhập. Gửi token nhận được từ `POST /api/auth/login` trong header:
 
 ```http
@@ -31,6 +33,7 @@ Backend chỉ mở tài khoản seed `kairo@owniverse.vn` khi có cấu hình n�
 |---|---|---|
 | `GET` | `/api/products` | Danh sách sản phẩm đang bán |
 | `GET` | `/api/products/{id}` | Chi tiết sản phẩm |
+| `GET` | `/api/products/catalog/{catalogId}` | Chi tiết sản phẩm theo ID ổn định trong `products.js` |
 
 `GET /api/products` hỗ trợ các query tùy chọn `q`, `artistId`, `categoryId`, `minPrice`, `maxPrice` và `sort` (`price-asc`, `price-desc`, `name-asc`). Ví dụ: `/api/products?q=hoodie&artistId=1&sort=price-asc`.
 

@@ -870,6 +870,7 @@ app.MapGet("/api/users/me/wishlist",
     return Results.Ok(new
     {
         productIds,
+        productIdFormat = "catalog",
         total = productIds.Count
     });
 });
@@ -2216,6 +2217,13 @@ app.MapGet("/api/products", IResult (
 });
 
 // Chi tiết sản phẩm
+app.MapGet("/api/products/catalog/{catalogId:int}", IResult (int catalogId) =>
+{
+    var product = products.FirstOrDefault(p =>
+        p.CatalogId == catalogId && p.Status == "active");
+    return product is null ? Msg(404, "Không tìm thấy sản phẩm") : Results.Ok(PublicProductView(product));
+});
+
 app.MapGet("/api/products/{id:int}", IResult (int id) =>
 {
     var product = products.FirstOrDefault(p => p.Id == id && p.Status == "active");

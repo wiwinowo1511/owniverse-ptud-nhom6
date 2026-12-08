@@ -383,7 +383,11 @@ INSERT INTO
   public.ProductImages (ProductId, ImageUrl, IsPrimary, SortOrder)
 SELECT
   p.ProductId,
-  'images/products/' || v.Prefix || '-' || lpad(n.Seq :: text, 2, '0') || CASE
+  'images/products/' || CASE
+    WHEN n.Seq = 1 AND v.Id = 3 THEN 'Mira-Sticker'
+    WHEN n.Seq = 1 AND v.Id = 8 THEN 'mira-album'
+    ELSE v.Prefix
+  END || '-' || lpad(n.Seq :: text, 2, '0') || CASE
     WHEN n.Seq = 1 THEN v.FirstExt
     ELSE '.png'
   END,
@@ -430,7 +434,11 @@ WHERE
       public.ProductImages old
     WHERE
       old.ProductId = p.ProductId
-      AND old.ImageUrl = 'images/products/' || v.Prefix || '-' || lpad(n.Seq :: text, 2, '0') || CASE
+      AND old.ImageUrl = 'images/products/' || CASE
+        WHEN n.Seq = 1 AND v.Id = 3 THEN 'Mira-Sticker'
+        WHEN n.Seq = 1 AND v.Id = 8 THEN 'mira-album'
+        ELSE v.Prefix
+      END || '-' || lpad(n.Seq :: text, 2, '0') || CASE
         WHEN n.Seq = 1 THEN v.FirstExt
         ELSE '.png'
       END

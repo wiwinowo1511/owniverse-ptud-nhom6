@@ -92,7 +92,12 @@ sealed class SqlDatabase(string connectionString)
 
         var productRows = await connection.QueryAsync<ProductRow>(
             """
-            SELECT "productid" AS Id, "name", COALESCE("description", '') AS Description,
+            SELECT "productid" AS Id,
+                   CASE WHEN "slug" ~ '^owniverse-js-[0-9]+$'
+                        THEN substring("slug" FROM '^owniverse-js-([0-9]+)$')::INT
+                        ELSE NULL
+                   END AS "catalogid",
+                   "name", COALESCE("description", '') AS Description,
                    CAST("baseprice" AS INT) AS Price, "artistid", "categoryid",
                    LOWER("status") AS Status
             FROM public.products
@@ -120,6 +125,7 @@ sealed class SqlDatabase(string connectionString)
             products.Add(new Product
             {
                 Id = row.Id,
+                CatalogId = row.CatalogId,
                 Name = row.Name,
                 Description = row.Description,
                 Price = row.Price,
@@ -605,6 +611,7 @@ sealed class SqlDatabase(string connectionString)
     private sealed class ProductRow
     {
         public int Id { get; set; }
+        public int? CatalogId { get; set; }
         public string Name { get; set; } = "";
         public string Description { get; set; } = "";
         public int Price { get; set; }

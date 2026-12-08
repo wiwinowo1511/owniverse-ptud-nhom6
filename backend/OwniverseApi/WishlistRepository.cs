@@ -9,10 +9,12 @@ public sealed class WishlistRepository(string connectionString)
         CancellationToken cancellationToken = default)
     {
         const string sql = """
-            SELECT productid
-            FROM public.wishlists
-            WHERE userid = @UserId
-            ORDER BY addedat DESC;
+            SELECT CAST(SUBSTRING(p.slug FROM '^owniverse-js-([0-9]+)$') AS INTEGER)
+            FROM public.wishlists w
+            JOIN public.products p ON p.productid = w.productid
+            WHERE w.userid = @UserId
+              AND p.slug ~ '^owniverse-js-[0-9]+$'
+            ORDER BY w.addedat DESC;
             """;
 
         await using var connection =
@@ -29,7 +31,7 @@ public sealed class WishlistRepository(string connectionString)
         return result.ToList();
     }
 
-    // Kiểm tra sản phẩm có tồn tại hay không
+    // ProductId ở frontend là ID ổn định trong products.js, không phải khóa chính trong DB.
     public async Task<bool> ProductExistsAsync(
         int productId,
         CancellationToken cancellationToken = default)
@@ -38,7 +40,7 @@ public sealed class WishlistRepository(string connectionString)
             SELECT EXISTS (
                 SELECT 1
                 FROM public.products
-                WHERE productid = @ProductId
+                WHERE slug = 'owniverse-js-' || @ProductId::text
             );
             """;
 
@@ -61,12 +63,11 @@ public sealed class WishlistRepository(string connectionString)
         CancellationToken cancellationToken = default)
     {
         const string sql = """
-            INSERT INTO public.wishlists
-                (userid, productid, addedat)
-            VALUES
-                (@UserId, @ProductId, NOW())
-            ON CONFLICT (userid, productid)
-            DO NOTHING;
+            INSERT INTO public.wishlists (userid, productid, addedat)
+            SELECT @UserId, productid, NOW()
+            FROM public.products
+            WHERE slug = 'owniverse-js-' || @ProductId::text
+            ON CONFLICT (userid, productid) DO NOTHING;
             """;
 
         await using var connection =
@@ -108,7 +109,11 @@ public sealed class WishlistRepository(string connectionString)
         const string sql = """
             DELETE FROM public.wishlists
             WHERE userid = @UserId
-              AND productid = @ProductId;
+              AND productid = (
+                  SELECT productid
+                  FROM public.products
+                  WHERE slug = 'owniverse-js-' || @ProductId::text
+              );
             """;
 
         await using var connection =

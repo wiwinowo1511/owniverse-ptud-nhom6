@@ -110,6 +110,8 @@ Website frontend không yêu cầu cài đặt Node.js hay cơ sở dữ liệu 
 
 **Khởi tạo PostgreSQL:** cấu hình `ConnectionStrings__Owniverse` cho database PostgreSQL, sau đó chạy các schema/seed tương ứng trong thư mục `database` trên chính database đó. Để bật tin tức, chạy lần lượt `news-postgresql.sql` và `seed-news-articles-postgresql.sql` bằng `psql` hoặc SQL Editor của Neon. Các bài viết mẫu được thêm ở trạng thái `draft`; cần tải ảnh lên, cập nhật URL và xuất bản sau khi duyệt.
 
+Với database PostgreSQL đã có dữ liệu, chạy `database/migration-wishlist-product-catalog-ids-postgresql.sql` một lần để chuyển wishlist cũ sang đúng khóa sản phẩm và `database/migration-product-image-case-postgresql.sql` để sửa đường dẫn ảnh đã lưu.
+
 **Chạy backend API (cần .NET 10 SDK và PostgreSQL):**
 
 ```powershell

@@ -60,11 +60,11 @@ const PRODUCTS = [
     name: "Sticker họa tiết - Mira",
     price: 80000,
     category: "sticker",
-    image: "images/products/Mira-sticker-01.jpg",
+    image: "images/products/Mira-Sticker-01.jpg",
     artist: "Mira",
     description: "Bộ sticker họa tiết do Mira thiết kế, chất liệu vinyl chống nước, dán được lên laptop, sổ tay và bình nước.",
     images: [                      // tối đa 4 ảnh, ảnh đầu là ảnh lớn mặc định
-      "images/products/Mira-sticker-01.jpg",
+      "images/products/Mira-Sticker-01.jpg",
       "images/products/Mira-sticker-02.png",
       "images/products/Mira-sticker-03.png",
       "images/products/Mira-sticker-04.png"
@@ -169,7 +169,7 @@ const PRODUCTS = [
     artist: "Mira",
     description: "Album Beyond the Star của Mira phiên bản vật lý, gồm đĩa, photobook và thẻ ảnh. Thiết kế bìa độc quyền của Owniverse.",
     images: [                      // tối đa 4 ảnh, ảnh đầu là ảnh lớn mặc định
-      "images/products/Mira-album-01.png",
+      "images/products/mira-album-01.png",
       "images/products/Mira-album-02.png",
       "images/products/Mira-album-03.png",
       "images/products/Mira-album-04.png"

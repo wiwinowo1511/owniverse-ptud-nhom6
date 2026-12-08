@@ -306,7 +306,11 @@ BEGIN TRY
             p.ProductId,
             CONCAT(
                 N'images/products/',
-                s.ImagePrefix,
+                CASE
+                    WHEN s.JSId = 3 AND n.Seq = 1 THEN N'Mira-Sticker'
+                    WHEN s.JSId = 8 AND n.Seq = 1 THEN N'mira-album'
+                    ELSE s.ImagePrefix
+                END,
                 '-',
                 RIGHT(CONCAT('0', n.Seq), 2),
                 CASE

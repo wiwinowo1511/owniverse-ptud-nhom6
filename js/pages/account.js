@@ -584,21 +584,16 @@ async function renderAccountWishlist() {
 
     emptyState.hidden = true;
 
-    const results = await Promise.allSettled(
-      ids.map(id =>
-        apiRequest(`/api/products/${id}`)
-      )
-    );
+    const products = ids.map(getProductById);
+
+    if (products.some(product => !product)) {
+      throw new Error("Wishlist chứa sản phẩm không có trong catalog.");
+    }
 
     status.hidden = true;
 
-    results.forEach((result, index) => {
-      const productId = ids[index];
-
-      const product =
-        result.status === "fulfilled"
-          ? (result.value?.product || result.value)
-          : null;
+    products.forEach(product => {
+      const productId = product.id;
 
       const card = document.createElement("article");
       card.className = "account-wishlist-item";
@@ -608,47 +603,24 @@ async function renderAccountWishlist() {
 
       const name = document.createElement("h3");
 
-      name.textContent =
-        product?.name ||
-        product?.productName ||
-        `Sản phẩm #${productId}`;
+      name.textContent = product.name;
 
-      if (product) {
-        const imageUrl =
-          product.imageUrl ||
-          product.image ||
-          product.thumbnailUrl ||
-          product.images?.[0]?.imageUrl ||
-          product.images?.[0]?.url ||
-          "";
-
-        if (typeof imageUrl === "string" && imageUrl) {
-          const image = document.createElement("img");
-          image.src = imageUrl;
-          image.alt = name.textContent;
-          image.loading = "lazy";
-
-          image.addEventListener("error", () => {
-            image.remove();
-          });
-
-          card.appendChild(image);
-        }
-      }
+      const image = document.createElement("img");
+      image.src = product.image;
+      image.alt = name.textContent;
+      image.loading = "lazy";
+      image.addEventListener("error", () => {
+        image.remove();
+      });
+      card.appendChild(image);
 
       const price = document.createElement("p");
-
-      const amount =
-        product?.price ??
-        product?.basePrice ??
-        null;
-
       price.textContent =
-        amount !== null && Number.isFinite(Number(amount))
+        Number.isFinite(Number(product.price))
           ? new Intl.NumberFormat("vi-VN", {
             style: "currency",
             currency: "VND"
-          }).format(Number(amount))
+          }).format(Number(product.price))
           : "Xem giá tại trang sản phẩm";
 
       const actions = document.createElement("div");
@@ -658,8 +630,7 @@ async function renderAccountWishlist() {
       link.className =
         "account-button account-button--outline";
 
-      link.href =
-        `product-detail.html?id=${productId}`;
+      link.href = getProductDetailUrl(productId);
 
       link.textContent = "Xem sản phẩm";
 
@@ -708,7 +679,7 @@ async function renderAccountWishlist() {
 
       actions.append(link, removeButton);
 
-      if (product?.artist) {
+      if (product.artist) {
         const artist = document.createElement("span");
         artist.className = "account-wishlist-artist";
         artist.textContent = product.artist;
@@ -716,15 +687,6 @@ async function renderAccountWishlist() {
       }
 
       info.append(name, price);
-
-      if (!product) {
-        const notice = document.createElement("p");
-
-        notice.textContent =
-          "Chưa tải được thông tin sản phẩm.";
-
-        info.appendChild(notice);
-      }
 
       info.appendChild(actions);
 

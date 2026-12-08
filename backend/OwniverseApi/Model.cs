@@ -120,6 +120,7 @@ public class Category
 public class Product
 {
     public int Id { get; set; }
+    public int? CatalogId { get; set; }
     public string Name { get; set; } = "";
     public string Description { get; set; } = "";
     public int Price { get; set; }                  // đơn vị: đồng (VND)
