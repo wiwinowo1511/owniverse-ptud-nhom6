@@ -1287,3 +1287,36 @@
 .breadcrumb__link { color: #475467; text-decoration: none; }
 .breadcrumb__link:hover { color: #111; }
 .breadcrumb__item--current { color: #111; font-weight: 500; }
+
+@media (min-width: 1201px) {
+  .site-footer__main {
+    grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(140px, 1fr)) minmax(200px, 1.25fr);
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1200px) {
+  .site-footer__main {
+    grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+  }
+
+  .site-footer__brand {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .site-footer__main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .site-footer__column:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.site-footer__column a[href="shipping-returns.html"] {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}

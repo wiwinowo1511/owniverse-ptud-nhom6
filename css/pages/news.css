@@ -332,17 +332,6 @@ a.news-pagination__item:hover,
   margin-bottom: 28px;
 }
 
-.news-detail__category {
-  display: inline-flex;
-  margin-bottom: 18px;
-  padding: 8px 12px;
-  border: 1px solid #c9c9cf;
-  background: #f6f6f7;
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
 .news-detail h1 {
   margin-bottom: 12px;
   font-size: clamp(1.9rem, 4vw, 2.8rem);

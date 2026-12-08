@@ -22,7 +22,7 @@
 
 .site-footer__main {
   display: grid;
-  grid-template-columns: 1.6fr repeat(4, minmax(140px, 1fr));
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(140px, 1fr)) minmax(200px, 1.25fr);
   gap: 32px;
   padding-bottom: 32px;
 }
@@ -425,4 +425,15 @@
 
 .site-footer__bottom p {
   margin: 0;
+}
+
+.site-footer__column a[href="shipping-returns.html"] {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+@media (max-width: 600px) {
+  .site-footer__column:last-child {
+    grid-column: 1 / -1;
+  }
 }
