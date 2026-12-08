@@ -129,20 +129,44 @@
           <div class="ow-field-grid ow-field-grid--location">
             <div class="ow-field">
               <label for="checkout-city">Tỉnh / Thành phố <abbr title="Bắt buộc">*</abbr></label>
-              <input id="checkout-city" name="city" list="checkout-cities" autocomplete="address-level1" placeholder="Nhập hoặc chọn Tỉnh / TP" maxlength="100" required>
-              <datalist id="checkout-cities">
-                <option value="Thành phố Hồ Chí Minh"></option>
-                <option value="Hà Nội"></option>
-                <option value="Đà Nẵng"></option>
-                <option value="Hải Phòng"></option>
-                <option value="Cần Thơ"></option>
-              </datalist>
+              <select id="checkout-city" name="city" autocomplete="address-level1" required>
+                <option value="">Chọn Tỉnh / Thành phố</option>
+                <option>An Giang</option>
+                <option>Bắc Ninh</option>
+                <option>Cà Mau</option>
+                <option value="Cần Thơ">Thành phố Cần Thơ</option>
+                <option>Cao Bằng</option>
+                <option value="Đà Nẵng">Thành phố Đà Nẵng</option>
+                <option>Đắk Lắk</option>
+                <option>Điện Biên</option>
+                <option>Đồng Nai</option>
+                <option>Đồng Tháp</option>
+                <option>Gia Lai</option>
+                <option value="Hà Nội">Thành phố Hà Nội</option>
+                <option>Hà Tĩnh</option>
+                <option value="Hải Phòng">Thành phố Hải Phòng</option>
+                <option value="Hồ Chí Minh">Thành phố Hồ Chí Minh</option>
+                <option value="Huế">Thành phố Huế</option>
+                <option>Hưng Yên</option>
+                <option>Khánh Hòa</option>
+                <option>Lai Châu</option>
+                <option>Lâm Đồng</option>
+                <option>Lạng Sơn</option>
+                <option>Lào Cai</option>
+                <option>Nghệ An</option>
+                <option>Ninh Bình</option>
+                <option>Phú Thọ</option>
+                <option>Quảng Ngãi</option>
+                <option>Quảng Ninh</option>
+                <option>Quảng Trị</option>
+                <option>Sơn La</option>
+                <option>Tây Ninh</option>
+                <option>Thái Nguyên</option>
+                <option>Thanh Hóa</option>
+                <option>Tuyên Quang</option>
+                <option>Vĩnh Long</option>
+              </select>
               <small class="ow-field-error" data-error-for="city" aria-live="polite"></small>
-            </div>
-            <div class="ow-field">
-              <label for="checkout-district">Quận / Huyện <abbr title="Bắt buộc">*</abbr></label>
-              <input id="checkout-district" name="district" type="text" autocomplete="address-level2" placeholder="Nhập quận / huyện" maxlength="100" required>
-              <small class="ow-field-error" data-error-for="district" aria-live="polite"></small>
             </div>
             <div class="ow-field">
               <label for="checkout-ward">Phường / Xã <abbr title="Bắt buộc">*</abbr></label>
@@ -171,7 +195,7 @@
             </label>
             <label class="ow-payment-option">
               <input type="radio" name="paymentMethod" value="bank_transfer">
-              <span class="ow-payment-content"><strong>Chuyển khoản ngân hàng</strong><small>Thông tin chuyển khoản sẽ được cung cấp khi hệ thống hỗ trợ xử lý đơn.</small></span>
+              <span class="ow-payment-content"><strong>Chuyển khoản ngân hàng</strong><small>Tiếp tục để xem thông tin đơn hàng và hướng dẫn chuyển khoản.</small></span>
             </label>
           </fieldset>
           <p class="ow-panel-footnote">* Các trường bắt buộc cần được điền đầy đủ trước khi đặt hàng.</p>

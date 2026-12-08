@@ -54,7 +54,7 @@
     const voucherRemoveButton = document.getElementById("checkout-voucher-remove");
     const voucherFeedback = document.getElementById("checkout-voucher-feedback");
 
-    const fieldNames = ["fullName", "phone", "email", "city", "district", "ward", "addressLine"];
+    const fieldNames = ["fullName", "phone", "email", "city", "ward", "addressLine"];
     const fieldMap = Object.fromEntries(fieldNames.map(function (name) {
       return [name, form.elements.namedItem(name)];
     }));
@@ -226,10 +226,9 @@
       const link = textElement("a", "", item.name);
       link.href = typeof getProductDetailUrl === "function" ? getProductDetailUrl(item.id) : "products.html";
       details.appendChild(link);
-      details.appendChild(textElement("span", "", "Nghệ sĩ: " + item.artist));
+      if (item.artist) details.appendChild(textElement("span", "", "Nghệ sĩ: " + item.artist));
       details.appendChild(textElement("span", "", "Số lượng: " + item.quantity));
       const price = textElement("div", "ow-order-item-price", money(item.price * item.quantity));
-      price.appendChild(textElement("small", "", money(item.price) + " / SP"));
       wrapper.append(image, details, price);
       return wrapper;
     }
@@ -441,7 +440,7 @@
             email: valueOf("email")
           },
           shippingAddress: {
-            city: valueOf("city"), district: valueOf("district"), ward: valueOf("ward"),
+            city: valueOf("city"), ward: valueOf("ward"),
             addressLine: valueOf("addressLine"), note: String(form.elements.namedItem("note").value || "").trim()
           },
           items: latest.items.map(function (item) {

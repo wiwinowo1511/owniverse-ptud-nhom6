@@ -3,19 +3,23 @@ function requireRole(role, loginPage) {
     const requiredRole = String(role || "").toLowerCase();
     const signInPage = loginPage === "login.html" ? loginPage : "login.html";
 
-    if (requiredRole === "artist" && typeof window.isArtistDemoSession === "function" && window.isArtistDemoSession()) {
-        return true;
-    }
-
     if (!isLoggedIn() || !currentUser) {
-        const page = window.location.pathname.split("/").pop() || "index.html";
+        const pathParts = window.location.pathname.split("/").filter(Boolean);
+        const panelIndex = pathParts.lastIndexOf("artist-panel");
+        const page = panelIndex >= 0
+            ? pathParts.slice(panelIndex).join("/")
+            : pathParts[pathParts.length - 1] || "index.html";
         goToLogin(page + window.location.search, signInPage);
         return false;
     }
 
     if (String(currentUser.role || "").toLowerCase() !== requiredRole) {
         showAppMessage("Tài khoản của bạn không có quyền truy cập trang này.", { type: "error", title: "Không đủ quyền" })
-            .then(function () { window.location.href = "index.html"; });
+            .then(function () {
+                window.location.href = window.location.pathname.includes("/artist-panel/")
+                    ? "../index.html"
+                    : "index.html";
+            });
         return false;
     }
 
