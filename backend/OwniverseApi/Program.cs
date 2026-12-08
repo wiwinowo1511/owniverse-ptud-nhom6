@@ -285,6 +285,7 @@ object PublicUser(User u)
         u.Id,
         u.FullName,
         u.Email,
+        u.Username,
         u.Phone,
         u.Address,
         u.Role,
@@ -492,16 +493,19 @@ app.MapPost("/api/auth/register", async (RegisterRequest req) =>
 {
     var email = NormalizeEmail(req.Email);
     var fullName = req.FullName?.Trim() ?? "";
+    var username = req.Username?.Trim() ?? "";
     var phone = req.Phone?.Trim() ?? "";
 
-    if (string.IsNullOrWhiteSpace(fullName) || email == "" || string.IsNullOrEmpty(req.Password))
-        return Msg(400, "Vui lòng nhập đầy đủ họ tên, email và mật khẩu");
+    if (string.IsNullOrWhiteSpace(fullName) || email == "" || string.IsNullOrEmpty(req.Password) || string.IsNullOrWhiteSpace(username))
+        return Msg(400, "Vui lòng nhập đầy đủ tên tài khoản, họ tên, email và mật khẩu");
     if (!IsValidEmail(email))
         return Msg(400, "Email không hợp lệ");
     if (req.Password.Length < 8)
         return Msg(400, "Mật khẩu tối thiểu 8 ký tự");
-    if (email.Length > 255 || fullName.Length > 100 || phone.Length > 20)
-        return Msg(400, "Email, họ tên hoặc số điện thoại vượt quá độ dài cho phép");
+    if (username.Length < 3)
+        return Msg(400, "Tên tài khoản cần có ít nhất 3 ký tự");
+    if (email.Length > 255 || fullName.Length > 100 || username.Length > 50 || phone.Length > 20)
+        return Msg(400, "Email, họ tên, tên tài khoản hoặc số điện thoại vượt quá độ dài cho phép");
 
     var newUser = new User
     {
@@ -1039,7 +1043,7 @@ app.MapPost("/api/artists", IResult (HttpContext ctx, Artist req) =>
 });
 
 // Sửa nghệ sĩ (gửi lại TOÀN BỘ thông tin nghệ sĩ, id lấy theo địa chỉ; tài khoản liên kết được giữ nguyên)
-app.MapPut("/api/artists/{id:int}", IResult (int id, HttpContext ctx, Artist req) =>
+app.MapPut("/api/artists/{id:int}", async Task<IResult> (int id, HttpContext ctx, Artist req) =>
 {
     if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
 
@@ -1053,7 +1057,20 @@ app.MapPut("/api/artists/{id:int}", IResult (int id, HttpContext ctx, Artist req
     req.Slug = string.IsNullOrWhiteSpace(req.Slug) ? artists[index].Slug : Slugify(req.Slug);
     if (req.Slug == "" || IsReservedSlug(req.Slug)) return Msg(400, "Slug không hợp lệ");
 
-    // TODO-DB: kiểm tra slug không trùng nghệ sĩ khác
+    await using var connection = new NpgsqlConnection(connectionString);
+    await connection.OpenAsync(ctx.RequestAborted);
+    await using var command = new NpgsqlCommand("""
+        SELECT EXISTS (
+            SELECT 1
+            FROM public.artists
+            WHERE LOWER("slug") = LOWER(@slug) AND "artistid" <> @id
+        )
+        """, connection);
+    command.Parameters.AddWithValue("slug", req.Slug);
+    command.Parameters.AddWithValue("id", id);
+    if ((bool)(await command.ExecuteScalarAsync(ctx.RequestAborted) ?? false))
+        return Msg(409, "Slug đã được sử dụng");
+
     if (artists.Any(a => a.Id != id && a.Slug.Equals(req.Slug, StringComparison.OrdinalIgnoreCase)))
         return Msg(409, "Slug đã được sử dụng");
 

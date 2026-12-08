@@ -9,9 +9,8 @@ document.addEventListener("DOMContentLoaded", async function () {
   const passwordChangeStatus = document.getElementById("password-change-status");
   const passwordChangeButton = document.getElementById("password-change-open");
   const confirmLogoutButton = document.getElementById("confirm-logout");
-  const navigationLinks = Array.from(
-    document.querySelectorAll(".account-navigation-link[href^='#']")
-  );
+  const tabButtons = Array.from(document.querySelectorAll(".account-tab"));
+  const tabPanels = Array.from(document.querySelectorAll(".account-tab-panel"));
 
   if (
     !(profileDialog instanceof HTMLDialogElement) ||
@@ -63,6 +62,26 @@ document.addEventListener("DOMContentLoaded", async function () {
     email: currentUser.email || "",
     phone: currentUser.phone || ""
   };
+
+  function switchTab(tabId) {
+    tabButtons.forEach(function (btn) {
+      const isActive = btn.getAttribute("aria-controls") === tabId;
+      btn.classList.toggle("is-active", isActive);
+      btn.setAttribute("aria-selected", isActive ? "true" : "false");
+    });
+    tabPanels.forEach(function (panel) {
+      const isActive = panel.id === tabId;
+      panel.classList.toggle("is-active", isActive);
+      panel.hidden = !isActive;
+    });
+  }
+
+  tabButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const tabId = btn.getAttribute("aria-controls");
+      switchTab(tabId);
+    });
+  });
 
   function showSaveStatus(message) {
     saveStatus.textContent = message;
@@ -312,7 +331,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     if (event.target === profileDialog) profileDialog.close();
   });
 
-   profileForm.addEventListener("submit", async function (event) {
+  profileForm.addEventListener("submit", async function (event) {
     event.preventDefault();
     if (!profileForm.reportValidity()) return;
 
@@ -339,8 +358,8 @@ document.addEventListener("DOMContentLoaded", async function () {
         phone: updatedUser.phone
       };
       renderProfile();
-      profileDialog.close();
       saveStatus.hidden = true;
+      profileDialog.close();
     } catch (error) {
       showSaveStatus(error.message);
     }
@@ -405,62 +424,18 @@ document.addEventListener("DOMContentLoaded", async function () {
     window.location.href = HOME_PAGE;
   });
 
-  navigationLinks.forEach(function (link) {
-    link.addEventListener("click", function (event) {
-      const sectionId = link.getAttribute("href").slice(1);
-      if (sectionId === "sign-out") {
-        event.preventDefault();
-        logoutDialog.showModal();
-        return;
-      }
-
-      setActiveNavigation(link);
-    });
-  });
-
-  function setActiveNavigation(activeLink) {
-    navigationLinks.forEach(function (link) {
-      const isActive = link === activeLink;
-      link.classList.toggle("is-active", isActive);
-      if (isActive) {
-        link.setAttribute("aria-current", "location");
-      } else {
-        link.removeAttribute("aria-current");
-      }
-    });
-  }
-
-  if ("IntersectionObserver" in window) {
-    const sections = navigationLinks
-      .map(function (link) {
-        const id = link.getAttribute("href").slice(1);
-        return { link, section: document.getElementById(id) };
-      })
-      .filter(function (item) {
-        return item.section && item.section.id !== "sign-out";
+  const logoutTabBtn = document.getElementById("tab-btn-logout");
+  if (logoutTabBtn) {
+    logoutTabBtn.addEventListener("click", function (event) {
+      event.preventDefault();
+      logoutDialog.showModal();
+      // Keep the current tab active
+      tabButtons.forEach(function (btn) {
+        if (btn !== logoutTabBtn) {
+          btn.setAttribute("aria-selected", "false");
+          btn.classList.remove("is-active");
+        }
       });
-
-    const observer = new IntersectionObserver(
-      function (entries) {
-        const visibleSections = entries
-          .filter(function (entry) {
-            return entry.isIntersecting;
-          })
-          .sort(function (first, second) {
-            return second.intersectionRatio - first.intersectionRatio;
-          });
-        if (!visibleSections.length) return;
-
-        const activeSection = sections.find(function (item) {
-          return item.section === visibleSections[0].target;
-        });
-        if (activeSection) setActiveNavigation(activeSection.link);
-      },
-      { rootMargin: "-18% 0px -65% 0px", threshold: [0, 0.1, 0.5] }
-    );
-
-    sections.forEach(function (item) {
-      observer.observe(item.section);
     });
   }
 

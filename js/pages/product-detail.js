@@ -340,8 +340,11 @@ function getReviewInitials(name) {
 
 
 function renderStars(rating) {
-  return "★".repeat(Math.max(0, Math.min(5, rating))) +
-    "☆".repeat(Math.max(0, 5 - rating));
+  const filled = Math.max(0, Math.min(5, rating));
+  const empty = 5 - filled;
+  const filledStar = '<svg class="product-detail__star" viewBox="0 0 24 24" fill="#80621B" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
+  const emptyStar = '<svg class="product-detail__star" viewBox="0 0 24 24" fill="#E5E2EB" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
+  return filledStar.repeat(filled) + emptyStar.repeat(empty);
 }
 
 

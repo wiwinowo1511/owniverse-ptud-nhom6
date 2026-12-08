@@ -144,7 +144,8 @@ async function register(userData) {
             fullName: userData.fullName,
             email: normalizeEmail(userData.email),
             phone: userData.phone,
-            password: userData.password
+            password: userData.password,
+            username: userData.username
         }
     });
     return data.user;

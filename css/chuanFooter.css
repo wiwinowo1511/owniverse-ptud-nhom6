@@ -22,7 +22,7 @@
 
 .site-footer__main {
   display: grid;
-  grid-template-columns: 1.6fr 0.9fr 1fr 0.9fr 0.9fr;
+  grid-template-columns: 1.6fr repeat(4, minmax(140px, 1fr));
   gap: 32px;
   padding-bottom: 32px;
 }
@@ -135,7 +135,8 @@
   line-height: 1.6;
   color: #D1D1D6;
   text-decoration: none;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+  white-space: normal;
   transition: color 0.25s ease;
 }
 
