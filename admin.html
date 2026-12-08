@@ -18,29 +18,31 @@
 </head>
 <body class="admin">
 
-  <aside class="sidebar">
-    <a class="sidebar_brand" href="admin.html"><strong>OWNIVERSE</strong><span>ADMINISTRATION PANEL</span></a>
+  <aside class="sidebar" id="admin-sidebar" aria-label="Điều hướng quản trị">
+    <a class="sidebar_brand" href="admin.html" aria-label="OWNIVERSE - trang quản trị"><strong>OWNIVERSE</strong><span>ADMINISTRATION PANEL</span></a>
     <nav aria-label="Menu quản trị">
       <p class="sidebar_label">QUẢN LÝ</p>
-      <a href="#dashboard" data-view="dashboard"><i aria-hidden="true">▦</i><span>Tổng quan</span></a>
-      <a href="#products" data-view="products"><i aria-hidden="true">▤</i><span>Sản phẩm</span></a>
-      <a href="#categories" data-view="categories"><i aria-hidden="true">◇</i><span>Danh mục</span></a>
-      <a href="#artists" data-view="artists"><i aria-hidden="true">♬</i><span>Nghệ sĩ</span></a>
-      <a href="#users" data-view="users"><i aria-hidden="true">◎</i><span>Người dùng</span></a>
-      <a href="#orders" data-view="orders"><i aria-hidden="true">▤</i><span>Đơn hàng</span></a>
-      <a href="#promotions" data-view="promotions"><i aria-hidden="true">◇</i><span>Khuyến mãi</span></a>
+      <a href="#dashboard" data-view="dashboard" aria-label="Tổng quan" title="Tổng quan"><i aria-hidden="true">▦</i><span>Tổng quan</span></a>
+      <a href="#products" data-view="products" aria-label="Sản phẩm" title="Sản phẩm"><i aria-hidden="true">▤</i><span>Sản phẩm</span></a>
+      <a href="#categories" data-view="categories" aria-label="Danh mục" title="Danh mục"><i aria-hidden="true">◇</i><span>Danh mục</span></a>
+      <a href="#artists" data-view="artists" aria-label="Nghệ sĩ" title="Nghệ sĩ"><i aria-hidden="true">♬</i><span>Nghệ sĩ</span></a>
+      <a href="#users" data-view="users" aria-label="Người dùng" title="Người dùng"><i aria-hidden="true">◎</i><span>Người dùng</span></a>
+      <a href="#orders" data-view="orders" aria-label="Đơn hàng" title="Đơn hàng"><i aria-hidden="true">▤</i><span>Đơn hàng</span></a>
+      <a href="#promotions" data-view="promotions" aria-label="Khuyến mãi" title="Khuyến mãi"><i aria-hidden="true">◇</i><span>Khuyến mãi</span></a>
       <p class="sidebar_label">HỆ THỐNG</p>
-      <a href="account.html" class="is-muted"><i aria-hidden="true">⚙</i><span>Cài đặt</span></a>
-      <a href="#" class="is-muted" data-soon><i aria-hidden="true">?</i><span>Hỗ trợ</span></a>
+      <a href="account.html" class="is-muted" aria-label="Cài đặt" title="Cài đặt"><i aria-hidden="true">⚙</i><span>Cài đặt</span></a>
+      <a href="#" class="is-muted" data-soon aria-label="Hỗ trợ" title="Hỗ trợ"><i aria-hidden="true">?</i><span>Hỗ trợ</span></a>
     </nav>
     <div class="user-card">
       <div class="user-card_row"><span class="avatar">AD</span><div><strong>Admin OWNIVERSE</strong><small>Vai trò: Quản trị viên</small></div></div>
       <a href="login.html" data-logout>Đăng xuất</a>
     </div>
   </aside>
+  <button class="sidebar-backdrop" id="sidebar-backdrop" type="button" aria-label="Đóng menu điều hướng" hidden></button>
 
   <div class="main">
     <header class="topbar">
+      <button class="icon-btn sidebar-toggle" id="sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="true" aria-label="Thu gọn thanh điều hướng" title="Thu gọn thanh điều hướng"><span aria-hidden="true">☰</span></button>
       <p class="topbar_title">QUẢN TRỊ WEBSITE</p>
       <input id="quick-search" type="search" placeholder="Tìm kiếm nhanh..." aria-label="Tìm kiếm nhanh">
       <button class="icon-btn" id="ow-refresh-data" type="button" aria-label="Làm mới dữ liệu quản trị" title="Làm mới dữ liệu">↻</button>

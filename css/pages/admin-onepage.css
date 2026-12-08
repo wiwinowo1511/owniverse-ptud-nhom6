@@ -2,7 +2,7 @@
    No body/grid/sidebar/global layout overrides. Existing team pages remain unchanged. */
 #view-dashboard,#view-products,#view-categories{color:#0b0b0f;font:14px/1.5 Inter,"Segoe UI",Arial,sans-serif;min-width:0}
 #view-dashboard *,#view-products *,#view-categories *{box-sizing:border-box}
-#view-dashboard h1,#view-products h1,#view-categories h1,#view-dashboard h2,#view-products h2,#view-categories h2{font-family:Inter,"Segoe UI",Arial,sans-serif;letter-spacing:-.018em;text-transform:none;color:#0b0b0f}
+#view-dashboard h1,#view-products h1,#view-categories h1,#view-dashboard h2,#view-products h2,#view-categories h2{font-family:Montserrat,Inter,"Segoe UI",Arial,sans-serif;letter-spacing:normal;text-transform:none;color:#0b0b0f}
 #view-dashboard h1,#view-products h1,#view-categories h1{font-size:clamp(25px,2.4vw,32px);font-weight:800;line-height:1.25;margin:0}
 #view-dashboard h2,#view-products h2,#view-categories h2{font-size:17px;font-weight:800;margin:0}
 #view-dashboard .lead,#view-products .lead,#view-categories .lead{color:#6b7280;margin:9px 0 0}
