@@ -102,22 +102,6 @@ var passwordResetTokens = new List<PasswordResetToken>();
 
 // Dữ liệu SQL là nguồn chuẩn; metadata không có cột tương ứng được giữ trong bảng ArtistApiData.
 await database.CheckConnectionAsync();
-if (app.Environment.IsDevelopment())
-{
-    if (OwniverseApi.TestDataBootstrap.IsLocalDatabase(connectionString))
-    {
-        await OwniverseApi.TestDataBootstrap.EnsureTestUsersAsync(
-            app.Configuration,
-            passwordHasher,
-            app.Lifetime.ApplicationStopping,
-            app.Logger);
-    }
-    else
-    {
-        app.Logger.LogWarning("Skipping development test-data bootstrap because the configured database is not local.");
-    }
-}
-
 await database.LoadAsync(
     users, artists, categories, products, communities, communityMembers,
     passwordResetTokens, carts, orders);
@@ -755,20 +739,6 @@ app.MapPut("/api/artists/me", IResult (HttpContext ctx, ArtistSelfUpdateRequest 
     var artist = GetMyArtist(ctx);
     if (artist is null) return Msg(404, "Tài khoản chưa được liên kết với hồ sơ nghệ sĩ nào");
 
-    var name = req.Name?.Trim();
-    if (name is not null && (name.Length == 0 || name.Length > 100))
-        return Msg(400, "Tên nghệ sĩ không hợp lệ");
-    if (name is not null && artists.Any(a => a.Id != artist.Id &&
-            a.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
-        return Msg(409, "Tên nghệ sĩ đã được sử dụng");
-
-    var slug = req.Slug is null ? null : Slugify(req.Slug);
-    if (slug is not null && (slug.Length == 0 || slug.Length > 100 || IsReservedSlug(slug)))
-        return Msg(400, "Slug không hợp lệ");
-    if (slug is not null && artists.Any(a => a.Id != artist.Id &&
-            a.Slug.Equals(slug, StringComparison.OrdinalIgnoreCase)))
-        return Msg(409, "Slug đã được sử dụng");
-
     if (req.Description is { Length: > 4000 } || req.Summary is { Length: > 2000 })
         return Msg(400, "Nội dung giới thiệu vượt quá độ dài cho phép");
     if (req.Avatar is { Length: > 500 } || req.Cover is { Length: > 500 })
@@ -777,8 +747,6 @@ app.MapPut("/api/artists/me", IResult (HttpContext ctx, ArtistSelfUpdateRequest 
         return Msg(400, "Ảnh phải dùng đường dẫn trong website hoặc URL bảo mật HTTPS");
 
     // TODO-DB: UPDATE Artists SET ... WHERE UserId = @userId (+ cập nhật các bảng con)
-    if (name is not null) artist.Name = name;
-    if (slug is not null) artist.Slug = slug;
     if (req.Handle is not null) artist.Handle = req.Handle;
     if (req.Genre is not null) artist.Genre = req.Genre;
     if (req.Description is not null) artist.Description = req.Description;
