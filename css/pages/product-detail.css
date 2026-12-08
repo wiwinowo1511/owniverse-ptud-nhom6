@@ -165,10 +165,12 @@
 }
 
 
-.product-page .breadcrumb li::marker { content: ""; }
+.product-page .breadcrumb li::marker {
+  content: "";
+}
 
 
-.product-page .breadcrumb li + li::before {
+.product-page .breadcrumb li+li::before {
   content: "›";
   margin-right: 6px;
 }
@@ -186,7 +188,8 @@
 /* ---------- 2. Khung chia 2 cột: ảnh | thông tin ---------- */
 .product-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);       /* điện thoại: 1 cột */
+  grid-template-columns: minmax(0, 1fr);
+  /* điện thoại: 1 cột */
   gap: clamp(24px, 4vw, 32px);
 }
 
@@ -196,7 +199,8 @@
   .product-layout {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: clamp(24px, 4vw, 48px);
-    align-items: start;                        /* cột ảnh không bị kéo dãn */
+    align-items: start;
+    /* cột ảnh không bị kéo dãn */
   }
 }
 
@@ -295,7 +299,8 @@
 .product-detail__gallery-thumb img {
   width: 100%;
   height: 100%;
-  object-fit: cover;                   /* thumbnail vuông, lấp đầy khung */
+  object-fit: cover;
+  /* thumbnail vuông, lấp đầy khung */
   object-position: center top;
 }
 
@@ -327,7 +332,8 @@
 .product-detail__title {
   margin: 0 0 8px;
   font-family: var(--pd-heading);
-  font-size: clamp(1.75rem, 2vw + 1rem, 2.7rem);   /* 28px (mobile) -> 43px (desktop) */
+  font-size: clamp(1.75rem, 2vw + 1rem, 2.7rem);
+  /* 28px (mobile) -> 43px (desktop) */
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: 0.01em;
@@ -360,7 +366,8 @@
 
 
 .product-detail__summary {
-  max-width: 60ch;                     /* giới hạn độ dài dòng cho dễ đọc */
+  max-width: 60ch;
+  /* giới hạn độ dài dòng cho dễ đọc */
   margin: 0;
   font-size: clamp(0.94rem, 0.3vw + 0.88rem, 1rem);
   line-height: 1.75;
@@ -415,7 +422,8 @@
 
 .product-detail__buy-actions {
   display: flex;
-  flex-wrap: wrap;                     /* màn hình hẹp: nút tự xuống dòng */
+  flex-wrap: wrap;
+  /* màn hình hẹp: nút tự xuống dòng */
   gap: 12px;
 }
 
@@ -435,8 +443,8 @@
   border: 2px solid var(--pd-black);
   border-radius: 10px;
   transition: background-color var(--pd-ease), color var(--pd-ease),
-              border-color var(--pd-ease), transform var(--pd-ease),
-              box-shadow var(--pd-ease);
+    border-color var(--pd-ease), transform var(--pd-ease),
+    box-shadow var(--pd-ease);
 }
 
 
@@ -447,7 +455,8 @@
 
 
 .product-page .btn-primary {
-  flex: 1 1 160px;                     /* "Mua ngay" và "Thêm vào giỏ" rộng bằng nhau */
+  flex: 1 1 160px;
+  /* "Mua ngay" và "Thêm vào giỏ" rộng bằng nhau */
   background: var(--pd-black);
   color: var(--pd-white);
 }
@@ -550,21 +559,22 @@
 }
 
 
-.product-detail__spec-list > div {
+.product-detail__spec-list>div {
   display: grid;
-  grid-template-columns: 8rem minmax(0, 1fr);   /* cột tên cố định, cột giá trị co giãn */
+  grid-template-columns: 8rem minmax(0, 1fr);
+  /* cột tên cố định, cột giá trị co giãn */
   gap: 16px;
   padding: 12px 0;
   border-bottom: 1px solid var(--pd-border);
 }
 
 
-.product-detail__spec-list > div:first-child {
+.product-detail__spec-list>div:first-child {
   padding-top: 0;
 }
 
 
-.product-detail__spec-list > div:last-child {
+.product-detail__spec-list>div:last-child {
   padding-bottom: 0;
   border-bottom: 0;
 }
@@ -601,17 +611,21 @@
 .product-detail__related-thumb {
   aspect-ratio: 1;
   margin-bottom: 8px;
-  overflow: hidden;                    /* cắt ảnh theo góc bo tròn */
+  overflow: hidden;
+  /* cắt ảnh theo góc bo tròn */
   border-radius: 12px;
-  background: var(--pd-black);         /* nền đen, phòng khi ảnh chưa tải kịp */
+  background: var(--pd-black);
+  /* nền đen, phòng khi ảnh chưa tải kịp */
 }
 
 
 .product-detail__related-thumb img {
   width: 100%;
   height: 100%;
-  object-fit: cover;                   /* ảnh lấp đầy khung vuông, không bị méo */
-  object-position: center top;         /* giống thumbnail ở product-detail__gallery */
+  object-fit: cover;
+  /* ảnh lấp đầy khung vuông, không bị méo */
+  object-position: center top;
+  /* giống thumbnail ở product-detail__gallery */
   transition: transform var(--pd-ease);
 }
 
@@ -630,10 +644,12 @@
 
 
 .product-page .product-detail__related-card .btn {
-  flex: none;                          /* bỏ flex-basis của .btn-secondary */
+  flex: none;
+  /* bỏ flex-basis của .btn-secondary */
   width: 100%;
   min-height: 44px;
-  margin-top: auto;                    /* đẩy nút xuống đáy để các thẻ thẳng hàng */
+  margin-top: auto;
+  /* đẩy nút xuống đáy để các thẻ thẳng hàng */
   padding: 0 12px;
   font-size: 0.92rem;
   border-width: 1.5px;
@@ -656,7 +672,9 @@
   }
 
 
-  .product-detail__gallery-thumb:hover { opacity: 1; }
+  .product-detail__gallery-thumb:hover {
+    opacity: 1;
+  }
 
 
   .product-page .btn-primary:hover {
@@ -674,7 +692,9 @@
   }
 
 
-  .product-detail__related-card:hover .product-detail__related-thumb img { transform: scale(1.05); }
+  .product-detail__related-card:hover .product-detail__related-thumb img {
+    transform: scale(1.05);
+  }
 }
 
 
@@ -720,7 +740,7 @@
   }
 
 
-  .product-detail__spec-list > div {
+  .product-detail__spec-list>div {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
   }
@@ -740,6 +760,7 @@
 
 
 @media (prefers-reduced-motion: reduce) {
+
   .product-page .btn,
   .product-detail__gallery-thumb,
   .product-detail__related-thumb img {
@@ -860,6 +881,7 @@
     opacity: 0;
     transform: translateY(5px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -899,7 +921,7 @@
 }
 
 
-.product-detail__reviews-score > strong {
+.product-detail__reviews-score>strong {
   font-family: var(--pd-heading);
   font-size: clamp(2.5rem, 5vw, 3.5rem);
   font-weight: 700;
@@ -907,7 +929,7 @@
 }
 
 
-.product-detail__reviews-score > span:last-child {
+.product-detail__reviews-score>span:last-child {
   color: var(--pd-muted);
   font-size: 0.84rem;
 }
@@ -946,7 +968,7 @@
 }
 
 
-.product-detail__rating-track > span {
+.product-detail__rating-track>span {
   display: block;
   height: 100%;
   border-radius: inherit;
@@ -996,7 +1018,7 @@
 .product-detail__reviews-filter select:focus-visible,
 .product-detail__review-form input:focus-visible,
 .product-detail__review-form textarea:focus-visible,
-.product-detail__review-rating-options input:focus-visible + span {
+.product-detail__review-rating-options input:focus-visible+span {
   outline: 2.5px solid var(--pd-purple);
   outline-offset: 3px;
 }
@@ -1025,14 +1047,14 @@
 }
 
 
-.product-detail__review-form > h3 {
+.product-detail__review-form>h3 {
   margin: 0;
   font-family: var(--pd-heading);
   font-size: 1.08rem;
 }
 
 
-.product-detail__review-form > label,
+.product-detail__review-form>label,
 .product-detail__review-rating legend {
   color: var(--pd-text);
   font-size: 0.82rem;
@@ -1174,13 +1196,13 @@
 }
 
 
-.product-detail__review-author div > span {
+.product-detail__review-author div>span {
   color: var(--pd-muted);
   font-size: 0.73rem;
 }
 
 
-.product-detail__review-card > p {
+.product-detail__review-card>p {
   margin: 14px 0 0;
   color: var(--pd-text);
   font-size: 0.9rem;
@@ -1261,12 +1283,59 @@
 
 
 @media (prefers-reduced-motion: reduce) {
+
   .product-detail__tab,
   .product-detail__tab::after,
   .product-detail__tab-panel,
-  .product-detail__rating-track > span,
+  .product-detail__rating-track>span,
   .product-detail__review-rating-options label {
     animation: none;
     transition: none;
   }
+}
+
+/* OWNIVERSE - WISHLIST BUTTON */
+
+.product-page .btn-fav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  transition: background .25s ease,
+    color .25s ease,
+    border-color .25s ease,
+    box-shadow .25s ease;
+}
+
+.product-page .btn-fav:hover {
+  background: #F3EEFF;
+  border-color: #A78BFA;
+  color: #7952C5;
+}
+
+.product-page .btn-fav.is-favorite,
+.product-page .btn-fav.is-favorite:hover {
+  background: #A78BFA;
+  border-color: #A78BFA;
+  color: #0B0B0F;
+  box-shadow: 0 4px 14px rgba(167, 139, 250, .25);
+}
+
+.product-page .btn-fav svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.product-page .btn-fav.is-favorite svg {
+  fill: currentColor;
+}
+
+.product-page .btn-fav:disabled {
+  opacity: .65;
+  cursor: wait;
 }

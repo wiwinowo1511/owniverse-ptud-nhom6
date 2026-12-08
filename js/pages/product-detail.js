@@ -50,7 +50,7 @@ document.addEventListener("DOMContentLoaded", function () {
   fillProductInfo(product);
   renderRelatedProducts(product);
   setupProductTabs(product);
-  document.addEventListener("error", handleDetailImageError, true);
+  setupWishlistButton(product);
 
 
   // 4) Giỏ hàng
@@ -511,5 +511,159 @@ function handleDetailImageError(event) {
   const img = event.target;
   if (img.tagName === "IMG" && img.matches(".product-detail__gallery-slide, .product-detail__gallery-thumb img, .product-detail__related-thumb img") && img.src !== PLACEHOLDER_IMAGE) {
     img.src = PLACEHOLDER_IMAGE;
+  }
+}
+
+/* ==========================================================
+   OWNIVERSE - WISHLIST BUTTON
+   ========================================================== */
+
+async function setupWishlistButton(product) {
+
+  const button = document.querySelector(".btn-fav");
+
+  if (!button || !product) return;
+
+  const productId = Number(product.id);
+
+  if (!Number.isSafeInteger(productId) || productId <= 0) {
+    return;
+  }
+
+  let isFavorite = false;
+  let stateLoaded = false;
+
+  button.type = "button";
+
+  // Hiển thị trạng thái của nút
+  function renderButton() {
+
+    button.classList.toggle("is-favorite", isFavorite);
+
+    button.setAttribute(
+      "aria-pressed",
+      String(isFavorite)
+    );
+
+    button.innerHTML = `
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z"/>
+            </svg>
+            <span>
+                ${isFavorite ? "Đã yêu thích" : "Yêu thích"}
+            </span>
+        `;
+  }
+
+  // Đọc trạng thái yêu thích từ Backend
+  async function loadFavoriteState() {
+
+    const ids = await OwniverseWishlist.getIds();
+
+    isFavorite = ids.map(Number).includes(productId);
+
+    stateLoaded = true;
+
+    renderButton();
+  }
+
+  // Hiển thị trạng thái mặc định
+  renderButton();
+
+  // Xử lý khi khách hàng bấm nút
+  button.addEventListener("click", async function (event) {
+
+    event.preventDefault();
+
+    if (!isLoggedIn()) {
+
+      goToLogin(
+        "product-detail.html?id=" +
+        encodeURIComponent(productId)
+      );
+
+      return;
+    }
+
+    if (button.disabled) return;
+
+    button.disabled = true;
+
+    try {
+
+      if (!stateLoaded) {
+        await loadFavoriteState();
+      }
+
+      if (isFavorite) {
+
+        await OwniverseWishlist.remove(productId);
+
+        isFavorite = false;
+
+        showToast(
+          "Đã xóa sản phẩm khỏi danh sách yêu thích"
+        );
+
+      } else {
+
+        await OwniverseWishlist.add(productId);
+
+        isFavorite = true;
+
+        showToast(
+          "Đã thêm sản phẩm vào danh sách yêu thích"
+        );
+      }
+
+      renderButton();
+
+    } catch (error) {
+
+      console.error("Wishlist error:", error);
+
+      stateLoaded = false;
+
+      if (!isLoggedIn()) {
+
+        goToLogin(
+          "product-detail.html?id=" +
+          encodeURIComponent(productId)
+        );
+
+        return;
+      }
+
+      showToast(
+        error.message ||
+        "Không thể cập nhật sản phẩm yêu thích."
+      );
+
+    } finally {
+
+      button.disabled = false;
+    }
+  });
+
+  // Tải trạng thái khi mở trang sản phẩm
+  if (isLoggedIn()) {
+
+    button.disabled = true;
+
+    try {
+
+      await loadFavoriteState();
+
+    } catch (error) {
+
+      console.error(
+        "Không thể tải trạng thái yêu thích:",
+        error
+      );
+
+    } finally {
+
+      button.disabled = false;
+    }
   }
 }

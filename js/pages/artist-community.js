@@ -97,9 +97,16 @@ const COMMUNITY_ARTISTS = {
   }
 };
 
-function communityApiField(row, name) {
-  if (!row) return undefined;
-  return row[name] !== undefined ? row[name] : row[name.charAt(0).toUpperCase() + name.slice(1)];
+function communityApiField(item, field) {
+  if (!item || typeof item !== "object") {
+    return undefined;
+  }
+
+  const key = Object.keys(item).find(
+    key => key.toLowerCase() === field.toLowerCase()
+  );
+
+  return key === undefined ? undefined : item[key];
 }
 
 function normalizeCommunityText(value) {
@@ -198,16 +205,63 @@ function initCommunityTabs() {
 }
 
 let communityMembershipState = { communityId: null, artistId: null, isMember: false, memberCount: 0 };
+let isFanCustomer = false;
+
+function canFanInteract() {
+  return isFanCustomer &&
+    communityMembershipState.isMember;
+}
+
+async function loadFanPermission() {
+  isFanCustomer = false;
+
+  try {
+    if (!isLoggedIn()) return;
+
+    const user = await apiRequest(
+      "/api/auth/me",
+      { auth: true }
+    );
+
+    const role =
+      user?.role ??
+      user?.Role ??
+      user?.user?.role;
+
+    isFanCustomer =
+      String(role || "").toLowerCase() === "customer";
+
+  } catch (error) {
+    console.warn(
+      "Không thể xác định quyền Fan:",
+      error.message
+    );
+  } finally {
+    updateCommunityInteractionAccess();
+  }
+}
 
 function updateCommunityInteractionAccess() {
-  document.querySelectorAll(".post-like-button").forEach(function (button) {
-    button.disabled = !communityMembershipState.isMember;
-  });
-  document.querySelectorAll(".post-comment-form").forEach(function (form) {
-    form.hidden = !communityMembershipState.isMember;
-  });
-  const composer = document.getElementById("fan-composer");
-  if (composer) composer.hidden = !communityMembershipState.isMember;
+
+  const allowed = canFanInteract();
+
+  document.querySelectorAll(".post-like-button")
+    .forEach(function (button) {
+      button.disabled = !allowed;
+    });
+
+  document.querySelectorAll(".post-comment-form")
+    .forEach(function (form) {
+      form.hidden = !allowed;
+    });
+
+  const composer = document.getElementById(
+    "fan-composer"
+  );
+
+  if (composer) {
+    composer.hidden = !allowed;
+  }
 }
 
 function initCommunityJoin(artist, state) {
@@ -223,7 +277,35 @@ function initCommunityJoin(artist, state) {
     icon.setAttribute("aria-hidden", "true");
     icon.textContent = state.isMember ? "✓" : "+";
     button.replaceChildren(icon, document.createTextNode(state.isMember ? " Đã tham gia" : " Tham gia cộng đồng"));
-    count.textContent = "♟ " + new Intl.NumberFormat("vi-VN").format(state.memberCount) + " thành viên";
+    const formattedCount =
+      new Intl.NumberFormat("vi-VN")
+        .format(state.memberCount);
+
+    count.innerHTML = `
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M2 21v-2a7 7 0 0 1 14 0v2"/>
+        <path d="M17 4a4 4 0 0 1 0 8"/>
+        <path d="M22 21v-2a7 7 0 0 0-4-6"/>
+    </svg>
+`;
+
+    count.appendChild(
+      document.createTextNode(
+        formattedCount + " thành viên"
+      )
+    );
+
+    const about = document.getElementById(
+      "fan-community-about"
+    );
+
+    if (about) {
+      about.textContent =
+        formattedCount +
+        " thành viên đang cùng đồng hành với " +
+        artist.fandom + ".";
+    }
     communityMembershipState = state;
     updateCommunityInteractionAccess();
   }
@@ -314,6 +396,54 @@ function initCommunityShop(artist) {
   render();
 }
 
+const COMMUNITY_POST_ICONS = {
+  heart: `
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7
+            l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1
+            L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>
+        </svg>`,
+
+  comment: `
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5
+            H4l1.8-4.5A8.5 8.5 0 1 1 21 11.5Z"/>
+        </svg>`,
+
+  share: `
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="18" cy="5" r="3"/>
+            <circle cx="6" cy="12" r="3"/>
+            <circle cx="18" cy="19" r="3"/>
+            <path d="m8.7 10.5 6.6-4
+                     M8.7 13.5l6.6 4"/>
+        </svg>`
+};
+
+function renderPostAction(button, iconName, label, count) {
+
+  button.innerHTML = COMMUNITY_POST_ICONS[iconName];
+
+  const text = document.createElement("span");
+  text.className = "post-action-label";
+
+  text.textContent = label;
+
+  button.appendChild(text);
+
+  if (Number.isFinite(count)) {
+
+    const counter = document.createElement("span");
+
+    counter.className = "post-action-count";
+
+    counter.textContent =
+      "(" + count.toLocaleString("vi-VN") + ")";
+
+    button.appendChild(counter);
+  }
+}
+
 function createCommunityPost(post, artist, isOfficial) {
   const article = document.createElement("article");
   article.className = "community-post" + (isOfficial ? " community-post--official" : "");
@@ -371,28 +501,46 @@ function createCommunityPost(post, artist, isOfficial) {
   const likeButton = document.createElement("button");
   likeButton.className = "post-action post-like-button";
   likeButton.type = "button";
-  likeButton.disabled = !communityMembershipState.isMember;
+  likeButton.disabled = !canFanInteract();
   likeButton.setAttribute("aria-pressed", "false");
   let likes = Number(post.likes) || 0;
-  likeButton.textContent = "♡ Thích" + (likes ? " (" + new Intl.NumberFormat("vi-VN").format(likes) + ")" : "");
+  renderPostAction(
+    likeButton,
+    "heart",
+    "Thích",
+    likes
+  );
   likeButton.addEventListener("click", function () {
-    if (!communityMembershipState.isMember) return;
+    if (!canFanInteract()) return;
     const liked = likeButton.getAttribute("aria-pressed") !== "true";
     likeButton.setAttribute("aria-pressed", String(liked));
     likeButton.classList.toggle("is-liked", liked);
     likes += liked ? 1 : -1;
-    likeButton.textContent = (liked ? "♥ Đã thích" : "♡ Thích") + (likes ? " (" + new Intl.NumberFormat("vi-VN").format(likes) + ")" : "");
+    renderPostAction(
+      likeButton,
+      "heart",
+      liked ? "Đã thích" : "Thích",
+      likes
+    );
   });
 
   const commentButton = document.createElement("button");
   commentButton.className = "post-action";
   commentButton.type = "button";
-  commentButton.textContent = "♧ Bình luận" + (post.comments ? " (" + new Intl.NumberFormat("vi-VN").format(post.comments) + ")" : "");
-
+  renderPostAction(
+    commentButton,
+    "comment",
+    "Bình luận",
+    Number(post.comments) || 0
+  );
   const shareButton = document.createElement("button");
   shareButton.className = "post-action";
   shareButton.type = "button";
-  shareButton.textContent = "↗ Chia sẻ";
+  renderPostAction(
+    shareButton,
+    "share",
+    "Chia sẻ"
+  );
   actions.append(likeButton, commentButton, shareButton);
   article.appendChild(actions);
 
@@ -401,7 +549,7 @@ function createCommunityPost(post, artist, isOfficial) {
   commentsArea.hidden = true;
   const commentForm = document.createElement("form");
   commentForm.className = "post-comment-form";
-  commentForm.hidden = !communityMembershipState.isMember;
+  commentForm.hidden = !canFanInteract();
   const commentInput = document.createElement("label");
   commentInput.className = "visually-hidden";
   const inputId = "post-comment-" + Math.random().toString(36).slice(2, 10);
@@ -430,7 +578,12 @@ function createCommunityPost(post, artist, isOfficial) {
     item.append(name, document.createTextNode(" " + value));
     commentsList.appendChild(item);
     post.comments = (Number(post.comments) || 0) + 1;
-    commentButton.textContent = "♧ Bình luận (" + new Intl.NumberFormat("vi-VN").format(post.comments) + ")";
+    renderPostAction(
+      commentButton,
+      "comment",
+      "Bình luận",
+      Number(post.comments) || 0
+    );
     commentField.value = "";
     commentField.focus();
   });
@@ -484,7 +637,6 @@ function initFanCommunity(artist) {
   document.getElementById("fan-composer-avatar").src = artist.avatar;
   document.getElementById("fan-composer-avatar").alt = "Ảnh đại diện cộng đồng " + artist.fandom;
   document.getElementById("fan-post-text").placeholder = "Bạn muốn chia sẻ điều gì với " + artist.fandom + "?";
-  document.getElementById("fan-community-about").textContent = artist.communityRules;
   appendCommunityList(document.getElementById("fan-notice-list"), artist.fanNotices);
   artist.fanPosts.forEach(function (post) {
     postList.appendChild(createCommunityPost(post, artist, false));
@@ -610,7 +762,7 @@ async function initArtistCommunity() {
     window.location.replace("community.html");
     return;
   }
-  const artist = COMMUNITY_ARTISTS[requestedId];
+  let artist = COMMUNITY_ARTISTS[requestedId];
   const main = document.querySelector(".artist-community-page");
 
   if (!artist) {
@@ -622,56 +774,56 @@ async function initArtistCommunity() {
   }
 
 
-if (typeof apiRequest === "function") {
+  if (typeof apiRequest === "function") {
     try {
-        const savedProfile = await apiRequest(
-            "/api/artists/" + encodeURIComponent(requestedId)
-        );
+      const savedProfile = await apiRequest(
+        "/api/artists/" + encodeURIComponent(requestedId)
+      );
 
-        artist = Object.assign({}, artist, {
-            description: typeof savedProfile.description === "string"
-                ? savedProfile.description
-                : artist.description,
-            avatar: savedProfile.avatar || artist.avatar,
-            cover: savedProfile.cover || artist.cover
-        });
+      artist = Object.assign({}, artist, {
+        description: typeof savedProfile.description === "string"
+          ? savedProfile.description
+          : artist.description,
+        avatar: savedProfile.avatar || artist.avatar,
+        cover: savedProfile.cover || artist.cover
+      });
     } catch (error) {
-        // Giữ thông tin nghệ sĩ demo nếu API không khả dụng.
+      // Giữ thông tin nghệ sĩ demo nếu API không khả dụng.
     }
-}
+  }
 
-const membership = {
+  const membership = {
     communityId: null,
     artistId: Number(requestedId),
     isMember: false,
     memberCount: 0
-};
+  };
 
-try {
+  try {
     const [allCommunities, joinedCommunities] = await Promise.all([
-        apiRequest("/api/communities", { auth: true }),
-        apiRequest("/api/users/me/communities", { auth: true })
+      apiRequest("/api/communities", { auth: true }),
+      apiRequest("/api/users/me/communities", { auth: true })
     ]);
 
     const community = (Array.isArray(allCommunities) ? allCommunities : [])
-        .find(item =>
-            Number(communityApiField(item, "artistId")) === Number(requestedId)
-        );
+      .find(item =>
+        Number(communityApiField(item, "artistId")) === Number(requestedId)
+      );
 
     if (community) {
-        membership.communityId = communityApiField(community, "id");
-        membership.memberCount =
-            Number(communityApiField(community, "memberCount")) || 0;
+      membership.communityId = communityApiField(community, "id");
+      membership.memberCount =
+        Number(communityApiField(community, "memberCount")) || 0;
 
-        membership.isMember = Array.isArray(joinedCommunities)
-            && joinedCommunities.some(item =>
-                Number(communityApiField(item, "communityId")) ===
-                Number(communityApiField(community, "id"))
-            );
+      membership.isMember = Array.isArray(joinedCommunities)
+        && joinedCommunities.some(item =>
+          Number(communityApiField(item, "communityId")) ===
+          Number(communityApiField(community, "id"))
+        );
     }
-} catch (error) {
+  } catch (error) {
     console.error("Unable to load SQL community membership", error);
-}
+  }
 
 
   const artistSlug = artist.name.toLocaleLowerCase("vi");
@@ -679,6 +831,16 @@ try {
 
   document.getElementById("community-cover-image").src = artist.cover;
   document.getElementById("community-cover-image").alt = "Ảnh bìa cộng đồng " + artist.fandom;
+
+  const bannerContainer = document.querySelector(".community-cover");
+
+  if (bannerContainer && artist.cover) {
+    bannerContainer.style.setProperty(
+      "--community-banner",
+      `url("${new URL(artist.cover, document.baseURI).href}")`
+    );
+  }
+
   document.getElementById("community-avatar").src = artist.avatar;
   document.getElementById("community-avatar").alt = "Ảnh đại diện " + artist.name;
   document.getElementById("community-name").textContent = artist.fandom + " COMMUNITY";
@@ -694,6 +856,7 @@ try {
   initArtistCommunityFeed(artist);
   updateCommunityInteractionAccess();
   initCommunityShop(artist);
+  loadFanPermission();
 }
 
 document.addEventListener("DOMContentLoaded", function () { initArtistCommunity().catch(console.error); });

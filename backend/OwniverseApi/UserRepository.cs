@@ -128,8 +128,7 @@ public async Task<AccountOrdersSummary> GetAccountOrdersAsync(
             SELECT "orderid", "ordercode", "createdat", "totalamount", "orderstatus"
             FROM public.orders
             WHERE "userid" = @UserId
-            ORDER BY "createdat" DESC, "orderid" DESC
-            LIMIT 5;
+            ORDER BY "createdat" DESC, "orderid" DESC;
             """;
 
         await using var connection = new NpgsqlConnection(connectionString);

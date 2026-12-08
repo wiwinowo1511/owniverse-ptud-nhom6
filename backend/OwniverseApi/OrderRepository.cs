@@ -3,6 +3,68 @@ using Npgsql;
 
 public sealed class OrderRepository(string connectionString)
 {
+
+    public async Task<object?> GetCustomerPaymentAsync(
+        int orderId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        const string sql = """
+            SELECT
+                pm."name" AS "MethodName",
+                pm."code" AS "MethodCode",
+                p."paymentstatus" AS "PaymentStatus",
+                p."amount" AS "Amount",
+                p."paidat" AS "PaidAt"
+            FROM public.payments p
+            INNER JOIN public.orders o
+                ON o."orderid" = p."orderid"
+            INNER JOIN public.paymentmethods pm
+                ON pm."methodid" = p."methodid"
+            WHERE p."orderid" = @OrderId
+                AND o."userid" = @UserId
+            ORDER BY p."createdat" DESC,
+                     p."paymentid" DESC
+            LIMIT 1;
+            """;
+
+        await using var connection =
+            new NpgsqlConnection(connectionString);
+
+        await connection.OpenAsync(cancellationToken);
+
+        var payment =
+            await connection.QueryFirstOrDefaultAsync<CustomerPaymentRow>(
+                new CommandDefinition(
+                    sql,
+                    new
+                    {
+                        OrderId = orderId,
+                        UserId = userId
+                    },
+                    cancellationToken: cancellationToken));
+
+        if (payment is null)
+            return null;
+
+        return new
+        {
+            methodName = payment.MethodName,
+            methodCode = payment.MethodCode,
+            paymentStatus = payment.PaymentStatus,
+            amount = payment.Amount,
+            paidAt = payment.PaidAt
+        };
+    }
+
+    private sealed class CustomerPaymentRow
+    {
+        public string MethodName { get; set; } = "";
+        public string MethodCode { get; set; } = "";
+        public string PaymentStatus { get; set; } = "";
+        public decimal Amount { get; set; }
+        public DateTime? PaidAt { get; set; }
+    }
     public async Task<CouponValidationResult> ValidateCouponAsync(
         int userId,
         string? couponCode,
