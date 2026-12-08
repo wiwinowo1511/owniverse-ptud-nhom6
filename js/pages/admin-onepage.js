@@ -133,17 +133,22 @@
     return [productCode(product.id), product.name, product.artistName, categoryName(product)].join(' ');
   }
 
+  function linkedArtists() {
+    return state.artists.filter(artist => artist.userId !== null && artist.userId !== undefined);
+  }
+
   function populateArtistOptions() {
+    const artists = linkedArtists();
     const filter = $('ow-p-artist');
     const selectedFilter = filter.value;
     filter.replaceChildren(new Option('Nghệ sĩ: Tất cả', ''));
-    state.artists.forEach(artist => filter.add(new Option(artist.name, String(artist.id))));
+    artists.forEach(artist => filter.add(new Option(artist.name, String(artist.id))));
     filter.value = selectedFilter;
 
     const formSelect = $('ow-pf-artist');
     const selectedArtist = formSelect.value;
     formSelect.replaceChildren(new Option('Chọn nghệ sĩ', ''));
-    state.artists.forEach(artist => formSelect.add(new Option(artist.name, String(artist.id))));
+    artists.forEach(artist => formSelect.add(new Option(artist.name, String(artist.id))));
     formSelect.value = selectedArtist;
   }
 
@@ -417,8 +422,16 @@
     const product = id === null ? null : state.products.find(row => String(row.id) === String(id));
     if (id !== null && !product) return notify('Không tìm thấy sản phẩm.');
     if (state.errors.products) return notify('Chưa tải được dữ liệu sản phẩm để tiếp tục.');
-    if (mode !== 'view' && (!state.artists.length || !state.categories.length))
-      return notify('Cần tải được nghệ sĩ và danh mục trước khi nhập sản phẩm.');
+    if (mode !== 'view' && state.errors.artists)
+      return notify('Chưa tải được dữ liệu nghệ sĩ để nhập sản phẩm.');
+    if (mode === 'create' && !linkedArtists().length)
+      return notify('Hãy liên kết tài khoản cho ít nhất một nghệ sĩ trước khi tạo sản phẩm.');
+    if (mode !== 'view' && state.errors.categories)
+      return notify('Chưa tải được dữ liệu danh mục để nhập sản phẩm.');
+    if (mode !== 'view' && !state.categories.length)
+      return notify('Cần tải được danh mục trước khi nhập sản phẩm.');
+    if (mode !== 'view' && product && !linkedArtists().some(artist => artist.id === product.artistId))
+      return notify('Không thể sửa sản phẩm vì nghệ sĩ chưa liên kết tài khoản.');
 
     state.productMode = mode;
     state.productId = product?.id ?? null;
@@ -493,7 +506,8 @@
     const name = $('ow-pf-name').value.trim();
     const problems = [];
     if (name.length < 2) problems.push('Tên sản phẩm phải có ít nhất 2 ký tự.');
-    if (!state.artists.some(artist => artist.id === artistId)) problems.push('Vui lòng chọn nghệ sĩ hợp lệ.');
+    if (!linkedArtists().some(artist => artist.id === artistId))
+      problems.push('Chọn nghệ sĩ đã liên kết tài khoản hợp lệ.');
     if (!state.categories.some(category => category.id === categoryId)) problems.push('Vui lòng chọn danh mục hợp lệ.');
     if ($('ow-pf-price').value === '' || !Number.isSafeInteger(price) || price <= 0 || price > 2147483647)
       problems.push('Giá bán phải là số nguyên từ 1 đến 2.147.483.647.');

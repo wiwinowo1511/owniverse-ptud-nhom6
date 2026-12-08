@@ -7,7 +7,7 @@
 //   Program.cs   - TẤT CẢ các API (file này)
 //   Model.cs     - kiểu dữ liệu (User, Artist, Product...)
 //   SeedData.cs  - dữ liệu mẫu
-//   SqlDatabase.cs - nạp và lưu dữ liệu SQL Server
+//   SqlDatabase.cs - nạp và lưu dữ liệu PostgreSQL
 //
 // =====================================================
 // BẢNG MỤC LỤC CÁC NHÓM ENDPOINT (Ctrl + F tìm theo số):
@@ -30,7 +30,13 @@ using Microsoft.AspNetCore.Identity;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.WebHost.UseUrls($"http://0.0.0.0:{Environment.GetEnvironmentVariable("PORT") ?? "8080"}");
+var port = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(port))
+{
+    if (!int.TryParse(port, out var portNumber) || portNumber is < 1 or > 65535)
+        throw new InvalidOperationException("PORT phải là số cổng hợp lệ.");
+    builder.WebHost.UseUrls($"http://0.0.0.0:{portNumber}");
+}
 var connectionString = builder.Configuration.GetConnectionString("Owniverse")
     ?? throw new InvalidOperationException("Thiếu cấu hình ConnectionStrings:Owniverse.");
 var database = new SqlDatabase(connectionString);
@@ -110,7 +116,7 @@ if (app.Environment.IsDevelopment())
             app.Configuration,
             passwordHasher,
             app.Lifetime.ApplicationStopping,
-            app.Logger);
+            logger: app.Logger);
     }
     else
     {
@@ -442,8 +448,9 @@ IResult? ApplyProduct(Product p, ProductRequest req, bool isCreate)
         return Msg(400, "Vui lòng nhập tên sản phẩm");
     if ((isCreate || req.Price is not null) && (req.Price is null || req.Price <= 0))
         return Msg(400, "Giá sản phẩm phải lớn hơn 0");
-    if ((isCreate || req.ArtistId is not null) && !artists.Any(a => a.Id == req.ArtistId))
-        return Msg(400, "Nghệ sĩ không tồn tại");
+    if ((isCreate || req.ArtistId is not null) &&
+        !artists.Any(a => a.Id == req.ArtistId && a.UserId is not null))
+        return Msg(400, "Nghệ sĩ không tồn tại hoặc chưa liên kết tài khoản");
     if ((isCreate || req.CategoryId is not null) && !categories.Any(c => c.Id == req.CategoryId))
         return Msg(400, "Danh mục không tồn tại");
     if (req.Status is not null && req.Status != "active" && req.Status != "hidden")
@@ -843,7 +850,7 @@ app.MapGet("/api/users/me/following", async (HttpContext ctx) =>
     return Results.Ok(await communityRepository.GetFollowingArtistIdsAsync(user.Id, ctx.RequestAborted));
 });
 
-// API cộng đồng đọc/ghi trực tiếp SQL Server.
+// API cộng đồng đọc/ghi trực tiếp PostgreSQL.
 app.MapGet("/api/communities", async (HttpContext ctx) =>
 {
     var user = await GetCurrentUserFromDatabaseAsync(ctx);
@@ -2073,7 +2080,7 @@ app.Use(async (ctx, next) =>
             }
             catch (Exception ex)
             {
-                app.Logger.LogError(ex, "Failed to commit API state to SQL Server.");
+                app.Logger.LogError(ex, "Failed to commit API state to PostgreSQL.");
                 ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
                 ctx.Response.ContentType = "application/json; charset=utf-8";
                 ctx.Response.Headers.ContentLength = null;

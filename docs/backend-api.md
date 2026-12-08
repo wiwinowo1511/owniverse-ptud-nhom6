@@ -1,13 +1,22 @@
-# Backend API: sản phẩm, giỏ hàng và đơn hàng
+# Backend API: quản trị danh mục, sản phẩm, giỏ hàng và đơn hàng
 
-Backend dùng ASP.NET Minimal API và SQL Server tại `http://localhost:3000`. Trên máy phát triển, cấu hình mặc định trong `backend/OwniverseApi/appsettings.Development.json` kết nối Windows Authentication tới `.\SQLEXPRESS`, database `Owniverse`. Khởi chạy từ thư mục dự án:
+Backend dùng ASP.NET Minimal API, Dapper và Npgsql; PostgreSQL là nguồn dữ liệu chuẩn. Khởi chạy API từ thư mục dự án:
 
 ```powershell
 Set-Location .\backend\OwniverseApi
 dotnet run
 ```
 
-Database cần được tạo và nạp dữ liệu trước khi khởi chạy API: chạy `database/create-database.sql`, `database/seed-data.sql` và `database/upgrade-api-storage.sql` qua `sqlcmd -S .\SQLEXPRESS -E -C -I -f 65001 -i <file>`. Không chạy lại `create-database.sql` trên database đã tạo. Nếu dùng máy chủ khác, đặt biến môi trường `ConnectionStrings__Owniverse`; không đưa thông tin xác thực production vào file cấu hình. Mỗi request thay đổi dữ liệu được ghi xuống SQL trong transaction trước khi phản hồi thành công.
+Với launch profile hiện tại, API chạy tại `http://localhost:5055`; môi trường triển khai có thể chỉ định cổng bằng biến `PORT`. Trước tiên tạo database `Owniverse`, sau đó kết nối `psql` tới database đó và chạy `database/create-database-postgresql.sql` (tạo bảng) cùng `database/seed-data-postgresql.sql` (dữ liệu mẫu). Script schema chỉ dùng cho database mới; không chạy trên database đã có schema hoặc dữ liệu cần giữ. Cấu hình chuỗi kết nối ứng dụng bằng `ConnectionStrings__Owniverse`; không commit thông tin xác thực. Các request ghi qua API được lưu bằng transaction PostgreSQL trước khi trả phản hồi thành công.
+
+Trang admin mặc định dùng API production. Để dùng backend local từ trình duyệt, đặt API base trước khi tải trang:
+
+```js
+localStorage.setItem("owniverse_api_base", "http://localhost:5055");
+location.reload();
+```
+
+Mọi API quản trị yêu cầu token admin trong header `Authorization: Bearer <token>`.
 
 Các API giỏ hàng và đơn hàng yêu cầu tài khoản khách hàng đã đăng nhập. Gửi token nhận được từ `POST /api/auth/login` trong header:
 
@@ -25,7 +34,24 @@ dotnet user-secrets set "ArtistBootstrap:Password" "<mat-khau-demo-tu-chon>"
 
 Backend chỉ mở tài khoản seed `kairo@owniverse.vn` khi có cấu hình này; mật khẩu được lưu dưới dạng hash. Không commit mật khẩu. Sau đó có thể đăng nhập tại `artist-login.html`.
 
-## Sản phẩm
+## Quản trị sản phẩm và danh mục
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| `GET` | `/api/admin/products` | Danh sách sản phẩm kèm nghệ sĩ, danh mục, biến thể và tổng tồn kho |
+| `GET` | `/api/admin/products/{id}` | Chi tiết sản phẩm |
+| `POST` | `/api/admin/products` | Tạo sản phẩm và biến thể tồn kho đầu tiên |
+| `PUT` | `/api/admin/products/{id}` | Cập nhật các trường sản phẩm được gửi |
+| `DELETE` | `/api/admin/products/{id}` | Xóa nếu sản phẩm không nằm trong giỏ/đơn |
+| `PUT` | `/api/admin/products/{id}/variants/{variantId}` | Cập nhật SKU/tên/tồn kho biến thể |
+| `GET` | `/api/admin/categories` | Danh sách danh mục kèm số sản phẩm |
+| `POST` | `/api/admin/categories` | Tạo danh mục `{ "name": "...", "slug": "..." }` |
+| `PUT` | `/api/admin/categories/{id}` | Cập nhật tên hoặc slug |
+| `DELETE` | `/api/admin/categories/{id}` | Xóa danh mục khi không còn sản phẩm |
+
+Sản phẩm cần tham chiếu nghệ sĩ đã liên kết với tài khoản và một danh mục hợp lệ. Tồn kho được lưu theo biến thể. Danh mục trong schema hiện chỉ có tên, slug và cờ hoạt động; API quản trị chưa hỗ trợ mô tả/trạng thái riêng cho danh mục.
+
+## Sản phẩm công khai
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
@@ -81,11 +107,13 @@ Backend kiểm tra người nhận, sản phẩm và tồn kho trong cùng một
 
 ## Kiểm thử
 
-Khi backend đang chạy, thực thi:
+Khi backend đang chạy trên database local/kiểm thử dùng riêng, thực thi:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\backend\test-api.ps1
 ```
+
+Bài kiểm thử tạo và thay đổi dữ liệu. Mặc định gọi `http://localhost:5055`; có thể đổi bằng biến môi trường `OWNIVERSE_API_BASE`. Không chạy với production database.
 
 ## Giới hạn hiện tại
 

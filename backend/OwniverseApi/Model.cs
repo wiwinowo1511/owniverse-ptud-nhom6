@@ -186,7 +186,7 @@ record ChangePasswordRequest(string? OldPassword, string? NewPassword);
 
 // ----- Nghệ sĩ tự sửa hồ sơ của mình -----
 record ArtistSelfUpdateRequest(
-    string? Handle, string? Genre, string? Description, string? Summary,
+    string? Name, string? Slug, string? Handle, string? Genre, string? Description, string? Summary,
     string? Cover, string? Avatar, string? Photo,
     SocialLinks? Social, Promotion? Promotion,
     List<TimelineItem>? Information, List<ArtistActivity>? Activities, List<MusicVideo>? MusicVideos);
