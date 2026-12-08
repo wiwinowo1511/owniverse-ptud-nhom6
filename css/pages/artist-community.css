@@ -684,6 +684,7 @@
 }
 
 .fan-image-preview {
+  position: relative;
   display: block;
   width: min(100%, 360px);
   max-height: 220px;
@@ -698,6 +699,39 @@
   width: 100%;
   max-height: 220px;
   object-fit: cover;
+}
+
+.fan-preview-delete {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(11, 11, 15, 0.7);
+  color: white;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+  z-index: 1;
+}
+
+.fan-image-preview:hover .fan-preview-delete,
+.fan-preview-delete:focus {
+  opacity: 1;
+  background: var(--brand-purple, #A78BFA);
+  color: var(--bg-black, #0B0B0F);
+}
+
+.fan-preview-delete:focus-visible {
+  outline: 2px solid var(--brand-purple, #A78BFA);
+  outline-offset: 2px;
 }
 
 .fan-image-preview[hidden] {
@@ -919,9 +953,11 @@
 }
 
 .artist-feed-heading {
-  align-items: flex-end;
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 14px;
+  flex-wrap: wrap;
   margin-bottom: 14px;
 }
 
@@ -2302,4 +2338,47 @@
   height: auto;
   border-radius: 12px;
   background: #0B0B0F;
+}
+
+/* Breadcrumb */
+.breadcrumb {
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.breadcrumb__list {
+  list-style: none;
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+}
+
+.breadcrumb__item::marker {
+  content: '';
+}
+
+.breadcrumb__item+.breadcrumb__item::before {
+  content: '>';
+  margin-right: 8px;
+  color: #999;
+}
+
+.breadcrumb__link {
+  color: #475467;
+  text-decoration: none;
+}
+
+.breadcrumb__link:hover {
+  color: #111;
+}
+
+.breadcrumb__item--current {
+  color: #111;
+  font-weight: 500;
+}
+
+/* Preserve multiline community rules from the shared content. */
+#fan-community-about {
+  white-space: pre-wrap;
 }

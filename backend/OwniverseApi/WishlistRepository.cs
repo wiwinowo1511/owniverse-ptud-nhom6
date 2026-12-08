@@ -1,4 +1,3 @@
-
 using Dapper;
 using Npgsql;
 
@@ -75,15 +74,29 @@ public sealed class WishlistRepository(string connectionString)
 
         await connection.OpenAsync(cancellationToken);
 
-        await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    UserId = userId,
-                    ProductId = productId
-                },
-                cancellationToken: cancellationToken));
+        await using var transaction =
+            await connection.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            await connection.ExecuteAsync(
+                new CommandDefinition(
+                    sql,
+                    new
+                    {
+                        UserId = userId,
+                        ProductId = productId
+                    },
+                    transaction: transaction,
+                    cancellationToken: cancellationToken));
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            throw;
+        }
     }
 
     // Xóa sản phẩm yêu thích
@@ -103,14 +116,28 @@ public sealed class WishlistRepository(string connectionString)
 
         await connection.OpenAsync(cancellationToken);
 
-        await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    UserId = userId,
-                    ProductId = productId
-                },
-                cancellationToken: cancellationToken));
+        await using var transaction =
+            await connection.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            await connection.ExecuteAsync(
+                new CommandDefinition(
+                    sql,
+                    new
+                    {
+                        UserId = userId,
+                        ProductId = productId
+                    },
+                    transaction: transaction,
+                    cancellationToken: cancellationToken));
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            throw;
+        }
     }
 }

@@ -84,27 +84,26 @@
       <a href="index.html">TRANG CHỦ</a><span aria-hidden="true">›</span>
       <a href="cart.html">GIỎ HÀNG</a><span aria-hidden="true">›</span>
       <a href="checkout.html">THANH TOÁN</a><span aria-hidden="true">›</span>
-      <span aria-current="page">XEM TRƯỚC</span>
+      <span aria-current="page">XÁC NHẬN ĐƠN HÀNG</span>
     </nav>
     <article class="ow-confirm-card">
-      <span class="ow-confirm-status" id="preview-status">BẢN XEM TRƯỚC · CHƯA TẠO ĐƠN</span>
-      <h1 id="preview-title">Kiểm tra thông tin đặt hàng</h1>
-      <p id="preview-intro">Kiểm tra lại thông tin đơn hàng của bạn trước khi tiếp tục.</p>
-      <div id="preview-warning" class="ow-confirm-warning">
-        <strong>Quan trọng:</strong> Đây chỉ là bản xem trước. Chưa có đơn hàng hoặc giao dịch thanh toán thực tế nào được tạo; giỏ hàng của bạn vẫn được giữ nguyên.
+      <span class="ow-confirm-status" id="preview-status">ĐƠN HÀNG ĐÃ XÁC NHẬN</span>
+      <h1 id="preview-title">Xác nhận đơn hàng thành công</h1>
+      <p id="preview-intro">Đơn hàng của bạn đã được ghi nhận. Cảm ơn bạn đã mua sắm tại Owniverse.</p>
+      <div id="preview-warning" class="ow-confirm-warning" hidden>
+        <strong>Thông báo:</strong> Chi tiết đơn hàng sẽ được gửi đến email của bạn.
       </div>
-      <dl id="preview-details" class="ow-confirm-details" hidden>
+      <dl id="preview-details" class="ow-confirm-details">
         <div><dt>Người nhận</dt><dd id="preview-recipient"></dd></div>
         <div><dt>Điện thoại</dt><dd id="preview-phone"></dd></div>
         <div><dt>Địa chỉ giao hàng</dt><dd id="preview-address"></dd></div>
         <div><dt>Sản phẩm</dt><dd id="preview-items"></dd></div>
         <div><dt>Phương thức thanh toán</dt><dd id="preview-payment"></dd></div>
         <div><dt>Ưu đãi</dt><dd id="preview-voucher"></dd></div>
-        <div class="ow-confirm-total"><dt>Tổng tiền dự kiến</dt><dd id="preview-total"></dd></div>
+        <div class="ow-confirm-total"><dt>Tổng thanh toán</dt><dd id="preview-total"></dd></div>
       </dl>
       <div class="ow-confirm-buttons">
-        <a href="checkout.html">CHỈNH SỬA THÔNG TIN</a>
-        <a href="cart.html">XEM GIỎ HÀNG</a>
+        <a href="account.html#orders">XEM ĐƠN HÀNG CỦA TÔI</a>
         <a href="products.html">TIẾP TỤC MUA SẮM</a>
       </div>
     </article>
@@ -164,37 +163,39 @@
         <h3>MUA SẮM</h3>
         <ul>
           <li><a href="products.html">Tất cả sản phẩm</a></li>
-          <li><a href="products.html">Sản phẩm mới</a></li>
+          <li><a href="cart.html">Giỏ hàng</a></li>
+          <li><a href="account.html">Đơn hàng</a></li>
+          <li><a href="#" onclick="window.scrollTo(0,0); document.getElementById('site-header__search-toggle')?.click(); return false;">Tìm kiếm</a></li>
         </ul>
       </div>
 
-      <!-- Cột 3: Chăm sóc khách hàng -->
+      <!-- Cột 3: Khám phá -->
       <div class="site-footer__column">
-        <h3>CSKH</h3>
+        <h3>KHÁM PHÁ</h3>
         <ul>
-          <li><a href="#">Liên hệ</a></li>
-          <li><a href="#">Chính sách vận chuyển &amp; đổi trả</a></li>
-          <li><a href="#">Câu hỏi thường gặp</a></li>
-        </ul>
-      </div>
-
-      <!-- Cột 4: Về Owniverse -->
-      <div class="site-footer__column">
-        <h3>VỀ CHÚNG TÔI</h3>
-        <ul>
+          <li><a href="about.html">Giới thiệu</a></li>
           <li><a href="artist.html">Nghệ sĩ</a></li>
-          <li><a href="#">Giới thiệu</a></li>
+          <li><a href="community.html">Cộng đồng</a></li>
           <li><a href="#">Tin tức</a></li>
         </ul>
       </div>
 
-      <!-- Cột 5: Hỗ trợ -->
+      <!-- Cột 4: CSKH -->
       <div class="site-footer__column">
-        <h3>HỖ TRỢ</h3>
+        <h3>CSKH</h3>
+        <ul>
+          <li><a href="mailto:support@owniverse.com">Liên hệ hỗ trợ</a></li>
+          <li><a href="#">Câu hỏi thường gặp</a></li>
+          <li><a href="#">Chính sách vận chuyển &amp; đổi trả</a></li>
+        </ul>
+      </div>
+
+      <!-- Cột 5: Chính sách -->
+      <div class="site-footer__column">
+        <h3>CHÍNH SÁCH</h3>
         <ul>
           <li><a href="#">Chính sách bảo mật</a></li>
           <li><a href="#">Điều khoản dịch vụ</a></li>
-          <li><a href="#">Quyền truy cập</a></li>
         </ul>
       </div>
 

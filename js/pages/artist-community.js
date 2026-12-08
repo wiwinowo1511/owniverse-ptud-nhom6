@@ -9,7 +9,7 @@ const COMMUNITY_ARTISTS = {
     description: "Cộng đồng người hâm mộ chính thức của KAIRO",
     artistDescription: "KAIRO theo đuổi Pop, R&B và Dance-pop hiện đại với hình tượng trẻ trung, tinh nghịch và nguồn năng lượng tích cực.",
     fanNotices: ["Lịch hoạt động của nghệ sĩ", "Thông tin sự kiện fan", "Cập nhật mới từ Owniverse"],
-    communityRules: "12.500 thành viên đang cùng đồng hành với KALEO.",
+    communityRules: "1. Tôn trọng tất cả thành viên trong cộng đồng\n2. Không chia sẻ nội dung vi phạm bản quyền\n3. Không spam, quảng cáo hoặc tự quảng cáo\n4. Tôn trọng quyền riêng tư của nghệ sĩ và thành viên khác\n5. Giữ gìn văn hóa thảo luận văn minh, xây dựng\n6. Tuân thủ quy định của Owniverse và pháp luật Việt Nam\n7. Báo cáo vi phạm cho quản trị viên qua mục Thông báo",
     fanPosts: [
       { author: "Thành viên KALEO", time: "2 giờ trước", text: "Mọi người đã nghe ca khúc mới của KAIRO chưa? Cùng chia sẻ cảm nhận và khoảnh khắc yêu thích nhé!", image: "images/event/kairo-streaming-party.png", likes: 24, comments: 6 },
       { author: "Thành viên KALEO", time: "5 giờ trước", text: "Cùng chuẩn bị playlist và tiếp thêm thật nhiều năng lượng cho dự án streaming của KALEO nào!", image: "images/event/kairo-shiny-paradise-fan-meeting.png", likes: 18, comments: 3 }
@@ -41,7 +41,7 @@ const COMMUNITY_ARTISTS = {
     description: "Cộng đồng người hâm mộ chính thức của MIRA",
     artistDescription: "MIRA mang đến màu sắc V-Pop và Dance-pop trẻ trung, ngọt ngào cùng nguồn năng lượng tích cực.",
     fanNotices: ["Lịch hoạt động của MIRA", "Thông tin sự kiện dành cho MIEL", "Tin tức mới từ Owniverse"],
-    communityRules: "9.800 thành viên đang cùng lan tỏa năng lượng tích cực.",
+    communityRules: "1. Tôn trọng tất cả thành viên trong cộng đồng\n2. Không chia sẻ nội dung vi phạm bản quyền\n3. Không spam, quảng cáo hoặc tự quảng cáo\n4. Tôn trọng quyền riêng tư của nghệ sĩ và thành viên khác\n5. Giữ gìn văn hóa thảo luận văn minh, xây dựng\n6. Tuân thủ quy định của Owniverse và pháp luật Việt Nam\n7. Báo cáo vi phạm cho quản trị viên qua mục Thông báo",
     fanPosts: [
       { author: "Thành viên MIEL", time: "1 giờ trước", text: "Giai điệu mới của MIRA nghe thật đáng yêu! Mọi người thích đoạn nào nhất?", image: "images/event/mira-streaming-party.png", likes: 31, comments: 8 },
       { author: "Thành viên MIEL", time: "4 giờ trước", text: "Cùng gửi thật nhiều tình yêu đến MIRA và tham gia dự án streaming của MIEL nhé!", image: "images/event/mira-beyond-the-stars.png", likes: 22, comments: 5 }
@@ -73,7 +73,7 @@ const COMMUNITY_ARTISTS = {
     description: "Cộng đồng người hâm mộ chính thức của RHEA",
     artistDescription: "RHEA theo đuổi Dark Pop, Hip-hop và Alternative R&B với hình tượng mạnh mẽ, sắc sảo và cá tính.",
     fanNotices: ["Lịch trình và hoạt động của RHEA", "Thông tin sự kiện dành cho VANTA", "Cập nhật từ Owniverse"],
-    communityRules: "11.200 thành viên đang cùng đồng hành với VANTA.",
+    communityRules: "1. Tôn trọng tất cả thành viên trong cộng đồng\n2. Không chia sẻ nội dung vi phạm bản quyền\n3. Không spam, quảng cáo hoặc tự quảng cáo\n4. Tôn trọng quyền riêng tư của nghệ sĩ và thành viên khác\n5. Giữ gìn văn hóa thảo luận văn minh, xây dựng\n6. Tuân thủ quy định của Owniverse và pháp luật Việt Nam\n7. Báo cáo vi phạm cho quản trị viên qua mục Thông báo",
     fanPosts: [
       { author: "Thành viên VANTA", time: "2 giờ trước", text: "ECLIPSE đang được bật liên tục! Mọi người cùng chia sẻ khoảnh khắc yêu thích nhé.", image: "images/event/rhea-eclipse-comback-streaming-project.png", likes: 42, comments: 11 },
       { author: "Thành viên VANTA", time: "6 giờ trước", text: "Concept mới của RHEA quá cuốn. VANTA đã sẵn sàng cho showcase chưa?", image: "images/event/rhea-eclipse-showcase.png", likes: 35, comments: 9 }
@@ -150,7 +150,9 @@ function createProductCard(product) {
   meta.className = "community-product-meta";
   const stock = document.createElement("span");
   stock.className = "community-product-stock";
-  stock.textContent = "Còn hàng";
+  stock.textContent = Number.isFinite(product.stock)
+    ? (product.stock > 0 ? "Còn hàng" : "Hết hàng")
+    : "Chưa rõ tồn kho";
 
   const details = document.createElement("a");
   details.className = "community-product-details";
@@ -301,9 +303,8 @@ function initCommunityJoin(artist, state) {
     );
 
     if (about) {
-      about.textContent =
-        formattedCount +
-        " thành viên đang cùng đồng hành với " +
+      about.textContent = artist.communityRules + "\n—\n" +
+        formattedCount + " thành viên đang cùng đồng hành với " +
         artist.fandom + ".";
     }
     communityMembershipState = state;
@@ -346,7 +347,7 @@ function initCommunityJoin(artist, state) {
   render();
 }
 
-function initCommunityShop(artist) {
+async function initCommunityShop(artist, artistId) {
   const grid = document.getElementById("shop-product-grid");
   const input = document.getElementById("product-search");
   const form = document.getElementById("shop-search-form");
@@ -357,10 +358,42 @@ function initCommunityShop(artist) {
   if (!grid || !input || !form || !sort || !count || !empty) return;
 
   let activeCategory = "all";
+  let allProducts = [];
+  let loadFailed = false;
+  count.textContent = "Đang tải sản phẩm…";
+  try {
+    const products = await apiRequest("/api/products?artistId=" + encodeURIComponent(artistId));
+    if (!Array.isArray(products)) throw new Error("Dữ liệu danh mục không hợp lệ");
+    allProducts = products.map(function (product) {
+      const categories = Array.isArray(product.categories) ? product.categories : [];
+      const category = product.categorySlug || product.categoryName || product.category || "";
+      const tags = [...categories, category].map(function (value) {
+        return normalizeCommunityText(value).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      });
+      // Keep existing presentation tags when the catalog contains the same named item.
+      const known = artist.products.find(function (item) {
+        return normalizeCommunityText(item.name) === normalizeCommunityText(product.name);
+      });
+      if (known) tags.push(...known.categories);
+      if (tags.some(tag => /^(ao|ao-thun|hoodie|clothing|apparel)/.test(tag))) tags.push("ao");
+      if (tags.some(tag => /^(phu-kien|accessor|lightstick|tui|moc-khoa|sticker|pin-cai)/.test(tag))) tags.push("phu-kien");
+      if (tags.some(tag => /^(album|dia|cd|music)/.test(tag))) tags.push("album");
+      return {
+        id: Number(product.id), name: product.name, price: Number(product.price),
+        image: product.image, stock: product.stock == null ? NaN : Number(product.stock),
+        categories: [...new Set(tags)]
+      };
+    }).filter(function (product) {
+      return Number.isInteger(product.id) && product.id > 0 && product.name && Number.isFinite(product.price);
+    });
+  } catch (error) {
+    console.error("Không thể tải sản phẩm cộng đồng:", error);
+    loadFailed = true;
+  }
 
   function render() {
     const query = normalizeCommunityText(input.value);
-    let products = artist.products.filter(function (product) {
+    let products = allProducts.filter(function (product) {
       const matchesQuery = normalizeCommunityText(product.name).includes(query);
       const matchesCategory = activeCategory === "all" || product.categories.includes(activeCategory);
       return matchesQuery && matchesCategory;
@@ -371,8 +404,9 @@ function initCommunityShop(artist) {
     else if (sort.value === "name") products.sort(function (a, b) { return a.name.localeCompare(b.name, "vi"); });
 
     grid.replaceChildren.apply(grid, products.map(createProductCard));
-    count.textContent = "Hiển thị " + products.length + " sản phẩm";
+    count.textContent = loadFailed ? "Không thể tải sản phẩm" : "Hiển thị " + products.length + " sản phẩm";
     empty.hidden = products.length > 0;
+    if (loadFailed) empty.textContent = "Không thể tải danh mục sản phẩm. Vui lòng tải lại trang.";
   }
 
   chips.forEach(function (chip) {
@@ -569,7 +603,7 @@ function createCommunityPost(post, artist, isOfficial) {
   commentsList.className = "post-comments-list";
   commentForm.addEventListener("submit", function (event) {
     event.preventDefault();
-    if (!communityMembershipState.isMember) return;
+    if (!canFanInteract()) return;
     const value = commentField.value.trim();
     if (!value) return;
     const item = document.createElement("li");
@@ -595,21 +629,29 @@ function createCommunityPost(post, artist, isOfficial) {
     if (!commentsArea.hidden) commentField.focus();
   });
 
+  let shareResetTimer;
   shareButton.addEventListener("click", async function () {
     const shareData = { title: artist.fandom + " Community", text: post.text, url: window.location.href };
+    clearTimeout(shareResetTimer);
     try {
       if (navigator.share) {
         await navigator.share(shareData);
+        renderPostAction(shareButton, "share", "Đã chia sẻ");
       } else if (navigator.clipboard) {
         await navigator.clipboard.writeText(window.location.href);
-        shareButton.textContent = "✓ Đã sao chép liên kết";
+        renderPostAction(shareButton, "share", "Đã sao chép liên kết");
       } else {
-        shareButton.textContent = "Hãy sao chép liên kết trên thanh địa chỉ";
+        renderPostAction(shareButton, "share", "Hãy sao chép liên kết trên thanh địa chỉ");
       }
     } catch (error) {
       if (error.name !== "AbortError") {
-        shareButton.textContent = "Không thể chia sẻ lúc này";
+        console.error("Không thể chia sẻ bài đăng:", error);
+        renderPostAction(shareButton, "share", "Không thể chia sẻ lúc này");
       }
+    } finally {
+      shareResetTimer = window.setTimeout(function () {
+        renderPostAction(shareButton, "share", "Chia sẻ");
+      }, 2000);
     }
   });
 
@@ -680,14 +722,23 @@ function initFanCommunity(artist) {
     } else {
       media.alt = "Ảnh xem trước bài đăng";
     }
-    preview.appendChild(media);
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "fan-preview-delete";
+    deleteButton.setAttribute("aria-label", "Xóa ảnh/video đã chọn");
+    deleteButton.textContent = "×";
+    deleteButton.addEventListener("click", function () {
+      clearPreview();
+      fileInput.value = "";
+    });
+    preview.append(media, deleteButton);
     preview.hidden = false;
     uploadName.textContent = file.name;
   });
 
   composer.addEventListener("submit", function (event) {
     event.preventDefault();
-    if (!communityMembershipState.isMember) return;
+    if (!canFanInteract()) return;
     const text = textInput.value.trim();
     if (!text && !imageUrl) {
       uploadName.textContent = "Nhập nội dung hoặc đính kèm ảnh/video trước khi đăng.";
@@ -855,8 +906,7 @@ async function initArtistCommunity() {
   initFanCommunity(artist);
   initArtistCommunityFeed(artist);
   updateCommunityInteractionAccess();
-  initCommunityShop(artist);
-  loadFanPermission();
+  await Promise.all([initCommunityShop(artist, requestedId), loadFanPermission()]);
 }
 
 document.addEventListener("DOMContentLoaded", function () { initArtistCommunity().catch(console.error); });

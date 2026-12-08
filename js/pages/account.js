@@ -327,8 +327,8 @@ document.addEventListener("DOMContentLoaded", async function () {
         phone: updatedUser.phone
       };
       renderProfile();
-      profileDialog.close();
       saveStatus.hidden = true;
+      profileDialog.close();
     } catch (error) {
       showSaveStatus(error.message);
     }

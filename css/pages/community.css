@@ -997,3 +997,41 @@
 .community-page .discover-card[data-artist-id="3"] .discover-card__cover {
   background: #562633;
 }
+
+/* Breadcrumb */
+.breadcrumb {
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.breadcrumb__list {
+  list-style: none;
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+}
+
+.breadcrumb__item::marker {
+  content: '';
+}
+
+.breadcrumb__item+.breadcrumb__item::before {
+  content: '>';
+  margin-right: 8px;
+  color: #999;
+}
+
+.breadcrumb__link {
+  color: #475467;
+  text-decoration: none;
+}
+
+.breadcrumb__link:hover {
+  color: #111;
+}
+
+.breadcrumb__item--current {
+  color: #111;
+  font-weight: 500;
+}

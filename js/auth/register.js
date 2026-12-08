@@ -18,16 +18,18 @@ registerForm?.addEventListener("submit", async function (e) {
     const submitButton = registerForm.querySelector('[type="submit"]');
     if (submitButton?.disabled) return;
 
-    const name = document.querySelector("#name").value.trim();
+    const username = document.querySelector("#username").value.trim();
+    const fullName = document.querySelector("#fullName").value.trim();
     const email = document.querySelector("#email").value.trim();
     const phone = document.querySelector("#phone").value.trim();
     const password = document.querySelector("#password").value;
     const confirmPassword = document.querySelector("#confirmPassword").value;
 
-    ["name", "email", "phone", "password", "confirmPassword"].forEach((id) => setRegisterError(id));
+    ["username", "fullName", "email", "phone", "password", "confirmPassword"].forEach((id) => setRegisterError(id));
 
     const errors = [
-        ["name", name.length < 3 ? "Họ tên cần có ít nhất 3 ký tự." : ""],
+        ["username", username.length < 3 ? "Tên tài khoản cần có ít nhất 3 ký tự." : ""],
+        ["fullName", fullName.length < 3 ? "Họ tên cần có ít nhất 3 ký tự." : ""],
         ["email", !email ? "Vui lòng nhập email." : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Email chưa đúng định dạng." : ""],
         ["phone", !/^(03|05|07|08|09)\d{8}$/.test(phone) ? "Số điện thoại chưa đúng định dạng." : ""],
         ["password", password.length < 8 ? "Mật khẩu cần có ít nhất 8 ký tự." : ""],
@@ -51,7 +53,7 @@ registerForm?.addEventListener("submit", async function (e) {
     registerForm.setAttribute("aria-busy", "true");
 
     try {
-        await register({ fullName: name, email, phone, password });
+        await register({ fullName: fullName, email, phone, password, username });
         // Giữ lại redirect (nếu khách bị chuyển tới từ trang cần đăng nhập)
         const redirect = new URLSearchParams(window.location.search).get("redirect");
         window.location.href = safeRedirectTarget(redirect)

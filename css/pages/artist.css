@@ -260,7 +260,7 @@
     /* Khung Hình minh họa mang đúng Phong cách hình ảnh (Đen #0B0B0F + Tím #A78BFA) */
     .hero-visual {
       background-color: var(--bg-black);
-      background-image: 
+      background-image:
         radial-gradient(circle at 80% 20%, rgba(167, 139, 250, 0.45) 0%, transparent 55%),
         radial-gradient(circle at 20% 85%, rgba(233, 219, 255, 0.2) 0%, transparent 50%);
       border: 1px solid var(--border-gray);
@@ -739,7 +739,7 @@
     gap: 28px 20px;
     padding-bottom: 24px;
     margin-left: 0;
-    }   
+    }
 
     .site-footer__brand {
         grid-column: 1 / -1;
@@ -1260,7 +1260,7 @@
     object-fit: cover;
     object-position: center 15%;   /* giữ phần đầu/khuôn mặt luôn trong khung */
   }
-} 
+}
 /* Bắt buộc: .artist-card đang dùng display: grid nên phải ép ẩn thủ công */
 .artist-card[hidden] {
   display: none;
@@ -1278,3 +1278,12 @@
 .artist-empty[hidden] {
   display: none;
 }
+
+/* Breadcrumb */
+.breadcrumb { margin-bottom: 16px; font-size: 13px; }
+.breadcrumb__list { list-style: none; display: flex; gap: 8px; padding: 0; margin: 0; }
+.breadcrumb__item::marker { content: ''; }
+.breadcrumb__item + .breadcrumb__item::before { content: '>'; margin-right: 8px; color: #999; }
+.breadcrumb__link { color: #475467; text-decoration: none; }
+.breadcrumb__link:hover { color: #111; }
+.breadcrumb__item--current { color: #111; font-weight: 500; }

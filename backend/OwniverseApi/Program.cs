@@ -291,6 +291,7 @@ object PublicUser(User u)
         u.Id,
         u.FullName,
         u.Email,
+        u.Username,
         u.Phone,
         u.Address,
         u.Role,
@@ -310,6 +311,10 @@ void FillMissing(Artist a)
     a.Activities ??= new List<ArtistActivity>();
     a.MusicVideos ??= new List<MusicVideo>();
 }
+
+bool HasArtistCardContent(Artist artist) =>
+    !string.IsNullOrWhiteSpace(artist.Photo) &&
+    !string.IsNullOrWhiteSpace(artist.Summary);
 
 // Sản phẩm kèm tên nghệ sĩ, tên danh mục và tổng tồn kho (cho trang quản trị)
 object ProductView(Product p)
@@ -496,16 +501,19 @@ app.MapPost("/api/auth/register", async (RegisterRequest req) =>
 {
     var email = NormalizeEmail(req.Email);
     var fullName = req.FullName?.Trim() ?? "";
+    var username = req.Username?.Trim() ?? "";
     var phone = req.Phone?.Trim() ?? "";
 
-    if (string.IsNullOrWhiteSpace(fullName) || email == "" || string.IsNullOrEmpty(req.Password))
-        return Msg(400, "Vui lòng nhập đầy đủ họ tên, email và mật khẩu");
+    if (string.IsNullOrWhiteSpace(fullName) || email == "" || string.IsNullOrEmpty(req.Password) || string.IsNullOrWhiteSpace(username))
+        return Msg(400, "Vui lòng nhập đầy đủ tên tài khoản, họ tên, email và mật khẩu");
     if (!IsValidEmail(email))
         return Msg(400, "Email không hợp lệ");
     if (req.Password.Length < 8)
         return Msg(400, "Mật khẩu tối thiểu 8 ký tự");
-    if (email.Length > 255 || fullName.Length > 100 || phone.Length > 20)
-        return Msg(400, "Email, họ tên hoặc số điện thoại vượt quá độ dài cho phép");
+    if (username.Length < 3)
+        return Msg(400, "Tên tài khoản cần có ít nhất 3 ký tự");
+    if (email.Length > 255 || fullName.Length > 100 || username.Length > 50 || phone.Length > 20)
+        return Msg(400, "Email, họ tên, tên tài khoản hoặc số điện thoại vượt quá độ dài cho phép");
 
     var newUser = new User
     {
@@ -1039,7 +1047,7 @@ app.MapGet("/api/artists/me", IResult (HttpContext ctx) =>
 });
 
 // Nghệ sĩ tự sửa hồ sơ của mình. Chỉ sửa những trường có gửi lên.
-// Không đổi được: id, slug, tên, tài khoản liên kết (chỉ admin đổi được).
+// Không đổi được: id và tài khoản liên kết.
 app.MapPut("/api/artists/me", IResult (HttpContext ctx, ArtistSelfUpdateRequest req) =>
 {
     if (CheckRole(ctx, Roles.Artist) is { } denied) return denied;
@@ -1324,6 +1332,9 @@ app.MapPost("/api/artists", IResult (HttpContext ctx, Artist req) =>
 {
     if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
     if (string.IsNullOrWhiteSpace(req.Name)) return Msg(400, "Vui lòng nhập tên nghệ sĩ");
+    if (string.Equals(req.Status, OwniverseApi.ArtistStatus.Active, StringComparison.OrdinalIgnoreCase) &&
+        !HasArtistCardContent(req))
+        return Msg(400, "Nghệ sĩ đang hoạt động cần có ảnh (photo) và mô tả ngắn (summary)");
 
     req.Slug = Slugify(string.IsNullOrWhiteSpace(req.Slug) ? req.Name : req.Slug);
     if (req.Slug == "" || IsReservedSlug(req.Slug)) return Msg(400, "Slug không hợp lệ");
@@ -1351,18 +1362,34 @@ app.MapPost("/api/artists", IResult (HttpContext ctx, Artist req) =>
 });
 
 // Sửa nghệ sĩ (gửi lại TOÀN BỘ thông tin nghệ sĩ, id lấy theo địa chỉ; tài khoản liên kết được giữ nguyên)
-app.MapPut("/api/artists/{id:int}", IResult (int id, HttpContext ctx, Artist req) =>
+app.MapPut("/api/artists/{id:int}", async Task<IResult> (int id, HttpContext ctx, Artist req) =>
 {
     if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
 
     var index = artists.FindIndex(a => a.Id == id);
     if (index == -1) return Msg(404, "Không tìm thấy nghệ sĩ");
     if (string.IsNullOrWhiteSpace(req.Name)) return Msg(400, "Vui lòng nhập tên nghệ sĩ");
+    if (string.Equals(artists[index].Status, OwniverseApi.ArtistStatus.Active, StringComparison.OrdinalIgnoreCase) &&
+        !HasArtistCardContent(req))
+        return Msg(400, "Nghệ sĩ đang hoạt động cần có ảnh (photo) và mô tả ngắn (summary)");
 
     req.Slug = string.IsNullOrWhiteSpace(req.Slug) ? artists[index].Slug : Slugify(req.Slug);
     if (req.Slug == "" || IsReservedSlug(req.Slug)) return Msg(400, "Slug không hợp lệ");
 
-    // TODO-DB: kiểm tra slug không trùng nghệ sĩ khác
+    await using var connection = new NpgsqlConnection(connectionString);
+    await connection.OpenAsync(ctx.RequestAborted);
+    await using var command = new NpgsqlCommand("""
+        SELECT EXISTS (
+            SELECT 1
+            FROM public.artists
+            WHERE LOWER("slug") = LOWER(@slug) AND "artistid" <> @id
+        )
+        """, connection);
+    command.Parameters.AddWithValue("slug", req.Slug);
+    command.Parameters.AddWithValue("id", id);
+    if ((bool)(await command.ExecuteScalarAsync(ctx.RequestAborted) ?? false))
+        return Msg(409, "Slug đã được sử dụng");
+
     if (artists.Any(a => a.Id != id && a.Slug.Equals(req.Slug, StringComparison.OrdinalIgnoreCase)))
         return Msg(409, "Slug đã được sử dụng");
 
@@ -1454,7 +1481,7 @@ app.MapDelete("/api/artists/{id:int}", IResult (int id, HttpContext ctx) =>
 //
 // 6. QUẢN TRỊ: LIÊN KẾT TÀI KHOẢN NGHỆ SĨ
 //
-// PUT /api/admin/artists/{id}/account  - Gắn / gỡ liên kết tài khoản artist vào hồ sơ nghệ sĩ
+// PUT /api/admin/artists/{id}/account  - Gắn tài khoản artist vào hồ sơ nghệ sĩ
 // =====================================================
 var admin = app.MapGroup("/api/admin");
 admin.MapGet("/communities", async (HttpContext ctx) =>
@@ -1685,7 +1712,7 @@ admin.MapPost("/users", IResult (HttpContext ctx, AdminCreateUserRequest req) =>
 });
 
 // Sửa thông tin tài khoản (họ tên, email, số điện thoại, địa chỉ, vai trò). Chỉ sửa trường có gửi lên.
-admin.MapPut("/users/{id:int}", IResult (int id, HttpContext ctx, AdminUpdateUserRequest req) =>
+admin.MapPut("/users/{id:int}", async Task<IResult> (int id, HttpContext ctx, AdminUpdateUserRequest req) =>
 {
     if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
 
@@ -1716,21 +1743,33 @@ admin.MapPut("/users/{id:int}", IResult (int id, HttpContext ctx, AdminUpdateUse
             return Msg(409, "Cần giữ ít nhất một quản trị viên đang hoạt động");
     }
 
+    if (newRole is not null && newRole != Roles.Artist)
+    {
+        bool linkedInMemory;
+        lock (dataLock)
+            linkedInMemory = artists.Any(artist => artist.UserId == target.Id);
+
+        if (linkedInMemory || await adminRepository.HasLinkedArtistAsync(target.Id, ctx.RequestAborted))
+            return Msg(409, "Không thể đổi vai trò khi tài khoản còn liên kết với hồ sơ nghệ sĩ; hãy xóa hồ sơ nghệ sĩ trước.");
+    }
+
     // ----- Áp dụng -----
     // TODO-DB: UPDATE Users SET ... WHERE Id = @id
-    if (newEmail is not null) target.Email = newEmail;
-    if (req.FullName is not null) target.FullName = req.FullName.Trim();
-    if (req.Phone is not null) target.Phone = req.Phone;
-    if (req.Address is not null) target.Address = req.Address;
-    if (newRole is not null && newRole != target.Role)
+    lock (dataLock)
     {
-        target.Role = newRole;
-        RemoveSessionsOf(target.Id); // phiên cũ không còn được phép sử dụng
-        // Không còn là nghệ sĩ thì gỡ liên kết với hồ sơ nghệ sĩ (Artists.UserId)
-        if (newRole != Roles.Artist)
+        if (!users.Any(user => user.Id == target.Id)) return Msg(404, "Không tìm thấy tài khoản");
+        if (newRole is not null && newRole != Roles.Artist &&
+            artists.Any(artist => artist.UserId == target.Id))
+            return Msg(409, "Không thể đổi vai trò khi tài khoản còn liên kết với hồ sơ nghệ sĩ; hãy xóa hồ sơ nghệ sĩ trước.");
+
+        if (newEmail is not null) target.Email = newEmail;
+        if (req.FullName is not null) target.FullName = req.FullName.Trim();
+        if (req.Phone is not null) target.Phone = req.Phone;
+        if (req.Address is not null) target.Address = req.Address;
+        if (newRole is not null && newRole != target.Role)
         {
-            foreach (var linked in artists.Where(x => x.UserId == target.Id))
-                linked.UserId = null;
+            target.Role = newRole;
+            RemoveSessionsOf(target.Id);
         }
     }
 
@@ -1794,43 +1833,53 @@ admin.MapDelete("/users/{id:int}", async Task<IResult> (int id, HttpContext ctx)
     if (target.Role == Roles.Admin && target.Status == "active" &&
         !users.Any(u => u.Id != target.Id && u.Role == Roles.Admin && u.Status == "active"))
         return Msg(409, "Cần giữ ít nhất một quản trị viên đang hoạt động");
+    lock (dataLock)
+    {
+        if (artists.Any(artist => artist.UserId == id))
+            return Msg(409, "Tài khoản đang liên kết với hồ sơ nghệ sĩ; hãy xóa hồ sơ nghệ sĩ trước khi xóa tài khoản.");
+    }
     var deleteBlock = await adminRepository.GetUserDeleteBlockReasonAsync(id, ctx.RequestAborted);
     if (deleteBlock is not null) return Msg(409, deleteBlock);
 
     // TODO-DB: DELETE FROM Users WHERE Id = @id
-    foreach (var linked in artists.Where(x => x.UserId == id))
-        linked.UserId = null;
-    communityMembers.RemoveAll(m => m.UserId == id);
-    carts.Remove(id);
-    RemoveSessionsOf(id);
-    passwordResetTokens.RemoveAll(token => token.UserId == id);
-    users.Remove(target);
+    lock (dataLock)
+    {
+        if (!users.Any(user => user.Id == id)) return Msg(404, "Không tìm thấy tài khoản");
+        if (artists.Any(artist => artist.UserId == id))
+            return Msg(409, "Tài khoản đang liên kết với hồ sơ nghệ sĩ; hãy xóa hồ sơ nghệ sĩ trước khi xóa tài khoản.");
+
+        communityMembers.RemoveAll(m => m.UserId == id);
+        carts.Remove(id);
+        RemoveSessionsOf(id);
+        passwordResetTokens.RemoveAll(token => token.UserId == id);
+        users.Remove(target);
+    }
     return Msg(200, "Đã xóa tài khoản");
 });
 
-// Gắn tài khoản (vai trò artist) vào hồ sơ nghệ sĩ. Gửi {"userId": 7}, hoặc {"userId": null} để gỡ liên kết.
+// Gắn tài khoản (vai trò artist) vào hồ sơ nghệ sĩ. Gửi {"userId": 7}.
 admin.MapPut("/artists/{id:int}/account", IResult (int id, HttpContext ctx, LinkArtistAccountRequest req) =>
 {
     if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
 
-    var artist = artists.FirstOrDefault(a => a.Id == id);
-    if (artist is null) return Msg(404, "Không tìm thấy nghệ sĩ");
-
-    // TODO-DB: UPDATE Artists SET UserId = @userId WHERE Id = @id  (cột UserId là UNIQUE)
     if (req.UserId is null)
+        return Msg(409, "Không thể gỡ liên kết khi hồ sơ nghệ sĩ bắt buộc phải có tài khoản; hãy xóa hồ sơ nghệ sĩ nếu cần.");
+
+    lock (dataLock)
     {
-        artist.UserId = null;
+        var artist = artists.FirstOrDefault(a => a.Id == id);
+        if (artist is null) return Msg(404, "Không tìm thấy nghệ sĩ");
+
+        // TODO-DB: UPDATE Artists SET UserId = @userId WHERE Id = @id  (cột UserId là UNIQUE)
+        var account = users.FirstOrDefault(u => u.Id == req.UserId);
+        if (account is null) return Msg(404, "Không tìm thấy tài khoản");
+        if (account.Role != Roles.Artist) return Msg(400, "Tài khoản phải có vai trò artist");
+        if (artists.Any(a => a.Id != id && a.UserId == account.Id))
+            return Msg(409, "Tài khoản này đã liên kết với nghệ sĩ khác");
+
+        artist.UserId = account.Id;
         return Results.Ok(artist);
     }
-
-    var account = users.FirstOrDefault(u => u.Id == req.UserId);
-    if (account is null) return Msg(404, "Không tìm thấy tài khoản");
-    if (account.Role != Roles.Artist) return Msg(400, "Tài khoản phải có vai trò artist");
-    if (artists.Any(a => a.Id != id && a.UserId == account.Id))
-        return Msg(409, "Tài khoản này đã liên kết với nghệ sĩ khác");
-
-    artist.UserId = account.Id;
-    return Results.Ok(artist);
 });
 
 // =====================================================
