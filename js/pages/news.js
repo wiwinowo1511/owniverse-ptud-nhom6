@@ -1,7 +1,7 @@
 /*
  * API contract:
- *   window.OWNIVERSE_API_BASE defaults to "" (same origin); set it before
- *   auth.js to point at the Render API.
+ *   window.OWNIVERSE_API_BASE can override the API origin. Otherwise auth.js
+ *   selects the configured meta value or its local/Render default.
  *   GET /api/news?category=<slug>&page=<n>&pageSize=6
  *     -> { items: [Article], page, pageSize, totalItems, totalPages }
  *   GET /api/news/{id} -> Article (404 when absent)
@@ -43,7 +43,6 @@
         detailError: $('news-detail-error'),
         detailRetry: $('news-detail-retry'),
         detailContent: $('news-detail-content'),
-        detailCategory: $('news-detail-category'),
         detailTitle: $('news-detail-title'),
         detailMeta: $('news-detail-meta'),
         shareFacebook: $('news-share-facebook'),
@@ -101,6 +100,14 @@
             year: 'numeric',
             timeZone: TIME_ZONE
         });
+    }
+
+    function formatBreadcrumbTitle(value) {
+        return value
+            .toLocaleLowerCase('vi-VN')
+            .replace(/(^|\s)(\S)/g, (_, separator, character) =>
+                separator + character.toLocaleUpperCase('vi-VN')
+            );
     }
 
     function normalize(raw) {
@@ -528,10 +535,8 @@
     }
 
     function renderDetail(article) {
-        el.crumbDetailText.textContent = article.title;
+        el.crumbDetailText.textContent = formatBreadcrumbTitle(article.title);
         el.crumbDetail.hidden = false;
-        el.detailCategory.textContent = article.categoryName;
-        el.detailCategory.hidden = !article.categoryName;
         el.detailTitle.textContent = article.title;
         renderMeta(article);
 

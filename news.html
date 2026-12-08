@@ -15,12 +15,6 @@
   <link rel="stylesheet" href="css/chuanFooter.css">
   <link rel="stylesheet" href="css/pages/notifications.css">
   <link rel="stylesheet" href="css/pages/news.css">
-  <script>
-    if (!Object.prototype.hasOwnProperty.call(window, 'OWNIVERSE_API_BASE')) {
-      var apiBaseMeta = document.querySelector('meta[name="owniverse-api-base"]');
-      window.OWNIVERSE_API_BASE = apiBaseMeta ? apiBaseMeta.content.trim() : '';
-    }
-  </script>
   <script src="js/auth/auth.js"></script>
 </head>
 <body>
@@ -97,7 +91,6 @@
 
         <article id="news-detail-content" hidden>
           <header class="news-detail__header">
-            <p id="news-detail-category" class="news-detail__category" hidden></p>
             <h1 id="news-detail-title" tabindex="-1"></h1>
             <p id="news-detail-meta" class="news-detail__meta"></p>
           </header>
@@ -116,8 +109,7 @@
             <p id="news-share-status" class="news-share__status" aria-live="polite"></p>
           </section>
 
-          <section class="news-article-body" aria-labelledby="news-body-title">
-            <h2 id="news-body-title">NỘI DUNG BÀI VIẾT</h2>
+          <section class="news-article-body" aria-label="Nội dung bài viết">
             <div id="news-detail-body" class="news-article-body__content"></div>
           </section>
 
