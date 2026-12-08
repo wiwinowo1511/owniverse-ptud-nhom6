@@ -102,7 +102,7 @@ public sealed record NewsArticleSummaryDto(
     string Excerpt,
     string? ThumbnailUrl,
     string? ThumbnailAlt,
-    DateTimeOffset PublishedAt,
+    DateTime PublishedAt,
     string CategorySlug,
     string CategoryName);
 
@@ -118,6 +118,6 @@ public sealed record NewsArticleDetailDto(
     string? CoverAlt,
     string AuthorName,
     int? ReadingMinutes,
-    DateTimeOffset PublishedAt,
+    DateTime PublishedAt,
     string CategorySlug,
     string CategoryName);
