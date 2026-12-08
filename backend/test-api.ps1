@@ -203,6 +203,8 @@ $newArtist = @{
     name        = "Test Artist $rand"
     genre       = "Pop"
     description = "Nghe si thu nghiem"
+    photo       = "images/avatar/default.jpg"
+    summary     = "Ho so nghe si duoc tao boi kiem thu API."
     information = @(@{ year = "2026"; title = "Debut"; description = "Test" })
 }
 
@@ -218,6 +220,20 @@ $adminToken = $admin.Data.token
 $usersAtStart = Invoke-Api GET "/api/admin/users" -Token $adminToken
 $customerUserId = (@($usersAtStart.Data) | Where-Object { $_.email -eq "customer@owniverse.com" } | Select-Object -First 1).id
 $kairoUserId = (@($usersAtStart.Data) | Where-Object { $_.email -eq "kairo@owniverse.com" } | Select-Object -First 1).id
+
+$missingPhoto = @{
+    name = "Missing Photo $rand"
+    summary = "Artist profile summary"
+}
+$r = Invoke-Api POST "/api/artists" $missingPhoto -Token $adminToken
+Check "Tu choi tao nghe si active thieu photo -> 400" ($r.Status -eq 400)
+
+$missingSummary = @{
+    name = "Missing Summary $rand"
+    photo = "images/avatar/default.jpg"
+}
+$r = Invoke-Api POST "/api/artists" $missingSummary -Token $adminToken
+Check "Tu choi tao nghe si active thieu summary -> 400" ($r.Status -eq 400)
 
 $r = Invoke-Api POST "/api/artists" $newArtist -Token $adminToken
 Check "Admin them nghe si -> 201, co id va slug tu dong" ($r.Status -eq 201 -and $r.Data.id -gt 0 -and $r.Data.slug -eq "test-artist-$rand")
@@ -236,6 +252,9 @@ $r = Invoke-Api GET "/api/artists"
 Check "Danh sach nghe si gio co it nhat 4 nghe si" ($r.Status -eq 200 -and @($r.Data).Count -ge 4)
 
 $r = Invoke-Api PUT "/api/artists/$newId" @{ name = "Test Artist Sua $rand"; slug = "test-artist-$rand"; genre = "Rock" } -Token $adminToken
+Check "Tu choi cap nhat nghe si active khi thieu photo va summary -> 400" ($r.Status -eq 400)
+
+$r = Invoke-Api PUT "/api/artists/$newId" @{ name = "Test Artist Sua $rand"; slug = "test-artist-$rand"; genre = "Rock"; photo = $newArtist.photo; summary = $newArtist.summary } -Token $adminToken
 Check "Admin sua nghe si -> 200, ten moi, giu nguyen id" ($r.Status -eq 200 -and $r.Data.name -eq "Test Artist Sua $rand" -and $r.Data.id -eq $newId)
 
 $r = Invoke-Api PUT "/api/artists/$newId" @{ name = "Hack" } -Token $token
@@ -278,17 +297,32 @@ Check "Admin goi /api/artists/me -> 403 (chi danh cho nghe si)" ($r.Status -eq 4
 $r = Invoke-Api GET "/api/artists/me" -Token $artistToken
 Check "Nghe si xem ho so cua minh -> 200, ra KAIRO" ($r.Status -eq 200 -and $r.Data.name -eq "KAIRO")
 $origDescription = $r.Data.description
+$origName = $r.Data.name
+$origSlug = $r.Data.slug
+$updatedArtistName = "KAIRO Test $rand"
+$updatedArtistSlug = "kairo-test-$rand"
 
-$r = Invoke-Api PUT "/api/artists/me" @{ description = "Mo ta thu nghiem $rand"; name = "HACK"; slug = "hack" } -Token $artistToken
+$r = Invoke-Api PUT "/api/artists/me" @{
+    description = "Mo ta thu nghiem $rand"
+    name = $updatedArtistName
+    slug = $updatedArtistSlug
+} -Token $artistToken
 Check "Nghe si sua mo ta -> 200, mo ta moi" ($r.Status -eq 200 -and $r.Data.description -eq "Mo ta thu nghiem $rand")
-Check "Nghe si khong doi duoc ten va slug" ($r.Data.name -eq "KAIRO" -and $r.Data.slug -eq "kairo")
+Check "Nghe si sua duoc ten va slug" ($r.Data.name -eq $updatedArtistName -and $r.Data.slug -eq $updatedArtistSlug)
 
-$r = Invoke-Api GET "/api/artists/kairo"
-Check "Trang cong khai thay mo ta moi" ($r.Data.description -eq "Mo ta thu nghiem $rand")
+$r = Invoke-Api GET "/api/artists/$updatedArtistSlug"
+Check "Trang cong khai thay doi slug va mo ta moi" ($r.Status -eq 200 -and $r.Data.description -eq "Mo ta thu nghiem $rand")
 Check "Cac phan khac cua ho so van con (5 dau an)" (@($r.Data.information).Count -eq 5)
 
-$r = Invoke-Api PUT "/api/artists/me" @{ description = $origDescription } -Token $artistToken
-Check "Khoi phuc mo ta ban dau -> 200" ($r.Status -eq 200 -and $r.Data.description -eq $origDescription)
+$r = Invoke-Api PUT "/api/artists/me" @{
+    description = $origDescription
+    name = $origName
+    slug = $origSlug
+} -Token $artistToken
+Check "Khoi phuc ho so ban dau -> 200" (
+    $r.Status -eq 200 -and $r.Data.description -eq $origDescription -and
+    $r.Data.name -eq $origName -and $r.Data.slug -eq $origSlug
+)
 
 $r = Invoke-Api PUT "/api/artists/me" @{ description = "x" } -Token $token
 Check "Khach hang sua ho so nghe si -> 403" ($r.Status -eq 403)
@@ -358,7 +392,7 @@ $r = Invoke-Api PUT "/api/admin/users/$newUserId" @{ role = "superman" } -Token 
 Check "Doi sang vai tro khong hop le -> 400" ($r.Status -eq 400)
 
 # ----- Lien ket tai khoan nghe si -----
-$linkArtist = Invoke-Api POST "/api/artists" @{ name = "Link Artist $rand"; genre = "Indie" } -Token $adminToken
+$linkArtist = Invoke-Api POST "/api/artists" @{ name = "Link Artist $rand"; genre = "Indie"; photo = "images/avatar/default.jpg"; summary = "Ho so nghe si lien ket duoc tao boi kiem thu API." } -Token $adminToken
 $linkId = $linkArtist.Data.id
 Check "Nghe si moi tao chua co tai khoan lien ket" ($linkArtist.Status -eq 201 -and $null -eq $linkArtist.Data.userId)
 
@@ -379,6 +413,9 @@ Check "Gan tai khoan dang lien ket voi nghe si khac (KAIRO) -> 409" ($r.Status -
 
 $r = Invoke-Api PUT "/api/admin/artists/$linkId/account" @{ userId = $newUserId } -Token $adminToken
 Check "Admin gan tai khoan cho nghe si -> 200, userId dung" ($r.Status -eq 200 -and $r.Data.userId -eq $newUserId)
+
+$r = Invoke-Api PUT "/api/admin/artists/$linkId/account" @{ userId = $null } -Token $adminToken
+Check "Admin khong the go lien ket khi ho so nghe si con ton tai -> 409" ($r.Status -eq 409)
 
 $r = Invoke-Api POST "/api/auth/login" @{ email = $newUserEmail; password = "Artist12345" }
 Check "Tai khoan vua gan dang nhap duoc, co artistId" ($r.Status -eq 200 -and $r.Data.user.artistId -eq $linkId)
@@ -435,28 +472,37 @@ Check "Dang nhap bang mat khau cu -> 401" ($r.Status -eq 401)
 $r = Invoke-Api POST "/api/auth/login" @{ email = $newUserEmail; password = "MatKhauMoi123" }
 Check "Dang nhap bang mat khau moi -> 200" ($r.Status -eq 200)
 
-# ----- Doi vai tro -> go lien ket nghe si -----
+# ----- Khong doi vai tro khi tai khoan con lien ket nghe si -----
 $r = Invoke-Api PUT "/api/admin/users/$newUserId" @{ role = "customer" } -Token $adminToken
-Check "Admin ha tai khoan xuong customer -> 200" ($r.Status -eq 200 -and $r.Data.role -eq "customer")
+Check "Khong ha role khi tai khoan con lien ket nghe si -> 409" ($r.Status -eq 409)
 
 $r = Invoke-Api GET "/api/artists/$linkId"
-Check "Ho so nghe si bi go lien ket tai khoan (userId rong)" ($r.Status -eq 200 -and $null -eq $r.Data.userId)
+Check "Lien ket nghe si duoc giu nguyen sau khi tu choi ha role" ($r.Status -eq 200 -and $r.Data.userId -eq $newUserId)
 
 # ----- Xoa -----
 $r = Invoke-Api DELETE "/api/admin/users/$newUserId" -Token $token
 Check "Khach hang xoa tai khoan -> 403" ($r.Status -eq 403)
 
 $r = Invoke-Api DELETE "/api/admin/users/$newUserId" -Token $adminToken
-Check "Admin xoa tai khoan -> 200" ($r.Status -eq 200)
+Check "Admin khong the xoa tai khoan con lien ket nghe si -> 409" ($r.Status -eq 409)
+
+$r = Invoke-Api GET "/api/admin/users/$newUserId" -Token $adminToken
+Check "Tai khoan van con sau khi tu choi xoa -> 200" ($r.Status -eq 200 -and $r.Data.id -eq $newUserId)
+
+$r = Invoke-Api POST "/api/auth/login" @{ email = $newUserEmail; password = "MatKhauMoi123" }
+Check "Tai khoan van dang nhap duoc truoc khi xoa ho so nghe si -> 200" ($r.Status -eq 200)
+
+$r = Invoke-Api DELETE "/api/artists/$linkId" -Token $adminToken
+Check "Don dep: xoa nghe si thu nghiem -> 200" ($r.Status -eq 200)
+
+$r = Invoke-Api DELETE "/api/admin/users/$newUserId" -Token $adminToken
+Check "Admin xoa tai khoan sau khi xoa ho so nghe si -> 200" ($r.Status -eq 200)
 
 $r = Invoke-Api GET "/api/admin/users/$newUserId" -Token $adminToken
 Check "Tai khoan da xoa khong con -> 404" ($r.Status -eq 404)
 
 $r = Invoke-Api POST "/api/auth/login" @{ email = $newUserEmail; password = "MatKhauMoi123" }
 Check "Tai khoan da xoa khong dang nhap duoc -> 401" ($r.Status -eq 401)
-
-$r = Invoke-Api DELETE "/api/artists/$linkId" -Token $adminToken
-Check "Don dep: xoa nghe si thu nghiem -> 200" ($r.Status -eq 200)
 
 # =====================================================
 Write-Host ""

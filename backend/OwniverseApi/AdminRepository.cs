@@ -8,6 +8,9 @@ public sealed class AdminRepository(string connectionString)
         const string sql = """
             SELECT "reason"
             FROM (
+                SELECT 0 AS "priority", N'Tài khoản đang liên kết với hồ sơ nghệ sĩ; hãy xóa hồ sơ nghệ sĩ trước khi xóa tài khoản.' AS "reason"
+                WHERE EXISTS (SELECT 1 FROM public.artists WHERE "userid"=@UserId)
+                UNION ALL
                 SELECT 1 AS "priority", N'Tài khoản đã có đơn hàng; hãy khóa tài khoản thay vì xóa.' AS "reason"
                 WHERE EXISTS (SELECT 1 FROM public.orders WHERE "userid"=@UserId)
                 UNION ALL
@@ -28,6 +31,17 @@ public sealed class AdminRepository(string connectionString)
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
         return await connection.QuerySingleOrDefaultAsync<string>(new CommandDefinition(
+            sql, new { UserId = userId }, cancellationToken: cancellationToken));
+    }
+
+    public async Task<bool> HasLinkedArtistAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        const string sql = """
+            SELECT EXISTS (SELECT 1 FROM public.artists WHERE "userid"=@UserId);
+            """;
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        return await connection.ExecuteScalarAsync<bool>(new CommandDefinition(
             sql, new { UserId = userId }, cancellationToken: cancellationToken));
     }
 
