@@ -183,12 +183,12 @@ public class OrderItem
 // ----- Tài khoản -----
 record RegisterRequest(string? FullName, string? Email, string? Phone, string? Password, string? Username);
 record LoginRequest(string? Email, string? Password);
-record UpdateProfileRequest(string? FullName, string? Email, string? Phone, string? Address);
+record UpdateProfileRequest(string? FullName, string? Email, string? Phone, string? Address, string? Username);
 record ChangePasswordRequest(string? OldPassword, string? NewPassword);
 
 // ----- Nghệ sĩ tự sửa hồ sơ của mình -----
 record ArtistSelfUpdateRequest(
-    string? Handle, string? Genre, string? Description, string? Summary,
+    string? Name, string? Handle, string? Genre, string? Description, string? Summary,
     string? Cover, string? Avatar, string? Photo,
     SocialLinks? Social, Promotion? Promotion,
     List<TimelineItem>? Information, List<ArtistActivity>? Activities, List<MusicVideo>? MusicVideos);
@@ -237,12 +237,17 @@ public class Community
     public string Description { get; set; } = "";
     public string Avatar { get; set; } = "";
     public string Cover { get; set; } = "";
+    public List<string> Rules { get; set; } = new();
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string RulesJson { get; set; } = "[]";
 }
 public record CommunityMember(int CommunityId, int UserId);
 
 record CommunityPostRequest(string? Section, string? Content, List<CommunityMediaRequest>? Media);
 public record CommunityMediaRequest(string? MediaType, string? MediaUrl);
 record CommunityCommentRequest(string? Content, int? ParentCommentId);
+record CommunityStatusRequest(string? Status);
+record CommunityUpdateRequest(string? Description, string? Cover, List<string>? Rules);
 
 public class CommunityPostView
 {

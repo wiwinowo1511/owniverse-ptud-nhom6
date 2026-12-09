@@ -48,7 +48,8 @@ function normalizeEmail(email) {
    apiRequest("/api/x", { method: "POST", body: {...}, auth: true })
    Lỗi sẽ được throw ra với đúng thông báo từ backend (error.message). */
 async function apiRequest(path, { method = "GET", body, auth = false, signal } = {}) {
-    const headers = { "Content-Type": "application/json" };
+    const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+    const headers = isFormData ? {} : { "Content-Type": "application/json" };
     if (auth) {
         const token = localStorage.getItem(TOKEN_KEY);
         if (token) headers.Authorization = "Bearer " + token;
@@ -59,7 +60,7 @@ async function apiRequest(path, { method = "GET", body, auth = false, signal } =
         res = await fetch(`${API_BASE_URL}${path}`, {
             method,
             headers,
-            body: body !== undefined ? JSON.stringify(body) : undefined,
+            body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined,
             signal
         });
     } catch (e) {
@@ -85,6 +86,12 @@ async function apiRequest(path, { method = "GET", body, auth = false, signal } =
         throw error;
     }
     return data;
+}
+
+async function uploadArtistImage(file) {
+    const formData = new FormData();
+    formData.append("file", file);
+    return apiRequest("/api/uploads/images", { method: "POST", body: formData, auth: true });
 }
 
 /* ---------- Phiên đăng nhập ---------- */
@@ -179,21 +186,24 @@ async function refreshCurrentUser() {
 }
 
 /* ---------- Cập nhật hồ sơ ---------- */
-async function updateProfile({ fullName, email, phone }) {
+async function updateProfile({ fullName, username, email, phone }) {
     const current = getCurrentUser();
     if (!current) throw new Error("Bạn chưa đăng nhập");
 
     const normalizedEmail = normalizeEmail(email ?? current.email);
     if (!normalizedEmail) throw new Error("Email không hợp lệ");
 
+    const body = {
+        fullName: String(fullName || "").trim(),
+        email: normalizedEmail,
+        phone: String(phone || "").trim()
+    };
+    if (username !== undefined) body.username = String(username || "").trim();
+
     const data = await apiRequest("/api/users/me", {
         method: "PUT",
         auth: true,
-        body: {
-            fullName: String(fullName || "").trim(),
-            email: normalizedEmail,
-            phone: String(phone || "").trim()
-        }
+        body
     });
 
     setCurrentUser(data.user);

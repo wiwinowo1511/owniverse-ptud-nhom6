@@ -1,14 +1,6 @@
 (function () {
   "use strict";
 
-  const SAMPLE_ACTIVITIES = [
-    { icon: "♥", text: "20 lượt thích mới cho bài viết gần đây", time: "5 phút trước" },
-    { icon: "+", text: "Một thành viên mới tham gia cộng đồng", time: "18 phút trước" },
-    { icon: "▱", text: "8 bình luận mới trên bài viết của bạn", time: "1 giờ trước" },
-    { icon: "+", text: "12 thành viên mới tham gia cộng đồng", time: "3 giờ trước" },
-    { icon: "♥", text: "45 lượt thích mới cho bài viết gần đây", time: "Hôm qua" }
-  ];
-
   function valueOf(object, key) {
     if (!object || typeof object !== "object") return undefined;
     const actualKey = Object.keys(object).find(function (item) {
@@ -66,23 +58,38 @@
     });
   }
 
-  function renderActivities() {
+  function renderActivities(notifications) {
     const list = document.querySelector("[data-activity-list]");
     list.replaceChildren();
-    // TODO: Replace sample rows with a backend activity/notification endpoint.
-    SAMPLE_ACTIVITIES.forEach(function (activity) {
+    const summary = document.querySelector("[data-activity-summary]");
+    const unread = notifications.filter(function (row) { return !Boolean(valueOf(row, "isRead")); }).length;
+    if (summary) summary.textContent = unread ? unread + " thông báo chưa đọc" : (notifications.length ? "Tất cả thông báo đã đọc" : "Chưa có thông báo mới");
+    notifications.slice(0, 5).forEach(function (notification) {
       const item = document.createElement("li");
+      if (!Boolean(valueOf(notification, "isRead"))) item.classList.add("is-unread");
+      const link = document.createElement("a");
+      link.className = "artist-panel-activity-link";
+      link.href = valueOf(notification, "targetUrl") || "../noti.html";
       const icon = document.createElement("span");
       icon.className = "artist-panel-activity-icon";
       icon.setAttribute("aria-hidden", "true");
-      icon.textContent = activity.icon;
+      icon.textContent = valueOf(notification, "type") === "PostLike" ? "♥" : "•";
       const text = document.createElement("span");
       text.className = "artist-panel-activity-copy";
-      text.textContent = activity.text;
+      text.textContent = valueOf(notification, "message") || valueOf(notification, "title") || "Thông báo";
       const time = document.createElement("time");
       time.className = "artist-panel-activity-time";
-      time.textContent = activity.time;
-      item.append(icon, text, time);
+      time.textContent = formatDate(valueOf(notification, "createdAt"));
+      link.append(icon, text, time);
+      link.addEventListener("click", async function (event) {
+        if (Boolean(valueOf(notification, "isRead"))) return;
+        event.preventDefault();
+        try {
+          await apiRequest("/api/users/me/notifications/" + encodeURIComponent(valueOf(notification, "notificationId")) + "/read", { method: "PATCH", auth: true });
+        } catch (error) { console.warn("Không cập nhật được thông báo:", error); }
+        window.location.assign(link.href);
+      });
+      item.appendChild(link);
       list.appendChild(item);
     });
   }
@@ -163,13 +170,38 @@
     postList.replaceChildren();
     artistPosts.slice(0, 3).forEach(function (post) { postList.appendChild(renderPost(post)); });
     document.querySelector("[data-posts-empty]").hidden = artistPosts.length > 0;
+    const notifications = await apiRequest("/api/users/me/notifications?limit=10", { auth: true });
+    renderActivities(Array.isArray(notifications) ? notifications : []);
+    const events = await apiRequest("/api/artists/me/events", { auth: true });
+    renderEvents(Array.isArray(events) ? events : [], String(valueOf(artist, "slug") || ""));
     setStatus("", false);
+  }
+
+  function renderEvents(events, slug) {
+    const list = document.querySelector("[data-upcoming-events]");
+    if (!list) return;
+    list.replaceChildren();
+    events.forEach(function (event) {
+      const card = document.createElement("a");
+      card.className = "artist-panel-event-card";
+      card.href = "../artist-detail.html?artist=" + encodeURIComponent(slug) + "&event=" + encodeURIComponent(valueOf(event, "eventId"));
+      const title = document.createElement("strong");
+      title.textContent = valueOf(event, "title") || "Hoạt động nghệ sĩ";
+      const date = document.createElement("time");
+      date.textContent = valueOf(event, "date") || "Chưa cập nhật thời gian";
+      const description = document.createElement("span");
+      description.textContent = valueOf(event, "description") || "";
+      card.append(title, date, description);
+      list.appendChild(card);
+    });
+    const empty = document.querySelector("[data-events-empty]");
+    if (empty) empty.hidden = events.length > 0;
   }
 
   document.addEventListener("DOMContentLoaded", function () {
     const name = artistName();
     renderIdentity(name);
-    renderActivities();
+    renderActivities([]);
 
     const page = document.querySelector(".artist-panel-page");
     const sidebarToggle = document.querySelector("[data-sidebar-toggle]");

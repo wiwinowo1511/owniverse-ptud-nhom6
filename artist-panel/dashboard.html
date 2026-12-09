@@ -64,8 +64,8 @@
             <button class="artist-panel-notification" type="button" data-notification-toggle aria-expanded="false" aria-controls="artist-panel-notification-popover" aria-label="Thông báo">!</button>
             <section class="artist-panel-notification-popover" id="artist-panel-notification-popover" data-notification-popover hidden>
               <h2>Thông báo</h2>
-              <p>Thông báo nghệ sĩ sẽ được kết nối khi API hoạt động được bổ sung.</p>
-              <span class="artist-panel-todo">TODO: API thông báo</span>
+              <ul class="artist-panel-notification-list site-header__notification-list" data-artist-notification-list></ul>
+              <a class="artist-panel-notification-all" href="../noti.html">Xem tất cả</a>
             </section>
           </div>
           <span class="artist-panel-header-name" data-artist-name>Đang tải...</span>
@@ -104,10 +104,18 @@
           <p class="artist-panel-empty" data-posts-empty hidden>Bạn chưa có bài viết nào được hiển thị.</p>
         </section>
 
+        <section class="artist-panel-card artist-panel-section" aria-labelledby="artist-events-title">
+          <div class="artist-panel-section-heading">
+            <h2 id="artist-events-title">SỰ KIỆN VÀ HOẠT ĐỘNG</h2>
+          </div>
+          <div class="artist-panel-event-list" data-upcoming-events aria-live="polite"></div>
+          <p class="artist-panel-empty" data-events-empty hidden>Chưa có hoạt động nào được cập nhật.</p>
+        </section>
+
         <section class="artist-panel-card artist-panel-section" aria-labelledby="recent-activity-title">
           <div class="artist-panel-section-heading">
             <h2 id="recent-activity-title">HOẠT ĐỘNG GẦN ĐÂY</h2>
-            <span class="artist-panel-todo">Dữ liệu minh họa · TODO API</span>
+            <p data-activity-summary>Đang tải thông báo...</p>
           </div>
           <ul class="artist-panel-activity-list" data-activity-list></ul>
         </section>
@@ -118,6 +126,7 @@
       </footer>
     </div>
   </div>
+  <script src="../js/common/notifications.js"></script>
   <script src="artist-panel.js"></script>
 </body>
 </html>
