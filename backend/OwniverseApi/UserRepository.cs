@@ -15,7 +15,8 @@ public sealed class UserRepository(string connectionString)
     public async Task<User?> FindByEmailAsync(string email, CancellationToken cancellationToken = default)
     {
         const string sql = """
-            SELECT "userid", "email", "passwordhash", "fullname", "phone", "role", "status", "createdat", COALESCE("username", '')
+            SELECT "userid", "email", "passwordhash", "fullname", "phone", "role", "status", "createdat",
+                   COALESCE("username", '') AS "username"
             FROM public.users
             WHERE "email" = @Email;
             """;
@@ -30,7 +31,8 @@ public sealed class UserRepository(string connectionString)
     public async Task<User?> FindByIdAsync(int userId, CancellationToken cancellationToken = default)
     {
         const string sql = """
-            SELECT "userid", "email", "passwordhash", "fullname", "phone", "role", "status", "createdat", COALESCE("username", '')
+            SELECT "userid", "email", "passwordhash", "fullname", "phone", "role", "status", "createdat",
+                   COALESCE("username", '') AS "username"
             FROM public.users
             WHERE "userid" = @UserId;
             """;
@@ -46,12 +48,13 @@ public sealed class UserRepository(string connectionString)
     {
         const string sql = """
             INSERT INTO public.users ("email", "username", "passwordhash", "fullname", "phone", "role", "status")
-            VALUES (@Email, NULLIF(@Username, ''), @PasswordHash, @FullName, @Phone, 'Customer', 'Active')
+            VALUES (@Email, @Username, @PasswordHash, @FullName, @Phone, 'Customer', 'Active')
             RETURNING "userid", "createdat";
             """;
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
-        await using var command = new NpgsqlCommand(sql, connection);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(sql, connection, transaction);
         command.Parameters.Add("@Email", NpgsqlTypes.NpgsqlDbType.Varchar, 255).Value = user.Email;
         command.Parameters.Add("@Username", NpgsqlTypes.NpgsqlDbType.Varchar, 50).Value = user.Username;
         command.Parameters.Add("@PasswordHash", NpgsqlTypes.NpgsqlDbType.Varchar, 255).Value = user.Password;
@@ -59,11 +62,14 @@ public sealed class UserRepository(string connectionString)
         command.Parameters.Add("@Phone", NpgsqlTypes.NpgsqlDbType.Varchar, 20).Value =
             string.IsNullOrWhiteSpace(user.Phone) ? DBNull.Value : user.Phone;
 
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        if (!await reader.ReadAsync(cancellationToken))
-            throw new InvalidOperationException("Customer insert returned no generated values.");
-        user.Id = reader.GetInt32(0);
-        user.CreatedAt = reader.GetDateTime(1);
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            if (!await reader.ReadAsync(cancellationToken))
+                throw new InvalidOperationException("Customer insert returned no generated values.");
+            user.Id = reader.GetInt32(0);
+            user.CreatedAt = reader.GetDateTime(1);
+        }
+        await transaction.CommitAsync(cancellationToken);
         return user;
     }
 
@@ -79,24 +85,28 @@ public sealed class UserRepository(string connectionString)
             UPDATE public.users
             SET "fullname" = @FullName,
                 "email" = @Email,
-                "username" = NULLIF(@Username, ''),
                 "phone" = @Phone,
+            "username" = NULLIF(@Username, ''),
                 "updatedat" = NOW() AT TIME ZONE 'UTC'
             WHERE "userid" = @UserId
-            RETURNING "userid", "email", "passwordhash", "fullname", "phone", "role", "status", "createdat", COALESCE("username", '');
+            RETURNING "userid", "email", "passwordhash", "fullname", "phone", "role", "status", "createdat",
+                  COALESCE("username", '') AS "username";
             """;
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
-        await using var command = new NpgsqlCommand(sql, connection);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(sql, connection, transaction);
         command.Parameters.Add("@UserId", NpgsqlTypes.NpgsqlDbType.Integer).Value = userId;
         command.Parameters.Add("@FullName", NpgsqlTypes.NpgsqlDbType.Varchar, 100).Value = fullName;
         command.Parameters.Add("@Email", NpgsqlTypes.NpgsqlDbType.Varchar, 255).Value = email;
-        command.Parameters.Add("@Username", NpgsqlTypes.NpgsqlDbType.Varchar, 50).Value =
-            string.IsNullOrWhiteSpace(username) ? DBNull.Value : username;
+        command.Parameters.Add("@Username", NpgsqlTypes.NpgsqlDbType.Varchar, 50).Value = username;
         command.Parameters.Add("@Phone", NpgsqlTypes.NpgsqlDbType.Varchar, 20).Value =
             string.IsNullOrWhiteSpace(phone) ? DBNull.Value : phone;
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        return await reader.ReadAsync(cancellationToken) ? ReadUser(reader) : null;
+        User? updatedUser;
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+            updatedUser = await reader.ReadAsync(cancellationToken) ? ReadUser(reader) : null;
+        await transaction.CommitAsync(cancellationToken);
+        return updatedUser;
     }
 
     public async Task<bool> UpdatePasswordHashAsync(
@@ -269,7 +279,8 @@ public async Task<AccountOrdersSummary> GetAccountOrdersAsync(
             """;
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
-        await using (var activeCmd = new NpgsqlCommand(activeSql, connection))
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+            await using (var activeCmd = new NpgsqlCommand(activeSql, connection, transaction))
         {
             activeCmd.Parameters.Add("@CommunityId", NpgsqlTypes.NpgsqlDbType.Integer).Value = communityId;
             if (!Convert.ToBoolean(await activeCmd.ExecuteScalarAsync(cancellationToken)))
@@ -281,7 +292,9 @@ public async Task<AccountOrdersSummary> GetAccountOrdersAsync(
             VALUES (@CommunityId, @UserId)
             ON CONFLICT ("communityid", "userid") DO NOTHING;
             """,
-            new { CommunityId = communityId, UserId = userId });
+            new { CommunityId = communityId, UserId = userId },
+            transaction);
+        await transaction.CommitAsync(cancellationToken);
         return true;
     }
 
@@ -292,13 +305,17 @@ public async Task<AccountOrdersSummary> GetAccountOrdersAsync(
     {
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         var exists = await connection.ExecuteScalarAsync<int>(
             "SELECT COUNT(1) FROM public.communities WHERE \"communityid\"=@CommunityId;",
-            new { CommunityId = communityId }) > 0;
+            new { CommunityId = communityId },
+            transaction) > 0;
         if (!exists) return false;
         await connection.ExecuteAsync(
             "DELETE FROM public.communitymembers WHERE \"communityid\"=@CommunityId AND \"userid\"=@UserId;",
-            new { CommunityId = communityId, UserId = userId });
+            new { CommunityId = communityId, UserId = userId },
+            transaction);
+        await transaction.CommitAsync(cancellationToken);
         return true;
     }
 
@@ -312,7 +329,7 @@ public async Task<AccountOrdersSummary> GetAccountOrdersAsync(
         Role = reader.GetString(5).ToLowerInvariant(),
         Status = reader.GetString(6).ToLowerInvariant(),
         CreatedAt = reader.GetDateTime(7),
-        Username = reader.GetString(8),
+        Username = reader.IsDBNull(8) ? "" : reader.GetString(8),
     };
 }
 

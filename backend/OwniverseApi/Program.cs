@@ -31,9 +31,11 @@ using Microsoft.AspNetCore.Identity;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.WebHost.UseUrls($"http://0.0.0.0:{Environment.GetEnvironmentVariable("PORT") ?? "8080"}");
-var connectionString = builder.Configuration.GetConnectionString("Owniverse")
-    ?? throw new InvalidOperationException("Thiếu cấu hình ConnectionStrings:Owniverse.");
+builder.WebHost.UseUrls($"http://0.0.0.0:{Environment.GetEnvironmentVariable("PORT") ?? "3000"}");
+var connectionString = builder.Configuration.GetConnectionString("Owniverse");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException(
+        "Thiếu cấu hình ConnectionStrings:Owniverse. Hãy đặt ConnectionStrings__Owniverse bằng biến môi trường hoặc .NET User Secrets.");
 var database = new SqlDatabase(connectionString);
 var adminRepository = new AdminRepository(connectionString);
 
@@ -66,6 +68,7 @@ var communityRepository = new CommunityRepository(connectionString);
 var orderRepository = new OrderRepository(connectionString);
 var newsRepository = new NewsRepository(connectionString);
 app.UseCors("FrontendPreview");
+app.UseStaticFiles();
 
 // =====================================================
 // 1. DỮ LIỆU NẠP TỪ POSTGRESQL
@@ -110,7 +113,6 @@ var passwordResetTokens = new List<PasswordResetToken>();
 
 // Dữ liệu SQL là nguồn chuẩn; metadata không có cột tương ứng được giữ trong bảng ArtistApiData.
 await database.CheckConnectionAsync();
-await database.EnsureUsernameSchemaAsync();
 await database.LoadAsync(
     users, artists, categories, products, communities, communityMembers,
     passwordResetTokens, carts, orders);
@@ -537,9 +539,9 @@ app.MapPost("/api/auth/register", async (RegisterRequest req) =>
     }
     catch (PostgresException ex) when (ex.SqlState == "23505")
     {
-        if (ex.ConstraintName?.Contains("username", StringComparison.OrdinalIgnoreCase) == true)
-            return Msg(409, "Tên tài khoản đã được sử dụng");
-        return Msg(409, "Email đã được sử dụng");
+        return Msg(409, ex.ConstraintName == "ux_users_username_normalized"
+            ? "Tên đăng nhập đã được sử dụng"
+            : "Email đã được sử dụng");
     }
 
     nextUserId = Math.Max(nextUserId, newUser.Id + 1);
@@ -954,20 +956,19 @@ app.MapPut("/api/users/me", async (HttpContext ctx, UpdateProfileRequest req) =>
     var fullName = req.FullName?.Trim() ?? user.FullName;
     var email = req.Email is null ? user.Email : NormalizeEmail(req.Email);
     var phone = req.Phone?.Trim() ?? user.Phone;
+    var username = req.Username?.Trim() ?? user.Username;
     if (string.IsNullOrWhiteSpace(fullName)) return Msg(400, "Họ tên không được để trống");
     if (!IsValidEmail(email)) return Msg(400, "Email không hợp lệ");
-    var username = req.Username?.Trim() ?? user.Username;
-    if (req.Username is not null &&
-        (username.Length < 3 || username.Length > 50 ||
-         !System.Text.RegularExpressions.Regex.IsMatch(username, @"^[A-Za-z0-9._-]+$")))
-        return Msg(400, "Tên đăng nhập cần có 3–50 ký tự gồm chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang");
-    if (email.Length > 255 || fullName.Length > 100 || phone.Length > 20)
+    if (email.Length > 255 || fullName.Length > 100 || phone.Length > 20 || username.Length > 50)
         return Msg(400, "Email, họ tên hoặc số điện thoại vượt quá độ dài cho phép");
+    if (req.Username is not null &&
+        (username.Length < 3 || !System.Text.RegularExpressions.Regex.IsMatch(username, @"^[A-Za-z0-9._-]+$")))
+        return Msg(400, "Tên đăng nhập cần có 3–50 ký tự gồm chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang");
 
     try
     {
         var updatedUser = await userRepository.UpdateProfileAsync(
-    user.Id, fullName, email, phone, username, ctx.RequestAborted);
+            user.Id, fullName, email, phone, username, ctx.RequestAborted);
 
         if (updatedUser is null)
             return Msg(401, "Bạn chưa đăng nhập");
@@ -986,9 +987,9 @@ app.MapPut("/api/users/me", async (HttpContext ctx, UpdateProfileRequest req) =>
     }
     catch (PostgresException ex) when (ex.SqlState == "23505")
     {
-        if (ex.ConstraintName?.Contains("username", StringComparison.OrdinalIgnoreCase) == true)
-            return Msg(409, "Tên đăng nhập đã được sử dụng");
-        return Msg(409, "Email đã được sử dụng");
+        return Msg(409, ex.ConstraintName == "ux_users_username_normalized"
+            ? "Tên đăng nhập đã được sử dụng"
+            : "Email đã được sử dụng");
     }
 });
 
@@ -1026,6 +1027,38 @@ app.MapPut("/api/users/me/password", async (HttpContext ctx, ChangePasswordReque
     RemoveSessionsOf(user.Id);
     return Msg(200, "Đổi mật khẩu thành công, vui lòng đăng nhập lại");
 });
+
+app.MapPost("/api/uploads/images", async (HttpContext ctx, IFormFile file) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+    if (user is null) return Msg(401, "Bạn chưa đăng nhập");
+    if (user.Role is not (Roles.Artist or Roles.Admin)) return Msg(403, "Chỉ Artist được tải ảnh lên");
+    if (file is null || file.Length == 0) return Msg(400, "Vui lòng chọn ảnh");
+    if (file.Length > 5 * 1024 * 1024) return Msg(400, "Ảnh tối đa 5 MB");
+    var signature = new byte[12];
+    await using (var stream = file.OpenReadStream()) _ = await stream.ReadAsync(signature, ctx.RequestAborted);
+    var extension = DetectImageExtension(signature);
+    if (extension is null) return Msg(400, "Chỉ chấp nhận ảnh PNG, JPEG, GIF hoặc WebP hợp lệ");
+
+    var webRoot = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+    var directory = Path.Combine(webRoot, "uploads");
+    Directory.CreateDirectory(directory);
+    var fileName = Guid.NewGuid().ToString("N") + "." + extension;
+    await using (var output = new FileStream(Path.Combine(directory, fileName), FileMode.CreateNew, FileAccess.Write, FileShare.None))
+    await using (var input = file.OpenReadStream()) await input.CopyToAsync(output, ctx.RequestAborted);
+    var url = $"{ctx.Request.Scheme}://{ctx.Request.Host}/uploads/{fileName}";
+    ctx.Items["SkipApiStateSave"] = true;
+    return Results.Created(url, new { url, mediaType = "Image" });
+});
+
+string? DetectImageExtension(byte[] bytes)
+{
+    if (bytes.AsSpan().StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })) return "png";
+    if (bytes.Length >= 3 && bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255) return "jpg";
+    if (bytes.Length >= 6 && System.Text.Encoding.ASCII.GetString(bytes, 0, 6) is "GIF87a" or "GIF89a") return "gif";
+    if (bytes.Length >= 12 && System.Text.Encoding.ASCII.GetString(bytes, 0, 4) == "RIFF" && System.Text.Encoding.ASCII.GetString(bytes, 8, 4) == "WEBP") return "webp";
+    return null;
+}
 
 // =====================================================
 // 4. NGHỆ SĨ
@@ -1071,37 +1104,26 @@ app.MapPut("/api/artists/me", IResult (HttpContext ctx, ArtistSelfUpdateRequest 
     var artist = GetMyArtist(ctx);
     if (artist is null) return Msg(404, "Tài khoản chưa được liên kết với hồ sơ nghệ sĩ nào");
 
-    if (req.Name is { Length: > 100 } ||
-        req.RealName is { Length: > 120 } ||
-        req.Hometown is { Length: > 120 } ||
-        req.Genre is { Length: > 120 } ||
-        req.Description is { Length: > 4000 } ||
+    if (req.Name is { Length: > 100 } || req.Description is { Length: > 4000 } ||
         req.Summary is { Length: > 2000 })
-        return Msg(400, "Thông tin hồ sơ vượt quá độ dài cho phép");
-    if (!string.IsNullOrWhiteSpace(req.BirthDate) &&
-        !DateOnly.TryParseExact(req.BirthDate, "yyyy-MM-dd", out _))
-        return Msg(400, "Ngày sinh không hợp lệ");
-    if (!string.IsNullOrWhiteSpace(req.DebutDate) &&
-        !DateOnly.TryParseExact(req.DebutDate, "yyyy-MM-dd", out _))
-        return Msg(400, "Ngày ra mắt không hợp lệ");
-    if (req.Avatar is { Length: > 500 } || req.Cover is { Length: > 500 } ||
-        req.Photo is { Length: > 500 } ||
-        req.Photos?.Any(photo => photo is null || photo.Length > 500) == true)
+        return Msg(400, "Nội dung giới thiệu vượt quá độ dài cho phép");
+    if (req.Name is not null && string.IsNullOrWhiteSpace(req.Name))
+        return Msg(400, "Nghệ danh không được để trống");
+    if (req.Avatar is { Length: > 500 } || req.Cover is { Length: > 500 })
         return Msg(400, "Đường dẫn ảnh không được vượt quá 500 ký tự");
-    if (req.Photos is { Count: > 12 })
-        return Msg(400, "Thư viện ảnh chỉ được phép có tối đa 12 ảnh");
-    if (!IsAllowedArtistImageReference(req.Avatar) ||
-        !IsAllowedArtistImageReference(req.Cover) ||
-        !IsAllowedArtistImageReference(req.Photo) ||
-        req.Photos?.Any(photo => !IsAllowedArtistImageReference(photo)) == true)
+    if (!IsAllowedArtistImageReference(req.Avatar) || !IsAllowedArtistImageReference(req.Cover) ||
+        !IsAllowedArtistImageReference(req.Photo))
         return Msg(400, "Ảnh phải dùng đường dẫn trong website hoặc URL bảo mật HTTPS");
+    if (req.Social is not null && new[] { req.Social.Instagram, req.Social.Youtube, req.Social.Tiktok }
+        .Any(value => !string.IsNullOrWhiteSpace(value) &&
+            (!Uri.TryCreate(value, UriKind.Absolute, out var socialUrl) || socialUrl.Scheme != Uri.UriSchemeHttps)))
+        return Msg(400, "Liên kết mạng xã hội phải là URL HTTPS hợp lệ");
 
-    // TODO-DB: UPDATE Artists SET ... WHERE UserId = @userId (+ cập nhật các bảng con)
+    if (req.Name is not null && artists.Any(item =>
+        item.Id != artist.Id && item.Name.Equals(req.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
+        return Msg(409, "Nghệ danh đã được sử dụng");
+
     if (req.Name is not null) artist.Name = req.Name.Trim();
-    if (req.RealName is not null) artist.RealName = req.RealName.Trim();
-    if (req.BirthDate is not null) artist.BirthDate = req.BirthDate;
-    if (req.DebutDate is not null) artist.DebutDate = req.DebutDate;
-    if (req.Hometown is not null) artist.Hometown = req.Hometown.Trim();
     if (req.Handle is not null) artist.Handle = req.Handle;
     if (req.Genre is not null) artist.Genre = req.Genre;
     if (req.Description is not null) artist.Description = req.Description;
@@ -1109,7 +1131,6 @@ app.MapPut("/api/artists/me", IResult (HttpContext ctx, ArtistSelfUpdateRequest 
     if (req.Cover is not null) artist.Cover = req.Cover;
     if (req.Avatar is not null) artist.Avatar = req.Avatar;
     if (req.Photo is not null) artist.Photo = req.Photo;
-    if (req.Photos is not null) artist.Photos = req.Photos;
     if (req.Social is not null) artist.Social = req.Social;
     if (req.Promotion is not null) artist.Promotion = req.Promotion;
     if (req.Information is not null) artist.Information = req.Information;
@@ -1119,7 +1140,6 @@ app.MapPut("/api/artists/me", IResult (HttpContext ctx, ArtistSelfUpdateRequest 
     var community = CommunityForArtist(artist.Id);
     if (community is not null)
     {
-        community.Name = $"Cộng đồng {artist.Name}";
         community.Description = artist.Description;
         community.Avatar = artist.Avatar;
         community.Cover = artist.Cover;
@@ -1127,6 +1147,40 @@ app.MapPut("/api/artists/me", IResult (HttpContext ctx, ArtistSelfUpdateRequest 
 
     return Results.Ok(artist);
 });
+
+app.MapGet("/api/artists/me/events", IResult (HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Artist) is { } denied) return denied;
+    var artist = GetMyArtist(ctx);
+    return artist is null ? Msg(404, "Tài khoản chưa được liên kết với hồ sơ nghệ sĩ nào")
+        : Results.Ok(artist.Activities.Select((activity, index) => ToArtistEvent(artist, activity, index)).ToList());
+});
+app.MapGet("/api/artists/{id:int}/events", IResult (int id) =>
+{
+    var artist = artists.FirstOrDefault(item => item.Id == id && item.Status == "active");
+    return artist is null ? Msg(404, "Không tìm thấy nghệ sĩ")
+        : Results.Ok(artist.Activities.Select((activity, index) => ToArtistEvent(artist, activity, index)).ToList());
+});
+app.MapGet("/api/artists/{id:int}/events/{eventId}", IResult (int id, string eventId) =>
+{
+    var artist = artists.FirstOrDefault(item => item.Id == id && item.Status == "active");
+    if (artist is null) return Msg(404, "Không tìm thấy nghệ sĩ");
+    var index = ParseEventId(eventId, id);
+    if (index is null || index < 0 || index >= artist.Activities.Count) return Msg(404, "Không tìm thấy sự kiện");
+    return Results.Ok(ToArtistEvent(artist, artist.Activities[index.Value], index.Value));
+});
+
+object ToArtistEvent(Artist artist, ArtistActivity activity, int index) => new
+{
+    EventId = $"{artist.Id}-{index}", ArtistId = artist.Id, ArtistSlug = artist.Slug,
+    activity.Title, activity.Type, activity.Date, activity.Status, activity.Description, activity.Image, activity.Link
+};
+
+int? ParseEventId(string eventId, int artistId)
+{
+    var prefix = artistId.ToString() + "-";
+    return eventId.StartsWith(prefix, StringComparison.Ordinal) && int.TryParse(eventId[prefix.Length..], out var index) ? index : null;
+}
 
 // Chi tiết 1 nghệ sĩ (trang artist-detail.html dùng)
 // Gọi bằng slug:  /api/artists/kairo   hoặc bằng id:  /api/artists/1
@@ -1150,6 +1204,7 @@ app.MapPost("/api/artists/{id:int}/follow", async (int id, HttpContext ctx) =>
     var communityId = await userRepository.GetCommunityIdForArtistAsync(id, ctx.RequestAborted);
     if (communityId is null) return Msg(404, "Không tìm thấy cộng đồng");
     await userRepository.JoinCommunityAsync(communityId.Value, user.Id, ctx.RequestAborted);
+    ctx.Items["SkipApiStateSave"] = true;
     return Msg(200, "Đã tham gia cộng đồng nghệ sĩ");
 });
 app.MapDelete("/api/artists/{id:int}/follow", async (int id, HttpContext ctx) =>
@@ -1159,6 +1214,7 @@ app.MapDelete("/api/artists/{id:int}/follow", async (int id, HttpContext ctx) =>
     var communityId = await userRepository.GetCommunityIdForArtistAsync(id, ctx.RequestAborted);
     if (communityId is null) return Msg(404, "Không tìm thấy cộng đồng");
     await userRepository.LeaveCommunityAsync(communityId.Value, user.Id, ctx.RequestAborted);
+    ctx.Items["SkipApiStateSave"] = true;
     return Msg(200, "Đã rời cộng đồng nghệ sĩ");
 });
 app.MapGet("/api/users/me/following", async (HttpContext ctx) =>
@@ -1180,6 +1236,29 @@ app.MapGet("/api/communities/{id:int}", async (int id, HttpContext ctx) =>
     var community = await communityRepository.GetCommunityAsync(id, user?.Id, ctx.RequestAborted);
     return community is null ? Msg(404, "Không tìm thấy cộng đồng") : Results.Ok(community);
 });
+app.MapPut("/api/communities/{id:int}", async (int id, HttpContext ctx, CommunityUpdateRequest req) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+    if (user is null) return Msg(401, "Bạn chưa đăng nhập");
+    if (user.Role != Roles.Artist || await communityRepository.GetMemberArtistOwnerAsync(id, ctx.RequestAborted) != user.Id)
+        return Msg(403, "Chỉ nghệ sĩ quản lý cộng đồng được cập nhật thông tin");
+    var description = req.Description?.Trim() ?? "";
+    var cover = req.Cover?.Trim();
+    var rules = (req.Rules ?? new List<string>()).Select(rule => rule?.Trim() ?? "").Where(rule => rule.Length > 0).ToList();
+    if (description.Length > 1000 || rules.Count > 30 || rules.Any(rule => rule.Length > 500)) return Msg(400, "Giới thiệu hoặc quy tắc vượt quá giới hạn cho phép");
+    if (cover is { Length: > 500 } || !IsAllowedArtistImageReference(cover)) return Msg(400, "Ảnh bìa phải là đường dẫn website hoặc URL HTTPS");
+    if (!await communityRepository.UpdateCommunityAsync(id, description, cover, rules, ctx.RequestAborted)) return Msg(404, "Không tìm thấy cộng đồng");
+    var cached = communities.FirstOrDefault(item => item.Id == id);
+    if (cached is not null)
+    {
+        cached.Description = description;
+        cached.Cover = cover ?? "";
+        cached.Rules = rules;
+        cached.RulesJson = System.Text.Json.JsonSerializer.Serialize(rules);
+    }
+    ctx.Items["SkipApiStateSave"] = true;
+    return Results.Ok(new { message = "Đã cập nhật cộng đồng", description, cover, rules });
+});
 app.MapPost("/api/communities/{id:int}/join", async (int id, HttpContext ctx) =>
 {
     var user = await GetCurrentUserFromDatabaseAsync(ctx);
@@ -1187,6 +1266,7 @@ app.MapPost("/api/communities/{id:int}/join", async (int id, HttpContext ctx) =>
     if (user.Role != Roles.Customer) return Msg(403, "Chỉ tài khoản khách hàng được tham gia cộng đồng");
     if (!await userRepository.JoinCommunityAsync(id, user.Id, ctx.RequestAborted))
         return Msg(404, "Không tìm thấy cộng đồng");
+    ctx.Items["SkipApiStateSave"] = true;
     return Msg(200, "Đã tham gia cộng đồng");
 });
 app.MapDelete("/api/communities/{id:int}/leave", async (int id, HttpContext ctx) =>
@@ -1195,6 +1275,7 @@ app.MapDelete("/api/communities/{id:int}/leave", async (int id, HttpContext ctx)
     if (user is null) return Msg(401, "Bạn chưa đăng nhập");
     if (!await userRepository.LeaveCommunityAsync(id, user.Id, ctx.RequestAborted))
         return Msg(404, "Không tìm thấy cộng đồng");
+    ctx.Items["SkipApiStateSave"] = true;
     return Msg(200, "Đã rời cộng đồng");
 });
 app.MapGet("/api/users/me/communities", async (HttpContext ctx) =>
@@ -1202,6 +1283,29 @@ app.MapGet("/api/users/me/communities", async (HttpContext ctx) =>
     var user = await GetCurrentUserFromDatabaseAsync(ctx);
     if (user is null) return Msg(401, "Bạn chưa đăng nhập");
     return Results.Ok(await userRepository.GetAccountCommunitiesAsync(user.Id, ctx.RequestAborted));
+});
+app.MapGet("/api/users/me/notifications", async (HttpContext ctx, int? limit, int? offset) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+    if (user is null) return Msg(401, "Bạn chưa đăng nhập");
+    return Results.Ok(await communityRepository.GetNotificationsAsync(user.Id, Math.Clamp(limit ?? 50, 1, 100), Math.Max(0, offset ?? 0), ctx.RequestAborted));
+});
+app.MapPatch("/api/users/me/notifications/{notificationId:int}/read", async (int notificationId, HttpContext ctx) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+    if (user is null) return Msg(401, "Bạn chưa đăng nhập");
+    if (!await communityRepository.MarkNotificationReadAsync(user.Id, notificationId, ctx.RequestAborted))
+        return Msg(404, "Không tìm thấy thông báo");
+    ctx.Items["SkipApiStateSave"] = true;
+    return Msg(200, "Đã đánh dấu thông báo đã đọc");
+});
+app.MapPost("/api/users/me/notifications/read-all", async (HttpContext ctx) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+    if (user is null) return Msg(401, "Bạn chưa đăng nhập");
+    var count = await communityRepository.MarkAllNotificationsReadAsync(user.Id, ctx.RequestAborted);
+    ctx.Items["SkipApiStateSave"] = true;
+    return Results.Ok(new { message = "Đã đánh dấu tất cả thông báo đã đọc", updatedCount = count });
 });
 app.MapGet("/api/communities/{id:int}/members", async (int id, HttpContext ctx) =>
 {
@@ -1216,13 +1320,17 @@ app.MapGet("/api/communities/{id:int}/members", async (int id, HttpContext ctx) 
 
 // Thêm nghệ sĩ (gửi toàn bộ thông tin nghệ sĩ dạng JSON, giống dữ liệu trong GET /api/artists/kairo)
 // Tài khoản đăng nhập của nghệ sĩ được gắn riêng ở API: PUT /api/admin/artists/{id}/account
-app.MapGet("/api/communities/{id:int}/posts", async (int id, string? section, HttpContext ctx) =>
+app.MapGet("/api/communities/{id:int}/posts", async (int id, string? section, bool? includeHidden, int? limit, int? offset, HttpContext ctx) =>
 {
     if (!await communityRepository.IsCommunityActiveAsync(id, ctx.RequestAborted)) return Msg(404, "Không tìm thấy cộng đồng");
     var normalizedSection = string.IsNullOrWhiteSpace(section) ? null : section.Trim();
     if (normalizedSection is not null && normalizedSection is not ("Fan" or "Artist")) return Msg(400, "Section không hợp lệ");
     var user = await GetCurrentUserFromDatabaseAsync(ctx);
-    return Results.Ok(await communityRepository.GetPostsAsync(id, normalizedSection, user?.Id, ctx.RequestAborted));
+    var canSeeHidden = includeHidden == true && user?.Role == Roles.Artist
+        && await communityRepository.GetMemberArtistOwnerAsync(id, ctx.RequestAborted) == user.Id;
+    if (includeHidden == true && !canSeeHidden) return Msg(403, "Chỉ nghệ sĩ quản lý cộng đồng được xem bài ẩn");
+    return Results.Ok(await communityRepository.GetPostsAsync(id, normalizedSection, user?.Id, ctx.RequestAborted,
+        Math.Clamp(limit ?? 50, 1, 100), Math.Max(0, offset ?? 0), canSeeHidden));
 });
 app.MapPost("/api/communities/{id:int}/posts", async (int id, HttpContext ctx, CommunityPostRequest req) =>
 {
@@ -1242,6 +1350,7 @@ app.MapPost("/api/communities/{id:int}/posts", async (int id, HttpContext ctx, C
     if (content?.Length > 5000) return Msg(400, "Nội dung bài viết tối đa 5000 ký tự");
     if (mediaError is not null) return Msg(400, mediaError);
     var postId = await communityRepository.CreatePostAsync(id, user.Id, section, content, req.Media ?? [], ctx.RequestAborted);
+    ctx.Items["SkipApiStateSave"] = true;
     return Results.Created($"/api/posts/{postId}", new { postId });
 });
 app.MapGet("/api/posts/{postId:int}", async (int postId, HttpContext ctx) =>
@@ -1249,8 +1358,9 @@ app.MapGet("/api/posts/{postId:int}", async (int postId, HttpContext ctx) =>
     var permission = await communityRepository.GetPostPermissionAsync(postId, ctx.RequestAborted);
     if (permission.Status != "Visible" || permission.CommunityId is null) return Msg(404, "Không tìm thấy bài viết");
     var user = await GetCurrentUserFromDatabaseAsync(ctx);
-    var post = (await communityRepository.GetPostsAsync(permission.CommunityId.Value, null, user?.Id, ctx.RequestAborted))
-        .FirstOrDefault(item => item.PostId == postId);
+    var post = (await communityRepository.GetPostsAsync(
+        permission.CommunityId.Value, null, user?.Id, ctx.RequestAborted, limit: 1, postId: postId))
+        .FirstOrDefault();
     return post is null ? Msg(404, "Không tìm thấy bài viết") : Results.Ok(post);
 });
 app.MapPut("/api/posts/{postId:int}", async (int postId, HttpContext ctx, CommunityPostRequest req) =>
@@ -1258,7 +1368,7 @@ app.MapPut("/api/posts/{postId:int}", async (int postId, HttpContext ctx, Commun
     var user = await GetCurrentUserFromDatabaseAsync(ctx);
     if (user is null) return Msg(401, "Bạn chưa đăng nhập");
     var permission = await communityRepository.GetPostPermissionAsync(postId, ctx.RequestAborted);
-    if (permission.Status != "Visible") return Msg(404, "Không tìm thấy bài viết");
+    if (permission.Status is not ("Visible" or "Hidden")) return Msg(404, "Không tìm thấy bài viết");
     if (user.Role != Roles.Admin && permission.CommunityId is { } updateCommunityId
         && !await communityRepository.IsMemberAsync(updateCommunityId, user.Id, ctx.RequestAborted)
         && !(user.Role == Roles.Artist && await communityRepository.GetMemberArtistOwnerAsync(updateCommunityId, ctx.RequestAborted) == user.Id))
@@ -1269,30 +1379,60 @@ app.MapPut("/api/posts/{postId:int}", async (int postId, HttpContext ctx, Commun
     if (string.IsNullOrEmpty(content) && (req.Media?.Count ?? 0) == 0) return Msg(400, "Bài viết cần có nội dung hoặc media");
     var mediaError = ValidateCommunityMedia(req.Media);
     if (mediaError is not null) return Msg(400, mediaError);
-    return await communityRepository.UpdatePostAsync(postId, content, req.Media, ctx.RequestAborted)
-        ? Msg(200, "Đã cập nhật bài viết") : Msg(404, "Không tìm thấy bài viết");
+    if (!await communityRepository.UpdatePostAsync(postId, content, req.Media, ctx.RequestAborted))
+        return Msg(404, "Không tìm thấy bài viết");
+    ctx.Items["SkipApiStateSave"] = true;
+    return Msg(200, "Đã cập nhật bài viết");
 });
 app.MapDelete("/api/posts/{postId:int}", async (int postId, HttpContext ctx) =>
 {
     var user = await GetCurrentUserFromDatabaseAsync(ctx);
     if (user is null) return Msg(401, "Bạn chưa đăng nhập");
     var permission = await communityRepository.GetPostPermissionAsync(postId, ctx.RequestAborted);
-    if (permission.Status != "Visible") return Msg(404, "Không tìm thấy bài viết");
+    if (permission.Status is not ("Visible" or "Hidden")) return Msg(404, "Không tìm thấy bài viết");
     if (user.Role != Roles.Admin && permission.CommunityId is { } deleteCommunityId
         && !await communityRepository.IsMemberAsync(deleteCommunityId, user.Id, ctx.RequestAborted)
         && !(user.Role == Roles.Artist && await communityRepository.GetMemberArtistOwnerAsync(deleteCommunityId, ctx.RequestAborted) == user.Id))
         return Msg(403, "Bạn cần là thành viên cộng đồng để xóa bài viết");
     if (permission.AuthorId != user.Id && user.Role != Roles.Admin) return Msg(403, "Bạn không có quyền xóa bài viết này");
-    return await communityRepository.DeletePostAsync(postId, ctx.RequestAborted)
-        ? Msg(200, "Đã xóa bài viết") : Msg(404, "Không tìm thấy bài viết");
+    if (!await communityRepository.DeletePostAsync(postId, ctx.RequestAborted))
+        return Msg(404, "Không tìm thấy bài viết");
+    ctx.Items["SkipApiStateSave"] = true;
+    return Msg(200, "Đã xóa bài viết");
+});
+app.MapPut("/api/posts/{postId:int}/status", async (int postId, HttpContext ctx, CommunityStatusRequest req) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+    if (user is null) return Msg(401, "Bạn chưa đăng nhập");
+    if (req.Status is not ("Visible" or "Hidden")) return Msg(400, "Trạng thái chỉ nhận Visible hoặc Hidden");
+    var permission = await communityRepository.GetPostPermissionAsync(postId, ctx.RequestAborted);
+    if (permission.Status is not ("Visible" or "Hidden")) return Msg(404, "Không tìm thấy bài viết");
+    if (user.Role != Roles.Admin && permission.AuthorId != user.Id) return Msg(403, "Bạn không có quyền cập nhật trạng thái bài viết này");
+    if (user.Role == Roles.Artist && permission.CommunityId is { } communityId
+        && await communityRepository.GetMemberArtistOwnerAsync(communityId, ctx.RequestAborted) != user.Id)
+        return Msg(403, "Chỉ nghệ sĩ quản lý cộng đồng được cập nhật trạng thái bài viết");
+    if (!await communityRepository.SetPostStatusAsync(postId, req.Status, ctx.RequestAborted))
+        return Msg(404, "Không tìm thấy bài viết");
+    ctx.Items["SkipApiStateSave"] = true;
+    return Results.Ok(new { status = req.Status });
+});
+app.MapPost("/api/posts/{postId:int}/share", async (int postId, HttpContext ctx) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+    if (user is null) return Msg(401, "Bạn chưa đăng nhập");
+    if (!await communityRepository.CreateShareAsync(postId, user.Id, ctx.RequestAborted))
+        return Msg(404, "Không tìm thấy bài viết");
+    ctx.Items["SkipApiStateSave"] = true;
+    return Msg(200, "Đã ghi nhận chia sẻ");
 });
 app.MapPost("/api/posts/{postId:int}/like", async (int postId, HttpContext ctx) => await SetCommunityLikeAsync(postId, ctx, true));
 app.MapDelete("/api/posts/{postId:int}/like", async (int postId, HttpContext ctx) => await SetCommunityLikeAsync(postId, ctx, false));
-app.MapGet("/api/posts/{postId:int}/comments", async (int postId, HttpContext ctx) =>
+app.MapGet("/api/posts/{postId:int}/comments", async (int postId, int? limit, int? offset, HttpContext ctx) =>
 {
     var permission = await communityRepository.GetPostPermissionAsync(postId, ctx.RequestAborted);
     if (permission.Status != "Visible") return Msg(404, "Không tìm thấy bài viết");
-    return Results.Ok(await communityRepository.GetCommentsAsync(postId, ctx.RequestAborted));
+    return Results.Ok(await communityRepository.GetCommentsAsync(postId, ctx.RequestAborted,
+        Math.Clamp(limit ?? 50, 1, 100), Math.Max(0, offset ?? 0)));
 });
 app.MapPost("/api/posts/{postId:int}/comments", async (int postId, HttpContext ctx, CommunityCommentRequest req) =>
 {
@@ -1300,13 +1440,14 @@ app.MapPost("/api/posts/{postId:int}/comments", async (int postId, HttpContext c
     if (user is null) return Msg(401, "Bạn chưa đăng nhập");
     var permission = await communityRepository.GetPostPermissionAsync(postId, ctx.RequestAborted);
     if (permission.Status != "Visible" || permission.CommunityId is null) return Msg(404, "Không tìm thấy bài viết");
-    if (!await communityRepository.IsMemberAsync(permission.CommunityId.Value, user.Id, ctx.RequestAborted))
+    if (!await CanInteractWithCommunityAsync(user, permission.CommunityId.Value, ctx.RequestAborted))
         return Msg(403, "Bạn cần tham gia cộng đồng trước khi bình luận");
     var content = req.Content?.Trim() ?? "";
     if (content.Length == 0 || content.Length > 2000) return Msg(400, "Bình luận phải có từ 1 đến 2000 ký tự");
     var commentId = await communityRepository.CreateCommentAsync(postId, user.Id, req.ParentCommentId, content, ctx.RequestAborted);
     if (commentId is null) return Msg(404, "Không tìm thấy bài viết");
     if (commentId == -1) return Msg(400, "Bình luận trả lời không hợp lệ");
+    ctx.Items["SkipApiStateSave"] = true;
     return Results.Created($"/api/comments/{commentId}", new { commentId });
 });
 app.MapPut("/api/comments/{commentId:int}", async (int commentId, HttpContext ctx, CommunityCommentRequest req) =>
@@ -1316,13 +1457,15 @@ app.MapPut("/api/comments/{commentId:int}", async (int commentId, HttpContext ct
     var permission = await communityRepository.GetCommentPermissionAsync(commentId, ctx.RequestAborted);
     if (permission.Status != "Visible") return Msg(404, "Không tìm thấy bình luận");
     if (user.Role != Roles.Admin && permission.CommunityId is { } updateCommentCommunityId
-        && !await communityRepository.IsMemberAsync(updateCommentCommunityId, user.Id, ctx.RequestAborted))
+        && !await CanInteractWithCommunityAsync(user, updateCommentCommunityId, ctx.RequestAborted))
         return Msg(403, "Bạn cần là thành viên cộng đồng để sửa bình luận");
     if (permission.UserId != user.Id && user.Role != Roles.Admin) return Msg(403, "Bạn không có quyền sửa bình luận này");
     var content = req.Content?.Trim() ?? "";
     if (content.Length == 0 || content.Length > 2000) return Msg(400, "Bình luận phải có từ 1 đến 2000 ký tự");
-    return await communityRepository.UpdateCommentAsync(commentId, content, ctx.RequestAborted)
-        ? Msg(200, "Đã cập nhật bình luận") : Msg(404, "Không tìm thấy bình luận");
+    if (!await communityRepository.UpdateCommentAsync(commentId, content, ctx.RequestAborted))
+        return Msg(404, "Không tìm thấy bình luận");
+    ctx.Items["SkipApiStateSave"] = true;
+    return Msg(200, "Đã cập nhật bình luận");
 });
 app.MapDelete("/api/comments/{commentId:int}", async (int commentId, HttpContext ctx) =>
 {
@@ -1331,11 +1474,13 @@ app.MapDelete("/api/comments/{commentId:int}", async (int commentId, HttpContext
     var permission = await communityRepository.GetCommentPermissionAsync(commentId, ctx.RequestAborted);
     if (permission.Status != "Visible") return Msg(404, "Không tìm thấy bình luận");
     if (user.Role != Roles.Admin && permission.CommunityId is { } deleteCommentCommunityId
-        && !await communityRepository.IsMemberAsync(deleteCommentCommunityId, user.Id, ctx.RequestAborted))
+        && !await CanInteractWithCommunityAsync(user, deleteCommentCommunityId, ctx.RequestAborted))
         return Msg(403, "Bạn cần là thành viên cộng đồng để xóa bình luận");
     if (permission.UserId != user.Id && user.Role != Roles.Admin) return Msg(403, "Bạn không có quyền xóa bình luận này");
-    return await communityRepository.DeleteCommentAsync(commentId, ctx.RequestAborted)
-        ? Msg(200, "Đã xóa bình luận") : Msg(404, "Không tìm thấy bình luận");
+    if (!await communityRepository.DeleteCommentAsync(commentId, ctx.RequestAborted))
+        return Msg(404, "Không tìm thấy bình luận");
+    ctx.Items["SkipApiStateSave"] = true;
+    return Msg(200, "Đã xóa bình luận");
 });
 
 string? ValidateCommunityMedia(List<CommunityMediaRequest>? media)
@@ -1362,12 +1507,19 @@ async Task<IResult> SetCommunityLikeAsync(int postId, HttpContext ctx, bool like
     if (user is null) return Msg(401, "Bạn chưa đăng nhập");
     var permission = await communityRepository.GetPostPermissionAsync(postId, ctx.RequestAborted);
     if (permission.Status != "Visible" || permission.CommunityId is null) return Msg(404, "Không tìm thấy bài viết");
-    if (!await communityRepository.IsMemberAsync(permission.CommunityId.Value, user.Id, ctx.RequestAborted))
+    if (!await CanInteractWithCommunityAsync(user, permission.CommunityId.Value, ctx.RequestAborted))
         return Msg(403, "Bạn cần tham gia cộng đồng trước khi thích bài viết");
-    return await communityRepository.SetLikeAsync(postId, user.Id, liked, ctx.RequestAborted)
-        ? Msg(200, liked ? "Đã thích bài viết" : "Đã bỏ thích bài viết")
-        : Msg(404, "Không tìm thấy bài viết");
+    if (!await communityRepository.SetLikeAsync(postId, user.Id, liked, ctx.RequestAborted))
+        return Msg(404, "Không tìm thấy bài viết");
+    ctx.Items["SkipApiStateSave"] = true;
+    return Msg(200, liked ? "Đã thích bài viết" : "Đã bỏ thích bài viết");
 }
+
+async Task<bool> CanInteractWithCommunityAsync(User user, int communityId, CancellationToken ct) =>
+    user.Role == Roles.Admin ||
+    await communityRepository.IsMemberAsync(communityId, user.Id, ct) ||
+    user.Role == Roles.Artist &&
+    await communityRepository.GetMemberArtistOwnerAsync(communityId, ct) == user.Id;
 
 app.MapPost("/api/artists", IResult (HttpContext ctx, Artist req) =>
 {

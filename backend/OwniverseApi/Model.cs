@@ -52,10 +52,6 @@ public class Artist
     public int? UserId { get; set; }                // Artists.UserId (1:1) - tài khoản đăng nhập của nghệ sĩ
     public string Slug { get; set; } = "";          // dùng trên địa chỉ: artist-detail.html?artist=kairo
     public string Name { get; set; } = "";
-    public string RealName { get; set; } = "";
-    public string BirthDate { get; set; } = "";
-    public string DebutDate { get; set; } = "";
-    public string Hometown { get; set; } = "";
     public string Handle { get; set; } = "";
     public string Genre { get; set; } = "";
     public string Description { get; set; } = "";
@@ -63,7 +59,6 @@ public class Artist
     public string Avatar { get; set; } = "";
     public string Photo { get; set; } = "";         // ảnh trên thẻ ở trang danh sách nghệ sĩ (artist.html)
     public string Summary { get; set; } = "";       // mô tả ngắn trên thẻ ở trang danh sách nghệ sĩ
-    public List<string> Photos { get; set; } = new();
     public string CommunityLink { get; set; } = "";
     public SocialLinks Social { get; set; } = new();
     public Promotion Promotion { get; set; } = new();
@@ -74,7 +69,6 @@ public class Artist
 
 public class SocialLinks
 {
-    public string Facebook { get; set; } = "";
     public string Youtube { get; set; } = "";
     public string Instagram { get; set; } = "";
     public string Tiktok { get; set; } = "";
@@ -194,10 +188,9 @@ record ChangePasswordRequest(string? OldPassword, string? NewPassword);
 
 // ----- Nghệ sĩ tự sửa hồ sơ của mình -----
 record ArtistSelfUpdateRequest(
-    string? Name, string? RealName, string? BirthDate, string? DebutDate, string? Hometown,
-    string? Handle, string? Genre, string? Description, string? Summary,
+    string? Name, string? Handle, string? Genre, string? Description, string? Summary,
     string? Cover, string? Avatar, string? Photo,
-    List<string>? Photos, SocialLinks? Social, Promotion? Promotion,
+    SocialLinks? Social, Promotion? Promotion,
     List<TimelineItem>? Information, List<ArtistActivity>? Activities, List<MusicVideo>? MusicVideos);
 
 // ----- Quản trị -----
@@ -244,12 +237,17 @@ public class Community
     public string Description { get; set; } = "";
     public string Avatar { get; set; } = "";
     public string Cover { get; set; } = "";
+    public List<string> Rules { get; set; } = new();
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string RulesJson { get; set; } = "[]";
 }
 public record CommunityMember(int CommunityId, int UserId);
 
 record CommunityPostRequest(string? Section, string? Content, List<CommunityMediaRequest>? Media);
 public record CommunityMediaRequest(string? MediaType, string? MediaUrl);
 record CommunityCommentRequest(string? Content, int? ParentCommentId);
+record CommunityStatusRequest(string? Status);
+record CommunityUpdateRequest(string? Description, string? Cover, List<string>? Rules);
 
 public class CommunityPostView
 {

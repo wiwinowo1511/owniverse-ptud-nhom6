@@ -1585,3 +1585,7 @@
     }
 
 }
+.artist-activity-card.is-event-target {
+  outline: 3px solid rgba(139, 92, 246, .45);
+  outline-offset: 4px;
+}

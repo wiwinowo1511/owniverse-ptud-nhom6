@@ -10,6 +10,9 @@
   let searchQuery = "";
   let editingPost = null;
   let previewRules = [];
+  let requestedPostId = null;
+  let requestedCommentId = null;
+  let requestedSection = "Fan";
 
   function valueOf(object, key) {
     if (!object || typeof object !== "object") return undefined;
@@ -22,11 +25,6 @@
   function initials(name) {
     return String(name || "").trim().split(/\s+/).filter(Boolean).slice(-2)
       .map(function (part) { return part.charAt(0); }).join("").toLocaleUpperCase("vi") || "OV";
-  }
-
-  function artistDemoData(name) {
-    const key = String(name || "").trim().toUpperCase();
-    return window.OWNIVERSE_COMMUNITY_DEMO && window.OWNIVERSE_COMMUNITY_DEMO[key];
   }
 
   function formatCount(value) {
@@ -97,11 +95,10 @@
     const name = String(valueOf(data, "name") || "Cộng đồng nghệ sĩ");
     const description = String(valueOf(data, "description") || "").trim();
     const artistName = String(valueOf(currentArtist, "name") || name);
-    const demo = artistDemoData(artistName);
     const cover = valueOf(data, "cover") || valueOf(data, "coverUrl")
-      || valueOf(currentArtist, "cover") || (demo && demo.cover);
+      || valueOf(currentArtist, "cover");
     const avatar = valueOf(data, "avatar") || valueOf(currentArtist, "avatar")
-      || (demo && demo.avatar);
+      ;
     document.querySelector("[data-community-name]").textContent = name;
     document.querySelector("[data-community-member-count]").textContent =
       formatCount(valueOf(data, "memberCount")) + " thành viên";
@@ -331,15 +328,10 @@
   function renderPosts(posts) {
     const list = document.querySelector(activeSection === "Fan" ? "[data-community-posts]" : "[data-artist-posts]");
     const empty = document.querySelector(activeSection === "Fan" ? "[data-community-empty]" : "[data-artist-empty]");
-    const demoNote = document.querySelector(activeSection === "Fan" ? "[data-community-demo-note]" : "[data-artist-demo-note]");
     if (!Array.isArray(posts)) throw new Error("Dữ liệu bài viết không hợp lệ.");
     list.replaceChildren();
     activePosts = posts;
     posts.forEach(function (post) { list.appendChild(renderPost(post)); });
-    if (demoNote) {
-      demoNote.hidden = !posts.some(function (post) { return Boolean(valueOf(post, "isDemo")); });
-      demoNote.textContent = "Đang hiển thị bài viết mẫu để xem trước; nội dung này chưa được lưu vào cơ sở dữ liệu.";
-    }
     empty.hidden = posts.length > 0;
     empty.textContent = activeSection === "Fan"
       ? "Chưa có bài viết nào trong cộng đồng."
@@ -353,46 +345,28 @@
     setStatus("[data-feed-status]", "Đang tải bài viết...", false);
     try {
       const posts = await apiRequest(
-        "/api/communities/" + encodeURIComponent(communityId) + "/posts?section=" + encodeURIComponent(section),
+        "/api/communities/" + encodeURIComponent(communityId) + "/posts?section=" + encodeURIComponent(section) + "&includeHidden=" + (section === "Artist") + "&limit=20&offset=0",
         { auth: true }
       );
       if (!Array.isArray(posts)) throw new Error("Dữ liệu bài viết không hợp lệ.");
-      if (posts.length === 0) {
-        const samples = demoPosts(section);
-        renderPosts(samples);
-        setStatus("[data-feed-status]", samples.length ? "Cộng đồng chưa có bài thật; đang hiển thị nội dung mẫu." : "", false);
-      } else {
-        renderPosts(posts);
-        setStatus("[data-feed-status]", "", false);
+      if (requestedPostId && requestedSection === section &&
+          !posts.some(function (post) { return Number(valueOf(post, "postId")) === requestedPostId; })) {
+        try {
+          const targetPost = await apiRequest("/api/posts/" + encodeURIComponent(requestedPostId), { auth: true });
+          if (String(valueOf(targetPost, "section") || "").toLowerCase() === section.toLowerCase()) {
+            posts.unshift(targetPost);
+          }
+        } catch (error) {
+          if (error.status !== 404) throw error;
+        }
       }
+      renderPosts(posts);
+      setStatus("[data-feed-status]", "", false);
+      await focusRequestedPost(section);
     } catch (error) {
-      const samples = demoPosts(section);
-      renderPosts(samples);
-      setStatus("[data-feed-status]", (error.message || "Không thể tải bài viết.") + (samples.length ? " Đang hiển thị bài mẫu." : ""), true);
+      renderPosts([]);
+      setStatus("[data-feed-status]", error.message || "Không thể tải bài viết.", true);
     }
-  }
-
-  function demoPosts(section) {
-    const artistName = String(valueOf(currentArtist, "name") || "");
-    const data = artistDemoData(artistName);
-    const rows = data && data[section === "Artist" ? "artistPosts" : "fanPosts"];
-    if (!Array.isArray(rows)) return [];
-    return rows.map(function (post, index) {
-      return {
-        postId: "demo-" + section.toLowerCase() + "-" + index,
-        authorId: null,
-        authorName: section === "Artist" ? artistName : post.author,
-        section: section,
-        content: post.text,
-        status: "Visible",
-        createdAt: new Date(Date.now() - index * 3600000).toISOString(),
-        likeCount: post.likes,
-        commentCount: post.comments,
-        likedByMe: false,
-        media: post.image ? [{ mediaType: post.mediaType || "Image", mediaUrl: post.image }] : [],
-        isDemo: true
-      };
-    });
   }
 
   async function loadCommunity() {
@@ -424,7 +398,7 @@
       setStatus("[data-members-status]", error.message || "Không thể tải thành viên.", true);
     }
 
-    await loadPosts("Fan");
+    await loadPosts(activeSection);
   }
 
   function renderComments(list, comments) {
@@ -440,6 +414,7 @@
     comments.forEach(function (comment) {
       const item = document.createElement("article");
       item.className = "artist-community-comment";
+      item.dataset.commentId = String(valueOf(comment, "commentId"));
       const author = document.createElement("strong");
       author.textContent = String(valueOf(comment, "authorName") || "Thành viên");
       const content = document.createElement("p");
@@ -464,6 +439,30 @@
     } catch (error) {
       status.textContent = error.message || "Không thể tải bình luận.";
       status.classList.add("is-error");
+    }
+
+    async function focusRequestedPost(section) {
+      if (!requestedPostId || requestedSection !== section) return;
+      const card = Array.from(document.querySelectorAll(".artist-community-post"))
+        .find(function (item) { return Number(item.dataset.postId) === requestedPostId; });
+      if (!card) {
+        setStatus("[data-feed-status]", "Không tìm thấy bài viết trong cộng đồng.", true);
+        requestedPostId = null;
+        requestedCommentId = null;
+        return;
+      }
+
+      card.tabIndex = -1;
+      card.focus({ preventScroll: true });
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (requestedCommentId) {
+        const panel = card.querySelector("[data-comments-panel]");
+        if (panel && panel.hidden) await toggleComments(requestedPostId, card);
+        const comment = card.querySelector('[data-comment-id="' + requestedCommentId + '"]');
+        if (comment) comment.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      requestedPostId = null;
+      requestedCommentId = null;
     }
   }
 
@@ -551,11 +550,8 @@
     const form = event.currentTarget;
     const content = form.querySelector("#artist-post-content").value.trim();
     const imageInput = form.querySelector("[data-post-image-input]");
-    if (imageInput.files && imageInput.files.length > 0) {
-      setStatus("[data-create-post-status]", "API tải ảnh trực tiếp chưa có nên ảnh chỉ xem trước, chưa thể đăng kèm.", true);
-      return;
-    }
-    if (!content) {
+    const imageFile = imageInput.files && imageInput.files[0];
+    if (!content && !imageFile) {
       setStatus("[data-create-post-status]", "Hãy nhập nội dung bài viết trước khi đăng.", true);
       return;
     }
@@ -563,10 +559,15 @@
     button.disabled = true;
     setStatus("[data-create-post-status]", "Đang đăng bài...", false);
     try {
+      let media = [];
+      if (imageFile) {
+        const uploaded = await uploadArtistImage(imageFile);
+        media = [{ mediaType: "Image", mediaUrl: uploaded.url }];
+      }
       await apiRequest("/api/communities/" + encodeURIComponent(communityId) + "/posts", {
         method: "POST",
         auth: true,
-        body: { section: "Artist", content: content, media: [] }
+        body: { section: "Artist", content: content, media: media }
       });
       form.reset();
       clearComposerImage();
@@ -621,7 +622,7 @@
     image.src = previewUrl;
     preview.hidden = false;
     name.textContent = file.name;
-    setStatus("[data-create-post-status]", "Ảnh đang được xem trước; chức năng tải ảnh trực tiếp chưa được kết nối.", false);
+    setStatus("[data-create-post-status]", "Ảnh đã sẵn sàng để tải lên cùng bài viết.", false);
   }
 
   function openCommunityEditor(mode) {
@@ -655,12 +656,13 @@
     event.preventDefault();
     const dialog = document.querySelector("#community-edit-dialog");
     const mode = dialog.dataset.editMode;
+    let description = String(valueOf(community, "description") || "");
+    let cover = String(valueOf(community, "cover") || valueOf(community, "coverUrl") || "");
+    let rules = previewRules.slice();
     if (mode === "description") {
-      community.description = document.querySelector("#community-edit-text").value.trim();
-      document.querySelector("[data-community-description]").textContent =
-        community.description || "Chưa có nội dung giới thiệu.";
+      description = document.querySelector("#community-edit-text").value.trim();
     } else if (mode === "rules") {
-      renderRules(document.querySelector("#community-edit-text").value);
+      rules = document.querySelector("#community-edit-text").value.split(/\r?\n/).map(function (rule) { return rule.trim(); }).filter(Boolean);
     } else if (mode === "cover") {
       const url = document.querySelector("#community-edit-url").value.trim();
       if (url && !mediaUrl(url)) {
@@ -670,19 +672,25 @@
         });
         return;
       }
-      community.cover = url;
-      setImageOrPlaceholder(
-        document.querySelector("[data-community-cover]"),
-        document.querySelector("[data-community-cover-placeholder]"),
-        url,
-        "Ảnh bìa cộng đồng"
-      );
+      cover = url;
     }
-    dialog.close();
-    await showAppMessage("Đây chỉ là bản xem trước. API cập nhật thông tin cộng đồng chưa có nên thay đổi chưa được lưu vào cơ sở dữ liệu.", {
-      type: "warning",
-      title: "Chưa lưu thay đổi"
-    });
+    const submit = dialog.querySelector('[type="submit"]');
+    submit.disabled = true;
+    try {
+      const result = await apiRequest("/api/communities/" + encodeURIComponent(communityId), {
+        method: "PUT", auth: true, body: { description: description, cover: cover, rules: rules }
+      });
+      community.description = result.description;
+      community.cover = result.cover;
+      community.rules = result.rules;
+      renderCommunity(community);
+      dialog.close();
+      setStatus("[data-community-status]", "Đã lưu thông tin cộng đồng.", false);
+    } catch (error) {
+      setStatus("[data-community-status]", error.message || "Không thể lưu thông tin cộng đồng.", true);
+    } finally {
+      submit.disabled = false;
+    }
   }
 
   async function handlePostAction(event) {
@@ -707,10 +715,18 @@
         target.disabled = false;
       }
     } else if (target.hasAttribute("data-post-hide")) {
-      await showAppMessage("API hiện chưa hỗ trợ ẩn hoặc bỏ ẩn bài viết. Chưa có thay đổi nào được thực hiện.", {
-        type: "warning",
-        title: "Chưa thể ẩn bài viết"
-      });
+      target.disabled = true;
+      try {
+        const status = String(valueOf(post, "status") || "Visible").toLowerCase() === "hidden" ? "Visible" : "Hidden";
+        await apiRequest("/api/posts/" + encodeURIComponent(postId) + "/status", {
+          method: "PUT", auth: true, body: { status: status }
+        });
+        await loadPosts("Artist");
+      } catch (error) {
+        await showAppMessage(error.message || "Không thể cập nhật trạng thái bài viết.", { type: "error", title: "Không thể cập nhật" });
+      } finally {
+        target.disabled = false;
+      }
     }
     const menu = target.closest("details");
     if (menu) menu.open = false;
@@ -731,9 +747,26 @@
   }
 
   function init() {
-    const query = new URLSearchParams(window.location.search).get("q") || "";
+    const params = new URLSearchParams(window.location.search);
+    const query = params.get("q") || "";
     searchQuery = query.toLocaleLowerCase("vi");
     document.querySelector("#artist-panel-search-input").value = query;
+    const section = params.get("section");
+    if (section && ["Fan", "Artist"].includes(section)) activeSection = section;
+    requestedSection = activeSection;
+    const postId = Number(params.get("post"));
+    requestedPostId = Number.isSafeInteger(postId) && postId > 0 ? postId : null;
+    const commentMatch = window.location.hash.match(/^#comment-(\d+)$/);
+    requestedCommentId = commentMatch ? Number(commentMatch[1]) : null;
+    document.querySelectorAll("[data-community-tab]").forEach(function (button) {
+      const active = button.dataset.communityTab === activeSection;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+    document.querySelectorAll("[data-posts-panel]").forEach(function (panel) {
+      panel.hidden = panel.dataset.postsPanel !== activeSection;
+    });
 
     document.querySelectorAll("[data-community-tab]").forEach(function (button) {
       button.addEventListener("click", function () { activateTab(button.dataset.communityTab); });

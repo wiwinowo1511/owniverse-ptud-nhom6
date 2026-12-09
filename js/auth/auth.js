@@ -48,7 +48,8 @@ function normalizeEmail(email) {
    apiRequest("/api/x", { method: "POST", body: {...}, auth: true })
    Lỗi sẽ được throw ra với đúng thông báo từ backend (error.message). */
 async function apiRequest(path, { method = "GET", body, auth = false, signal } = {}) {
-    const headers = { "Content-Type": "application/json" };
+    const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+    const headers = isFormData ? {} : { "Content-Type": "application/json" };
     if (auth) {
         const token = localStorage.getItem(TOKEN_KEY);
         if (token) headers.Authorization = "Bearer " + token;
@@ -59,7 +60,7 @@ async function apiRequest(path, { method = "GET", body, auth = false, signal } =
         res = await fetch(`${API_BASE_URL}${path}`, {
             method,
             headers,
-            body: body !== undefined ? JSON.stringify(body) : undefined,
+            body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined,
             signal
         });
     } catch (e) {
@@ -85,6 +86,12 @@ async function apiRequest(path, { method = "GET", body, auth = false, signal } =
         throw error;
     }
     return data;
+}
+
+async function uploadArtistImage(file) {
+    const formData = new FormData();
+    formData.append("file", file);
+    return apiRequest("/api/uploads/images", { method: "POST", body: formData, auth: true });
 }
 
 /* ---------- Phiên đăng nhập ---------- */
@@ -179,22 +186,24 @@ async function refreshCurrentUser() {
 }
 
 /* ---------- Cập nhật hồ sơ ---------- */
-async function updateProfile({ fullName, email, phone, username }) {
+async function updateProfile({ fullName, username, email, phone }) {
     const current = getCurrentUser();
     if (!current) throw new Error("Bạn chưa đăng nhập");
 
     const normalizedEmail = normalizeEmail(email ?? current.email);
     if (!normalizedEmail) throw new Error("Email không hợp lệ");
 
+    const body = {
+        fullName: String(fullName || "").trim(),
+        email: normalizedEmail,
+        phone: String(phone || "").trim()
+    };
+    if (username !== undefined) body.username = String(username || "").trim();
+
     const data = await apiRequest("/api/users/me", {
         method: "PUT",
         auth: true,
-        body: {
-            fullName: String(fullName || "").trim(),
-            email: normalizedEmail,
-            phone: String(phone || "").trim(),
-            ...(username !== undefined ? { username: String(username || "").trim() } : {})
-        }
+        body
     });
 
     setCurrentUser(data.user);
@@ -232,7 +241,9 @@ function safeRedirectTarget(target) {
 function goToLogin(redirectTo, loginPage) {
     const target = safeRedirectTarget(redirectTo);
     const destination = loginPage === "login.html" ? loginPage : LOGIN_PAGE;
-    const destinationUrl = new URL(destination, window.location.href).href;
+    const destinationUrl = window.location.pathname.includes("/artist-panel/")
+        ? new URL("../" + destination, window.location.href).href
+        : new URL(destination, window.location.href).href;
     window.location.href = target
         ? `${destinationUrl}?redirect=${encodeURIComponent(target)}`
         : destinationUrl;
@@ -245,13 +256,13 @@ function initAccountAvatarLink() {
         link.addEventListener("click", function (event) {
             event.preventDefault();
             if (typeof window.isArtistDemoSession === "function" && window.isArtistDemoSession()) {
-                window.location.href = "artist-account.html";
+                window.location.href = "artist-panel/dashboard.html";
             } else if (isLoggedIn()) {
                 const user = getCurrentUser();
                 window.location.href = String(user && user.role).toLowerCase() === "admin"
                     ? "admin.html"
                     : String(user && user.role).toLowerCase() === "artist"
-                        ? "artist-account.html"
+                        ? "artist-panel/dashboard.html"
                         : "account.html";
             } else {
                 goToLogin("account.html");

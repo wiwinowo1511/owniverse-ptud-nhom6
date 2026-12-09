@@ -82,7 +82,7 @@
         logoutButton.disabled = true;
         try {
           await logoutAndWait();
-          window.location.replace("login.html");
+          window.location.replace("../login.html");
         } catch (error) {
           logoutButton.disabled = false;
           await showAppMessage(error.message || "Không thể đăng xuất.", { type: "error", title: "Đăng xuất" });

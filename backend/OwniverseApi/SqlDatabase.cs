@@ -15,20 +15,6 @@ sealed class SqlDatabase(string connectionString)
         await connection.ExecuteScalarAsync<int>("SELECT 1");
     }
 
-    public async Task EnsureUsernameSchemaAsync()
-    {
-        await using var connection = new NpgsqlConnection(connectionString);
-        await connection.OpenAsync();
-        await connection.ExecuteAsync(
-            """ALTER TABLE public.users ADD COLUMN IF NOT EXISTS "username" VARCHAR(50)""");
-        await connection.ExecuteAsync(
-            """
-            CREATE UNIQUE INDEX IF NOT EXISTS ux_users_username_normalized
-                ON public.users (LOWER(BTRIM("username")))
-                WHERE NULLIF(BTRIM("username"), '') IS NOT NULL
-            """);
-    }
-
     public async Task LoadAsync(
         List<User> users,
         List<Artist> artists,
@@ -46,7 +32,8 @@ sealed class SqlDatabase(string connectionString)
         users.Clear();
         users.AddRange(await connection.QueryAsync<User>(
             """
-            SELECT "userid" AS Id, "fullname", "email", COALESCE("username", '') AS Username, "passwordhash" AS Password,
+            SELECT "userid" AS Id, "fullname", "email", COALESCE("username", '') AS Username,
+                   "passwordhash" AS Password,
                    COALESCE("phone", '') AS Phone, LOWER("role") AS Role,
                    LOWER("status") AS Status, "createdat"
             FROM public.users
@@ -165,11 +152,17 @@ sealed class SqlDatabase(string connectionString)
             SELECT "communityid" AS Id, "artistid", "name",
                    COALESCE("description", '') AS Description,
                    COALESCE("avatarurl", '') AS Avatar,
-                   COALESCE("coverurl", '') AS Cover
+                   COALESCE("coverurl", '') AS Cover,
+                   COALESCE("rulesjson"::text, '[]') AS RulesJson
             FROM public.communities
             """);
         communities.Clear();
-        communities.AddRange(communityRows);
+        foreach (var community in communityRows)
+        {
+            try { community.Rules = JsonSerializer.Deserialize<List<string>>(community.RulesJson) ?? new List<string>(); }
+            catch (JsonException) { community.Rules = new List<string>(); }
+            communities.Add(community);
+        }
 
         var memberRows = await connection.QueryAsync<CommunityMember>(
             "SELECT \"communityid\", \"userid\" FROM public.communitymembers");
@@ -312,7 +305,8 @@ sealed class SqlDatabase(string connectionString)
             };
             await UpsertIdentityAsync(connection, transaction, "public.users", args,
                 """
-                UPDATE public.users SET "fullname"=@FullName, "email"=@Email, "username"=NULLIF(@Username, ''), "passwordhash"=@Password,
+                UPDATE public.users SET "fullname"=@FullName, "email"=@Email,
+                    "username"=NULLIF(@Username, ''), "passwordhash"=@Password,
                     "phone"=@Phone, "address"=@Address, "role"=@Role, "status"=@Status,
                     "updatedat"=NOW() AT TIME ZONE 'UTC'
                 WHERE "userid"=@Id
@@ -453,16 +447,17 @@ sealed class SqlDatabase(string connectionString)
             {
                 community.Id, community.ArtistId, community.Name, community.Description,
                 AvatarUrl = community.Avatar, CoverUrl = community.Cover,
+                RulesJson = JsonSerializer.Serialize(community.Rules ?? new List<string>()),
             };
             await UpsertIdentityAsync(connection, transaction, "public.communities", args,
                 """
                 UPDATE public.communities SET "artistid"=@ArtistId, "name"=@Name, "description"=@Description,
-                    "avatarurl"=@AvatarUrl, "coverurl"=@CoverUrl
+                    "avatarurl"=@AvatarUrl, "coverurl"=@CoverUrl, "rulesjson"=@RulesJson::jsonb
                 WHERE "communityid"=@Id
                 """,
                 """
-                INSERT INTO public.communities ("communityid", "artistid", "name", "description", "avatarurl", "coverurl")
-                VALUES (@Id, @ArtistId, @Name, @Description, @AvatarUrl, @CoverUrl)
+                INSERT INTO public.communities ("communityid", "artistid", "name", "description", "avatarurl", "coverurl", "rulesjson")
+                VALUES (@Id, @ArtistId, @Name, @Description, @AvatarUrl, @CoverUrl, @RulesJson::jsonb)
                 """);
         }
     }
