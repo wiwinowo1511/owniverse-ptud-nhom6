@@ -53,7 +53,7 @@ if (loginForm) {
       const defaultPage = role === "admin"
         ? "admin.html"
         : role === "artist"
-          ? "artist-panel/dashboard.html"
+          ? "artist-account.html"
           : "account.html";
       const destination = requestedPage || defaultPage;
       window.location.href = destination;

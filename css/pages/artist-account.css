@@ -161,6 +161,13 @@
 .artist-panel-activity-icon { display: grid; flex: 0 0 30px; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: #f0f1f5; color: var(--artist-panel-accent); font-size: 15px; font-weight: 700; }
 .artist-panel-activity-copy { flex: 1; }
 .artist-panel-activity-time { color: #858da0; font-size: 12px; white-space: nowrap; }
+.artist-panel-events { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.artist-panel-event-card { min-width: 0; padding: 9px; border: 1px solid #e8eaf0; border-radius: 9px; background: #fff; }
+.artist-panel-event-poster { display: grid; aspect-ratio: 16 / 10; place-items: center; border-radius: 6px; background: #d3d6df; color: #687184; }
+.artist-panel-event-poster img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.artist-panel-event-poster span { font-size: 12px; }
+.artist-panel-event-card h3 { margin: 9px 1px 5px; color: #30394a; font-size: 14px; font-weight: 600; }
+.artist-panel-event-card time { display: block; margin: 0 1px 3px; color: var(--artist-panel-muted); font-size: 12px; }
 .artist-panel-footer { padding: 16px 24px; border-top: 1px solid var(--artist-panel-border); background: #fff; color: #667085; text-align: center; }
 .artist-panel-footer p { font-size: 12px; }
 
@@ -189,8 +196,13 @@
   .artist-panel-stat strong { font-size: 24px; }
   .artist-panel-stat small { line-height: 1.45; }
   .artist-panel-recent-posts { grid-template-columns: 1fr; }
+  .artist-panel-events { grid-template-columns: 1fr; }
   .artist-panel-post-card { display: grid; grid-template-columns: minmax(100px, 38%) minmax(0,1fr); gap: 0 12px; align-items: center; }
   .artist-panel-post-media { grid-row: span 2; aspect-ratio: 1; }
+  .artist-panel-event-card { display: grid; grid-template-columns: minmax(100px, 38%) minmax(0,1fr); gap: 0 12px; align-items: center; }
+  .artist-panel-event-poster { grid-row: span 2; aspect-ratio: 1; }
+  .artist-panel-event-card h3 { align-self: end; margin-top: 2px; }
+  .artist-panel-event-card time { align-self: start; }
   .artist-panel-post-title { min-height: 0; margin-top: 2px; }
   .artist-panel-post-meta { align-self: start; }
   .artist-panel-section-heading { align-items: flex-start; }
@@ -208,4 +220,456 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .artist-panel-sidebar { transition: none; }
+}
+.artist-panel-data-note {
+  margin: -4px 0 12px;
+  padding: 9px 11px;
+  border: 1px solid #e8ddff;
+  border-radius: 7px;
+  background: #faf8ff;
+  color: #67508e;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.artist-panel-demo-badge {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #f0eaff;
+  color: #5b21b6;
+  font-size: 10px;
+  font-weight: 700;
+}
+.artist-panel-event-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.artist-panel-event-card:hover {
+  transform: translateY(-2px);
+  border-color: #c4b5fd;
+  box-shadow: 0 8px 20px rgba(109,40,217,.09);
+}
+.artist-panel-event-type {
+  order: 0;
+  color: #7352b1;
+  font-size: 11px;
+  font-weight: 700;
+}
+.artist-panel-event-card .artist-panel-event-poster { order: 1; }
+.artist-panel-event-card h3 { order: 2; }
+.artist-panel-event-card time { order: 3; line-height: 1.5; }
+.artist-panel-event-description {
+  order: 4;
+  display: -webkit-box;
+  overflow: hidden;
+  color: #6b7485;
+  font-size: 12px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.artist-panel-event-status {
+  order: 5;
+  align-self: flex-start;
+  margin-top: 3px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.artist-panel-event-status.is-ongoing { background: #e8f7ef; color: #067647; }
+.artist-panel-event-status.is-upcoming { background: #f0eaff; color: #5b21b6; }
+.artist-panel-event-status.is-ended { background: #f2f4f7; color: #667085; }
+.artist-panel-event-card .artist-panel-event-poster { flex: 0 0 auto; width: 100%; }
+@media (max-width: 700px) {
+  .artist-panel-event-card {
+    display: grid;
+    grid-template-columns: minmax(100px, 38%) minmax(0,1fr);
+    gap: 3px 12px;
+  }
+  .artist-panel-event-type,
+  .artist-panel-event-card h3,
+  .artist-panel-event-card time,
+  .artist-panel-event-description,
+  .artist-panel-event-status { grid-column: 2; }
+  .artist-panel-event-card .artist-panel-event-poster { grid-column: 1; grid-row: 1 / span 5; }
+  .artist-panel-event-card h3 { align-self: end; }
+  .artist-panel-event-card time { align-self: start; text-align: left; }
+  .artist-panel-event-status { align-self: start; }
+}
+/* =========================================================
+   OWNIVERSE — ARTIST PANEL VISUAL REDESIGN
+   Purple Dream / Soft Lavender
+   Append this file AFTER the existing artist-panel.css.
+   CSS-only: keeps existing HTML, classes and functionality.
+   ========================================================= */
+
+.artist-panel-page {
+  --artist-panel-accent: #8b5cf6;
+  --artist-panel-accent-soft: #f1eaff;
+  --artist-panel-bg: #fbf9ff;
+  --artist-panel-border: #ebe4f5;
+  --artist-panel-muted: #81768f;
+  --artist-panel-text: #302440;
+  background:
+    radial-gradient(circle at 88% 4%, rgba(221, 199, 255, .24), transparent 26rem),
+    #fbf9ff;
+  color: var(--artist-panel-text);
+}
+
+/* Main layout */
+.artist-panel-shell {
+  grid-template-columns: 258px minmax(0, 1fr);
+}
+
+/* Sidebar */
+.artist-panel-sidebar {
+  padding: 23px 16px 16px;
+  border-right: 1px solid #eee7f7;
+  background: linear-gradient(180deg, #fff 0%, #fdfbff 100%);
+  box-shadow: 5px 0 24px rgba(87, 55, 133, .035);
+}
+
+.artist-panel-brand {
+  position: relative;
+  margin: 0 2px 7px;
+  padding: 12px 12px 23px;
+}
+
+.artist-panel-brand strong {
+  color: #38265b;
+  font-size: 19px;
+  letter-spacing: .045em;
+}
+
+.artist-panel-brand span {
+  color: #917eaa;
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+
+.artist-panel-nav-group {
+  padding: 19px 0 16px;
+  border-top-color: #f0eaf7;
+}
+
+.artist-panel-nav-heading {
+  padding: 0 11px 11px;
+  color: #9a8eaa;
+  font-size: 10px;
+  letter-spacing: .13em;
+}
+
+.artist-panel-nav {
+  gap: 6px;
+}
+
+.artist-panel-nav a,
+.artist-panel-nav-item {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  transition: color .22s ease, background .22s ease, border-color .22s ease,
+    transform .22s ease, box-shadow .22s ease;
+}
+
+.artist-panel-nav a {
+  padding: 9px 12px;
+  border-left: 0;
+  color: #625873;
+  font-size: 13px;
+}
+
+.artist-panel-nav a > span,
+.artist-panel-nav-item > span {
+  color: #9b8caf;
+  font-size: 16px;
+}
+
+.artist-panel-nav a:hover {
+  transform: translateX(2px);
+  border-color: #eee5ff;
+  background: #f8f4ff;
+  color: #7547c8;
+}
+
+.artist-panel-nav a.is-active {
+  border-color: #e7d9ff;
+  background: linear-gradient(105deg, #f0e7ff 0%, #e8d9ff 100%);
+  color: #7144bd;
+  box-shadow: 0 5px 14px rgba(123, 77, 194, .09);
+  font-weight: 700;
+}
+
+.artist-panel-nav a.is-active > span {
+  color: #8754d8;
+}
+
+.artist-panel-nav-item {
+  padding: 8px 12px;
+  color: #958ba2;
+}
+
+.artist-panel-sidebar-bottom {
+  padding: 13px 11px 9px;
+  border: 1px solid #eae2f4;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #fff 0%, #f8f3ff 100%);
+  box-shadow: 0 5px 18px rgba(87, 55, 133, .045);
+}
+
+.artist-panel-user-avatar,
+.artist-panel-header-initials {
+  background: linear-gradient(145deg, #c8a9ff, #9160df);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(126, 79, 197, .17);
+}
+
+/* ===== ARTIST STAT CARDS - STAR DECORATION ===== */
+
+.artist-panel-stat {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 19px;
+}
+
+/* Ngôi sao trang trí góc dưới bên phải */
+.artist-panel-stat::after {
+    content: "✦";
+    position: absolute;
+    z-index: -1;
+    right: 10px;
+    bottom: -30px;
+    color: rgba(177, 132, 235, 0.19);
+    font-size: 125px;
+    line-height: 1;
+    pointer-events: none;
+}
+
+/* Giữ nội dung phía trên họa tiết */
+.artist-panel-stat > span,
+.artist-panel-stat strong,
+.artist-panel-stat small {
+    position: relative;
+    z-index: 1;
+}
+
+
+/* ===== ICON THỐNG KÊ ARTIST ===== */
+
+/* Khung icon chung */
+.artist-panel-stat > span::before {
+    display: inline-flex;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    margin-right: 10px;
+    border-radius: 11px;
+    background-color: #f0e5ff;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 22px;
+    content: "";
+}
+
+/* Thành viên cộng đồng - Network */
+.artist-panel-stat:nth-child(1) > span::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239254dc' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='5' r='2.5'/%3E%3Ccircle cx='5' cy='18' r='2.5'/%3E%3Ccircle cx='19' cy='18' r='2.5'/%3E%3Cpath d='m10.5 7-4 8.5M13.5 7l4 8.5M7.5 18h9'/%3E%3C/svg%3E");
+}
+
+/* Bài viết đã đăng - Document */
+.artist-panel-stat:nth-child(2) > span::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239254dc' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M8 13h8M8 17h8'/%3E%3C/svg%3E");
+}
+  
+
+/* =========================================================
+   OWNIVERSE ARTIST — SECTION HEADERS / CONTENT HIGHLIGHT
+   Add after the existing artist-account.css and redesign CSS.
+   ========================================================= */
+
+.artist-panel-section {
+  overflow: hidden;
+  padding: 0 24px 26px;
+  border: 1px solid #e6d9f5;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #fff 0%, #fcfaff 100%);
+  box-shadow: 0 9px 28px rgba(55, 24, 87, .075);
+}
+
+.artist-panel-section-heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 126px;
+  margin: 0 -24px 22px;
+  padding: 23px 26px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 88% 15%, rgba(196, 143, 255, .24), transparent 150px),
+    linear-gradient(112deg, #170d24 0%, #32134d 52%, #65239a 100%);
+  color: #fff;
+}
+
+.artist-panel-section-heading::before {
+  top: 20px;
+  bottom: 20px;
+  left: 0;
+  width: 5px;
+  background: linear-gradient(180deg, #e0c4ff, #a45bea);
+  box-shadow: 0 0 18px rgba(197, 144, 255, .65);
+}
+
+.artist-panel-section-heading::after {
+  position: absolute;
+  right: 38px;
+  top: -45px;
+  width: 190px;
+  height: 190px;
+  border: 1px solid rgba(222, 190, 255, .15);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(177, 112, 235, .15), transparent 68%);
+  content: "";
+  pointer-events: none;
+}
+
+.artist-panel-section-title {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.artist-panel-section-eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  color: #d7b9f6;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .19em;
+  text-transform: uppercase;
+}
+
+.artist-panel-section-heading h2 {
+  margin: 0;
+  color: #fff;
+  font-family: "Montserrat", "Inter", sans-serif;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -.045em;
+  line-height: 1.2;
+}
+
+.artist-panel-section-description {
+  margin: 8px 0 0;
+  color: #dfd0ed;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.artist-panel-section-heading .artist-panel-text-link {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  position: relative;
+  z-index: 2;
+  margin-top: 9px;
+  color: #f1e6ff;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.artist-panel-notification-summary strong {
+  display: inline-grid;
+  min-width: 23px;
+  height: 23px;
+  margin: 0 3px;
+  padding: 0 6px;
+  place-items: center;
+  border-radius: 999px;
+  background: #e5c4ff;
+  color: #35134f;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.artist-panel-recent-posts {
+  min-height: 190px;
+  gap: 16px;
+}
+
+.artist-panel-post-card {
+  border-color: #e7daf6;
+  box-shadow: 0 5px 17px rgba(62, 30, 91, .055);
+}
+
+.artist-panel-activity-list {
+  padding: 0;
+}
+
+.artist-panel-activity-list li {
+  border-bottom: 1px solid #eee7f5;
+}
+
+.artist-panel-activity-list li:last-child {
+  border-bottom: 0;
+}
+
+.artist-panel-events {
+  padding-bottom: 3px;
+}
+
+@media (max-width: 700px) {
+  .artist-panel-section {
+    padding: 0 15px 18px;
+    border-radius: 17px;
+  }
+
+  .artist-panel-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0 -15px 17px;
+    padding: 20px 19px;
+  }
+
+  .artist-panel-section-heading h2 {
+    font-size: 20px;
+  }
+
+  .artist-panel-section-heading .artist-panel-text-link,
+  .artist-panel-section-heading .artist-panel-todo {
+    align-self: flex-start;
+  }
+
+  .artist-panel-section-heading::after {
+    right: -75px;
+  }
+
+  .artist-panel-recent-posts {
+    min-height: 150px;
+  }
+}
+
+@media (max-width: 420px) {
+  .artist-panel-section-heading h2 {
+    font-size: 18px;
+  }
+
+  .artist-panel-section-description,
+  .artist-panel-notification-summary {
+    font-size: 11px;
+  }
 }

@@ -514,6 +514,8 @@ app.MapPost("/api/auth/register", async (RegisterRequest req) =>
         return Msg(400, "Mật khẩu tối thiểu 8 ký tự");
     if (username.Length < 3)
         return Msg(400, "Tên tài khoản cần có ít nhất 3 ký tự");
+    if (!System.Text.RegularExpressions.Regex.IsMatch(username, @"^[A-Za-z0-9._-]+$"))
+        return Msg(400, "Tên tài khoản chỉ được chứa chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang");
     if (email.Length > 255 || fullName.Length > 100 || username.Length > 50 || phone.Length > 20)
         return Msg(400, "Email, họ tên, tên tài khoản hoặc số điện thoại vượt quá độ dài cho phép");
 
@@ -521,6 +523,7 @@ app.MapPost("/api/auth/register", async (RegisterRequest req) =>
     {
         FullName = fullName,
         Email = email,
+        Username = username,
         Phone = phone,
         Role = Roles.Customer,
         Status = "active",
@@ -533,6 +536,8 @@ app.MapPost("/api/auth/register", async (RegisterRequest req) =>
     }
     catch (PostgresException ex) when (ex.SqlState == "23505")
     {
+        if (ex.ConstraintName?.Contains("username", StringComparison.OrdinalIgnoreCase) == true)
+            return Msg(409, "Tên tài khoản đã được sử dụng");
         return Msg(409, "Email đã được sử dụng");
     }
 
@@ -949,13 +954,18 @@ app.MapPut("/api/users/me", async (HttpContext ctx, UpdateProfileRequest req) =>
     var phone = req.Phone?.Trim() ?? user.Phone;
     if (string.IsNullOrWhiteSpace(fullName)) return Msg(400, "Họ tên không được để trống");
     if (!IsValidEmail(email)) return Msg(400, "Email không hợp lệ");
+    var username = req.Username?.Trim() ?? user.Username;
+    if (req.Username is not null &&
+        (username.Length < 3 || username.Length > 50 ||
+         !System.Text.RegularExpressions.Regex.IsMatch(username, @"^[A-Za-z0-9._-]+$")))
+        return Msg(400, "Tên đăng nhập cần có 3–50 ký tự gồm chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang");
     if (email.Length > 255 || fullName.Length > 100 || phone.Length > 20)
         return Msg(400, "Email, họ tên hoặc số điện thoại vượt quá độ dài cho phép");
 
     try
     {
         var updatedUser = await userRepository.UpdateProfileAsync(
-    user.Id, fullName, email, phone, ctx.RequestAborted);
+    user.Id, fullName, email, phone, username, ctx.RequestAborted);
 
         if (updatedUser is null)
             return Msg(401, "Bạn chưa đăng nhập");
@@ -974,6 +984,8 @@ app.MapPut("/api/users/me", async (HttpContext ctx, UpdateProfileRequest req) =>
     }
     catch (PostgresException ex) when (ex.SqlState == "23505")
     {
+        if (ex.ConstraintName?.Contains("username", StringComparison.OrdinalIgnoreCase) == true)
+            return Msg(409, "Tên đăng nhập đã được sử dụng");
         return Msg(409, "Email đã được sử dụng");
     }
 });
@@ -1057,14 +1069,37 @@ app.MapPut("/api/artists/me", IResult (HttpContext ctx, ArtistSelfUpdateRequest 
     var artist = GetMyArtist(ctx);
     if (artist is null) return Msg(404, "Tài khoản chưa được liên kết với hồ sơ nghệ sĩ nào");
 
-    if (req.Description is { Length: > 4000 } || req.Summary is { Length: > 2000 })
-        return Msg(400, "Nội dung giới thiệu vượt quá độ dài cho phép");
-    if (req.Avatar is { Length: > 500 } || req.Cover is { Length: > 500 })
+    if (req.Name is { Length: > 100 } ||
+        req.RealName is { Length: > 120 } ||
+        req.Hometown is { Length: > 120 } ||
+        req.Genre is { Length: > 120 } ||
+        req.Description is { Length: > 4000 } ||
+        req.Summary is { Length: > 2000 })
+        return Msg(400, "Thông tin hồ sơ vượt quá độ dài cho phép");
+    if (!string.IsNullOrWhiteSpace(req.BirthDate) &&
+        !DateOnly.TryParseExact(req.BirthDate, "yyyy-MM-dd", out _))
+        return Msg(400, "Ngày sinh không hợp lệ");
+    if (!string.IsNullOrWhiteSpace(req.DebutDate) &&
+        !DateOnly.TryParseExact(req.DebutDate, "yyyy-MM-dd", out _))
+        return Msg(400, "Ngày ra mắt không hợp lệ");
+    if (req.Avatar is { Length: > 500 } || req.Cover is { Length: > 500 } ||
+        req.Photo is { Length: > 500 } ||
+        req.Photos?.Any(photo => photo is null || photo.Length > 500) == true)
         return Msg(400, "Đường dẫn ảnh không được vượt quá 500 ký tự");
-    if (!IsAllowedArtistImageReference(req.Avatar) || !IsAllowedArtistImageReference(req.Cover))
+    if (req.Photos is { Count: > 12 })
+        return Msg(400, "Thư viện ảnh chỉ được phép có tối đa 12 ảnh");
+    if (!IsAllowedArtistImageReference(req.Avatar) ||
+        !IsAllowedArtistImageReference(req.Cover) ||
+        !IsAllowedArtistImageReference(req.Photo) ||
+        req.Photos?.Any(photo => !IsAllowedArtistImageReference(photo)) == true)
         return Msg(400, "Ảnh phải dùng đường dẫn trong website hoặc URL bảo mật HTTPS");
 
     // TODO-DB: UPDATE Artists SET ... WHERE UserId = @userId (+ cập nhật các bảng con)
+    if (req.Name is not null) artist.Name = req.Name.Trim();
+    if (req.RealName is not null) artist.RealName = req.RealName.Trim();
+    if (req.BirthDate is not null) artist.BirthDate = req.BirthDate;
+    if (req.DebutDate is not null) artist.DebutDate = req.DebutDate;
+    if (req.Hometown is not null) artist.Hometown = req.Hometown.Trim();
     if (req.Handle is not null) artist.Handle = req.Handle;
     if (req.Genre is not null) artist.Genre = req.Genre;
     if (req.Description is not null) artist.Description = req.Description;
@@ -1072,6 +1107,7 @@ app.MapPut("/api/artists/me", IResult (HttpContext ctx, ArtistSelfUpdateRequest 
     if (req.Cover is not null) artist.Cover = req.Cover;
     if (req.Avatar is not null) artist.Avatar = req.Avatar;
     if (req.Photo is not null) artist.Photo = req.Photo;
+    if (req.Photos is not null) artist.Photos = req.Photos;
     if (req.Social is not null) artist.Social = req.Social;
     if (req.Promotion is not null) artist.Promotion = req.Promotion;
     if (req.Information is not null) artist.Information = req.Information;
@@ -1081,6 +1117,7 @@ app.MapPut("/api/artists/me", IResult (HttpContext ctx, ArtistSelfUpdateRequest 
     var community = CommunityForArtist(artist.Id);
     if (community is not null)
     {
+        community.Name = $"Cộng đồng {artist.Name}";
         community.Description = artist.Description;
         community.Avatar = artist.Avatar;
         community.Cover = artist.Cover;

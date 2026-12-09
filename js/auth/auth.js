@@ -179,7 +179,7 @@ async function refreshCurrentUser() {
 }
 
 /* ---------- Cập nhật hồ sơ ---------- */
-async function updateProfile({ fullName, email, phone }) {
+async function updateProfile({ fullName, email, phone, username }) {
     const current = getCurrentUser();
     if (!current) throw new Error("Bạn chưa đăng nhập");
 
@@ -192,7 +192,8 @@ async function updateProfile({ fullName, email, phone }) {
         body: {
             fullName: String(fullName || "").trim(),
             email: normalizedEmail,
-            phone: String(phone || "").trim()
+            phone: String(phone || "").trim(),
+            ...(username !== undefined ? { username: String(username || "").trim() } : {})
         }
     });
 
@@ -231,9 +232,7 @@ function safeRedirectTarget(target) {
 function goToLogin(redirectTo, loginPage) {
     const target = safeRedirectTarget(redirectTo);
     const destination = loginPage === "login.html" ? loginPage : LOGIN_PAGE;
-    const destinationUrl = window.location.pathname.includes("/artist-panel/")
-        ? new URL("../" + destination, window.location.href).href
-        : new URL(destination, window.location.href).href;
+    const destinationUrl = new URL(destination, window.location.href).href;
     window.location.href = target
         ? `${destinationUrl}?redirect=${encodeURIComponent(target)}`
         : destinationUrl;
@@ -246,13 +245,13 @@ function initAccountAvatarLink() {
         link.addEventListener("click", function (event) {
             event.preventDefault();
             if (typeof window.isArtistDemoSession === "function" && window.isArtistDemoSession()) {
-                window.location.href = "artist-panel/dashboard.html";
+                window.location.href = "artist-account.html";
             } else if (isLoggedIn()) {
                 const user = getCurrentUser();
                 window.location.href = String(user && user.role).toLowerCase() === "admin"
                     ? "admin.html"
                     : String(user && user.role).toLowerCase() === "artist"
-                        ? "artist-panel/dashboard.html"
+                        ? "artist-account.html"
                         : "account.html";
             } else {
                 goToLogin("account.html");

@@ -28,7 +28,7 @@ registerForm?.addEventListener("submit", async function (e) {
     ["username", "fullName", "email", "phone", "password", "confirmPassword"].forEach((id) => setRegisterError(id));
 
     const errors = [
-        ["username", username.length < 3 ? "Tên tài khoản cần có ít nhất 3 ký tự." : ""],
+        ["username", username.length < 3 ? "Tên tài khoản cần có ít nhất 3 ký tự." : username.length > 50 || !/^[A-Za-z0-9._-]+$/.test(username) ? "Tên tài khoản chỉ gồm 3–50 ký tự: chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang." : ""],
         ["fullName", fullName.length < 3 ? "Họ tên cần có ít nhất 3 ký tự." : ""],
         ["email", !email ? "Vui lòng nhập email." : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Email chưa đúng định dạng." : ""],
         ["phone", !/^(03|05|07|08|09)\d{8}$/.test(phone) ? "Số điện thoại chưa đúng định dạng." : ""],
