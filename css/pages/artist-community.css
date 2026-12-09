@@ -787,6 +787,28 @@
   font-size: 0.68rem;
 }
 
+.community-post-demo-label {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #fff5d6;
+  color: #805a00;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.community-feed-status {
+  margin: 0 0 12px;
+  color: #76570c;
+  font-size: 0.8rem;
+}
+
+.community-feed-status:empty {
+  display: none;
+}
+
 .community-post-time {
   color: var(--text-muted, #626273);
   font-size: 0.69rem;

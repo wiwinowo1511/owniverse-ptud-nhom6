@@ -15,7 +15,7 @@ public sealed class UserRepository(string connectionString)
     public async Task<User?> FindByEmailAsync(string email, CancellationToken cancellationToken = default)
     {
         const string sql = """
-            SELECT "userid", "email", "passwordhash", "fullname", "phone", "role", "status", "createdat"
+            SELECT "userid", "email", "passwordhash", "fullname", "phone", "role", "status", "createdat", COALESCE("username", '')
             FROM public.users
             WHERE "email" = @Email;
             """;
@@ -30,7 +30,7 @@ public sealed class UserRepository(string connectionString)
     public async Task<User?> FindByIdAsync(int userId, CancellationToken cancellationToken = default)
     {
         const string sql = """
-            SELECT "userid", "email", "passwordhash", "fullname", "phone", "role", "status", "createdat"
+            SELECT "userid", "email", "passwordhash", "fullname", "phone", "role", "status", "createdat", COALESCE("username", '')
             FROM public.users
             WHERE "userid" = @UserId;
             """;
@@ -45,14 +45,15 @@ public sealed class UserRepository(string connectionString)
     public async Task<User> CreateCustomerAsync(User user, CancellationToken cancellationToken = default)
     {
         const string sql = """
-            INSERT INTO public.users ("email", "passwordhash", "fullname", "phone", "role", "status")
-            VALUES (@Email, @PasswordHash, @FullName, @Phone, 'Customer', 'Active')
+            INSERT INTO public.users ("email", "username", "passwordhash", "fullname", "phone", "role", "status")
+            VALUES (@Email, NULLIF(@Username, ''), @PasswordHash, @FullName, @Phone, 'Customer', 'Active')
             RETURNING "userid", "createdat";
             """;
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
         await using var command = new NpgsqlCommand(sql, connection);
         command.Parameters.Add("@Email", NpgsqlTypes.NpgsqlDbType.Varchar, 255).Value = user.Email;
+        command.Parameters.Add("@Username", NpgsqlTypes.NpgsqlDbType.Varchar, 50).Value = user.Username;
         command.Parameters.Add("@PasswordHash", NpgsqlTypes.NpgsqlDbType.Varchar, 255).Value = user.Password;
         command.Parameters.Add("@FullName", NpgsqlTypes.NpgsqlDbType.Varchar, 100).Value = user.FullName;
         command.Parameters.Add("@Phone", NpgsqlTypes.NpgsqlDbType.Varchar, 20).Value =
@@ -71,16 +72,18 @@ public sealed class UserRepository(string connectionString)
         string fullName,
         string email,
         string phone,
+        string username,
         CancellationToken cancellationToken = default)
     {
         const string sql = """
             UPDATE public.users
             SET "fullname" = @FullName,
                 "email" = @Email,
+                "username" = NULLIF(@Username, ''),
                 "phone" = @Phone,
                 "updatedat" = NOW() AT TIME ZONE 'UTC'
             WHERE "userid" = @UserId
-            RETURNING "userid", "email", "passwordhash", "fullname", "phone", "role", "status", "createdat";
+            RETURNING "userid", "email", "passwordhash", "fullname", "phone", "role", "status", "createdat", COALESCE("username", '');
             """;
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
@@ -88,6 +91,8 @@ public sealed class UserRepository(string connectionString)
         command.Parameters.Add("@UserId", NpgsqlTypes.NpgsqlDbType.Integer).Value = userId;
         command.Parameters.Add("@FullName", NpgsqlTypes.NpgsqlDbType.Varchar, 100).Value = fullName;
         command.Parameters.Add("@Email", NpgsqlTypes.NpgsqlDbType.Varchar, 255).Value = email;
+        command.Parameters.Add("@Username", NpgsqlTypes.NpgsqlDbType.Varchar, 50).Value =
+            string.IsNullOrWhiteSpace(username) ? DBNull.Value : username;
         command.Parameters.Add("@Phone", NpgsqlTypes.NpgsqlDbType.Varchar, 20).Value =
             string.IsNullOrWhiteSpace(phone) ? DBNull.Value : phone;
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -307,6 +312,7 @@ public async Task<AccountOrdersSummary> GetAccountOrdersAsync(
         Role = reader.GetString(5).ToLowerInvariant(),
         Status = reader.GetString(6).ToLowerInvariant(),
         CreatedAt = reader.GetDateTime(7),
+        Username = reader.GetString(8),
     };
 }
 
