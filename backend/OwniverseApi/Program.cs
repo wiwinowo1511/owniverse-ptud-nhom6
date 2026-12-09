@@ -110,6 +110,7 @@ var passwordResetTokens = new List<PasswordResetToken>();
 
 // Dữ liệu SQL là nguồn chuẩn; metadata không có cột tương ứng được giữ trong bảng ArtistApiData.
 await database.CheckConnectionAsync();
+await database.EnsureUsernameSchemaAsync();
 await database.LoadAsync(
     users, artists, categories, products, communities, communityMembers,
     passwordResetTokens, carts, orders);

@@ -15,6 +15,20 @@ sealed class SqlDatabase(string connectionString)
         await connection.ExecuteScalarAsync<int>("SELECT 1");
     }
 
+    public async Task EnsureUsernameSchemaAsync()
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await connection.ExecuteAsync(
+            """ALTER TABLE public.users ADD COLUMN IF NOT EXISTS "username" VARCHAR(50)""");
+        await connection.ExecuteAsync(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_users_username_normalized
+                ON public.users (LOWER(BTRIM("username")))
+                WHERE NULLIF(BTRIM("username"), '') IS NOT NULL
+            """);
+    }
+
     public async Task LoadAsync(
         List<User> users,
         List<Artist> artists,
@@ -32,7 +46,7 @@ sealed class SqlDatabase(string connectionString)
         users.Clear();
         users.AddRange(await connection.QueryAsync<User>(
             """
-            SELECT "userid" AS Id, "fullname", "email", "passwordhash" AS Password,
+            SELECT "userid" AS Id, "fullname", "email", COALESCE("username", '') AS Username, "passwordhash" AS Password,
                    COALESCE("phone", '') AS Phone, LOWER("role") AS Role,
                    LOWER("status") AS Status, "createdat"
             FROM public.users
@@ -293,19 +307,19 @@ sealed class SqlDatabase(string connectionString)
         {
             var args = new
             {
-                user.Id, user.FullName, user.Email, user.Password, user.Phone, user.Address,
+                user.Id, user.FullName, user.Email, user.Username, user.Password, user.Phone, user.Address,
                 Role = ToDatabaseCase(user.Role), Status = ToDatabaseCase(user.Status), user.CreatedAt,
             };
             await UpsertIdentityAsync(connection, transaction, "public.users", args,
                 """
-                UPDATE public.users SET "fullname"=@FullName, "email"=@Email, "passwordhash"=@Password,
+                UPDATE public.users SET "fullname"=@FullName, "email"=@Email, "username"=NULLIF(@Username, ''), "passwordhash"=@Password,
                     "phone"=@Phone, "address"=@Address, "role"=@Role, "status"=@Status,
                     "updatedat"=NOW() AT TIME ZONE 'UTC'
                 WHERE "userid"=@Id
                 """,
                 """
-                INSERT INTO public.users ("userid", "fullname", "email", "passwordhash", "phone", "address", "role", "status", "createdat")
-                VALUES (@Id, @FullName, @Email, @Password, @Phone, @Address, @Role, @Status, @CreatedAt)
+                INSERT INTO public.users ("userid", "fullname", "email", "username", "passwordhash", "phone", "address", "role", "status", "createdat")
+                VALUES (@Id, @FullName, @Email, NULLIF(@Username, ''), @Password, @Phone, @Address, @Role, @Status, @CreatedAt)
                 """);
         }
     }
