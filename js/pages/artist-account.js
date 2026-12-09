@@ -43,12 +43,31 @@
     const path = String(value || "").trim();
     if (!path) return "";
     try {
-      const url = new URL(path, new URL("../", window.location.href));
+      const url = new URL(path, window.location.href);
       if (url.protocol === "https:" || url.origin === window.location.origin) return url.href;
     } catch (error) {
       return "";
     }
     return "";
+  }
+
+  function demoPostsFor(name) {
+    const key = String(name || "").trim().toUpperCase();
+    const data = window.OWNIVERSE_COMMUNITY_DEMO && window.OWNIVERSE_COMMUNITY_DEMO[key];
+    if (!data || !Array.isArray(data.artistPosts)) return [];
+    return data.artistPosts.map(function (post, index) {
+      return {
+        postId: "demo-artist-" + key.toLowerCase() + "-" + index,
+        section: "Artist",
+        content: post.text,
+        createdAt: new Date(Date.now() - index * 3600000).toISOString(),
+        time: post.time,
+        likeCount: post.likes,
+        commentCount: post.comments,
+        media: post.image ? [{ mediaType: post.mediaType || "Image", mediaUrl: post.image }] : [],
+        isDemo: true
+      };
+    });
   }
 
   function setStatus(message, isError) {
@@ -68,9 +87,9 @@
 
   function renderActivities() {
     const list = document.querySelector("[data-activity-list]");
-    list.replaceChildren();
+    if (list) list.replaceChildren();
     // TODO: Replace sample rows with a backend activity/notification endpoint.
-    SAMPLE_ACTIVITIES.forEach(function (activity) {
+    if (list) SAMPLE_ACTIVITIES.forEach(function (activity) {
       const item = document.createElement("li");
       const icon = document.createElement("span");
       icon.className = "artist-panel-activity-icon";
@@ -85,6 +104,83 @@
       item.append(icon, text, time);
       list.appendChild(item);
     });
+    const notificationCount = document.querySelector(
+  "[data-notification-count]"
+);
+
+if (notificationCount) {
+  notificationCount.textContent = SAMPLE_ACTIVITIES.length;
+}
+  }
+
+  function renderUpcomingEvents(events) {
+    const list = document.querySelector("[data-upcoming-events]");
+    if (!list) return;
+    list.replaceChildren();
+    const activities = Array.isArray(events) ? events : [];
+    activities.forEach(function (event) {
+      const titleText = String(valueOf(event, "title") || valueOf(event, "name") || "").trim();
+      if (!titleText) return;
+
+      const card = document.createElement("article");
+      card.className = "artist-panel-event-card";
+      const poster = document.createElement("div");
+      poster.className = "artist-panel-event-poster";
+      const posterUrl = mediaUrl(
+        valueOf(event, "image") || valueOf(event, "posterUrl") || valueOf(event, "imageUrl")
+      );
+      if (posterUrl) {
+        const image = document.createElement("img");
+        image.src = posterUrl;
+        image.alt = "Poster " + titleText;
+        image.loading = "lazy";
+        poster.appendChild(image);
+      } else {
+        const placeholder = document.createElement("span");
+        placeholder.textContent = "Chưa có poster";
+        poster.appendChild(placeholder);
+      }
+
+      const title = document.createElement("h3");
+      title.textContent = titleText;
+      const eventType = String(valueOf(event, "type") || "").trim();
+      if (eventType) {
+        const type = document.createElement("span");
+        type.className = "artist-panel-event-type";
+        type.textContent = eventType;
+        card.appendChild(type);
+      }
+      card.append(poster, title);
+      const eventDate = valueOf(event, "date") || valueOf(event, "startDate");
+      if (eventDate) {
+        const date = document.createElement("time");
+        date.dateTime = String(eventDate);
+        date.textContent = String(eventDate);
+        card.appendChild(date);
+      }
+      const descriptionText = String(valueOf(event, "description") || "").trim();
+      if (descriptionText) {
+        const description = document.createElement("p");
+        description.className = "artist-panel-event-description";
+        description.textContent = descriptionText;
+        card.appendChild(description);
+      }
+      const status = String(valueOf(event, "status") || "").toLowerCase();
+      const statusLabels = {
+        ongoing: { label: "Đang diễn ra", className: "is-ongoing" },
+        upcoming: { label: "Sắp diễn ra", className: "is-upcoming" },
+        ended: { label: "Đã kết thúc", className: "is-ended" }
+      };
+      if (statusLabels[status]) {
+        const statusLabel = document.createElement("span");
+        statusLabel.className = "artist-panel-event-status " + statusLabels[status].className;
+        statusLabel.textContent = statusLabels[status].label;
+        card.appendChild(statusLabel);
+      }
+      list.appendChild(card);
+    });
+    const emptyState = document.querySelector("[data-events-empty]");
+    if (emptyState) emptyState.hidden = list.childElementCount > 0;
   }
 
   function renderPost(post) {
@@ -94,7 +190,7 @@
     mediaWrap.className = "artist-panel-post-media";
     const media = Array.isArray(valueOf(post, "media")) ? valueOf(post, "media") : [];
     const firstMedia = media[0];
-    const source = mediaUrl(valueOf(firstMedia, "mediaUrl"));
+    const source = mediaUrl(valueOf(firstMedia, "mediaUrl") || valueOf(post, "image"));
     if (source) {
       const isVideo = String(valueOf(firstMedia, "mediaType") || "").toLowerCase() === "video";
       const preview = document.createElement(isVideo ? "video" : "img");
@@ -123,10 +219,18 @@
     const meta = document.createElement("div");
     meta.className = "artist-panel-post-meta";
     const date = document.createElement("time");
-    date.textContent = formatDate(valueOf(post, "createdAt"));
+    date.textContent = valueOf(post, "isDemo")
+      ? String(valueOf(post, "time") || formatDate(valueOf(post, "createdAt")))
+      : formatDate(valueOf(post, "createdAt"));
     const comments = document.createElement("span");
     comments.textContent = formatCount(valueOf(post, "commentCount")) + " bình luận";
     meta.append(date, comments);
+    if (valueOf(post, "isDemo")) {
+      const demoBadge = document.createElement("span");
+      demoBadge.className = "artist-panel-demo-badge";
+      demoBadge.textContent = "Bài mẫu";
+      meta.appendChild(demoBadge);
+    }
     card.append(mediaWrap, title, meta);
     return card;
   }
@@ -137,6 +241,12 @@
     const artist = await apiRequest("/api/artists/me", { auth: true });
     const name = String(valueOf(artist, "name") || artistName());
     renderIdentity(name);
+    const eventsMore = document.querySelector("[data-events-more]");
+    if (eventsMore) {
+      const slug = String(valueOf(artist, "slug") || "").trim();
+      if (slug) eventsMore.href = "artist-detail.html?artist=" + encodeURIComponent(slug);
+    }
+    renderUpcomingEvents(valueOf(artist, "activities"));
 
     const communities = await apiRequest("/api/communities", { auth: true });
     if (!Array.isArray(communities)) throw new Error("Dữ liệu cộng đồng không hợp lệ.");
@@ -151,18 +261,36 @@
       { auth: true }
     );
     if (!Array.isArray(posts)) throw new Error("Dữ liệu bài viết không hợp lệ.");
-    const artistPosts = posts.filter(function (post) {
+    let artistPosts = posts.filter(function (post) {
       return String(valueOf(post, "section") || "").toLowerCase() === "artist";
     }).sort(function (a, b) {
       return new Date(valueOf(b, "createdAt")) - new Date(valueOf(a, "createdAt"));
     });
+    const postNote = document.querySelector("[data-posts-note]");
+    const isDemoFeed = artistPosts.length === 0;
+    if (isDemoFeed) artistPosts = demoPostsFor(name);
 
-    document.querySelector("[data-member-count]").textContent = formatCount(valueOf(community, "memberCount"));
-    document.querySelector("[data-post-count]").textContent = formatCount(artistPosts.length);
+    const memberCount = document.querySelector("[data-member-count]");
+    if (memberCount) memberCount.textContent = formatCount(valueOf(community, "memberCount"));
+    const postCount = document.querySelector("[data-post-count]");
+    if (postCount) postCount.textContent = formatCount(artistPosts.length);
+    if (postNote) {
+      postNote.hidden = !isDemoFeed || artistPosts.length === 0;
+      postNote.textContent = "Cộng đồng chưa có bài nghệ sĩ lưu trên máy chủ. Đang hiển thị bài mẫu giống trang Cộng đồng.";
+    }
+    const postCountNote = document.querySelector("[data-post-count-note]");
+    if (postCountNote) {
+      postCountNote.textContent = isDemoFeed && artistPosts.length
+        ? "Đang hiển thị bài mẫu; chưa lưu trên máy chủ"
+        : "Bài viết nghệ sĩ đang hiển thị trong cộng đồng";
+    }
     const postList = document.querySelector("[data-recent-posts]");
-    postList.replaceChildren();
-    artistPosts.slice(0, 3).forEach(function (post) { postList.appendChild(renderPost(post)); });
-    document.querySelector("[data-posts-empty]").hidden = artistPosts.length > 0;
+    if (postList) {
+      postList.replaceChildren();
+      artistPosts.slice(0, 3).forEach(function (post) { postList.appendChild(renderPost(post)); });
+    }
+    const postsEmpty = document.querySelector("[data-posts-empty]");
+    if (postsEmpty) postsEmpty.hidden = artistPosts.length > 0;
     setStatus("", false);
   }
 
@@ -171,65 +299,16 @@
     renderIdentity(name);
     renderActivities();
 
-    const page = document.querySelector(".artist-panel-page");
-    const sidebarToggle = document.querySelector("[data-sidebar-toggle]");
-    sidebarToggle.addEventListener("click", function () {
-      const expanded = sidebarToggle.getAttribute("aria-expanded") !== "true";
-      sidebarToggle.setAttribute("aria-expanded", String(expanded));
-      page.classList.toggle("is-nav-open", expanded);
-    });
-    document.querySelectorAll(".artist-panel-nav a").forEach(function (link) {
-      link.addEventListener("click", function () {
-        page.classList.remove("is-nav-open");
-        sidebarToggle.setAttribute("aria-expanded", "false");
-      });
-    });
-    page.addEventListener("click", function (event) {
-      if (page.classList.contains("is-nav-open") && event.target === page) {
-        page.classList.remove("is-nav-open");
-        sidebarToggle.setAttribute("aria-expanded", "false");
-      }
-    });
-
-    const notificationButton = document.querySelector("[data-notification-toggle]");
-    const notificationPopover = document.querySelector("[data-notification-popover]");
-    notificationButton.addEventListener("click", function () {
-      const expanded = notificationButton.getAttribute("aria-expanded") !== "true";
-      notificationButton.setAttribute("aria-expanded", String(expanded));
-      notificationPopover.hidden = !expanded;
-    });
-    document.addEventListener("click", function (event) {
-      if (!event.target.closest(".artist-panel-notification-wrap")) {
-        notificationButton.setAttribute("aria-expanded", "false");
-        notificationPopover.hidden = true;
-      }
-    });
-
-    document.querySelector("[data-panel-search]").addEventListener("submit", function (event) {
-      event.preventDefault();
-      const query = document.querySelector("#artist-panel-search-input").value.trim();
-      const target = new URL("community.html", window.location.href);
-      if (query) target.searchParams.set("q", query);
-      window.location.assign(target.href);
-    });
-
-    document.querySelector("[data-artist-logout]").addEventListener("click", async function (event) {
-      const button = event.currentTarget;
-      button.disabled = true;
-      try {
-        await logoutAndWait();
-      } catch (error) {
-        button.disabled = false;
-        setStatus(error.message || "Không thể đăng xuất.", true);
-        return;
-      }
-      window.location.replace("../login.html");
-    });
-
     loadDashboard().catch(function (error) {
       setStatus(error.message || "Không thể tải dữ liệu tổng quan.", true);
       document.querySelector("[data-member-count]").textContent = "—";
       document.querySelector("[data-post-count]").textContent = "—";
     });
+  });
+
+  window.addEventListener("artist-panel-search", function (event) {
+    const target = new URL("artist-community-management.html", window.location.href);
+    if (event.detail.query) target.searchParams.set("q", event.detail.query);
+    window.location.assign(target.href);
   });
 })();

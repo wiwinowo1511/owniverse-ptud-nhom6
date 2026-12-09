@@ -4,19 +4,144 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="refresh" content="0;url=artist-panel/dashboard.html">
-  <title>Đang chuyển đến trang nghệ sĩ | OWNIVERSE</title>
+  <meta name="description" content="Không gian quản lý dành riêng cho nghệ sĩ OWNIVERSE.">
+  <title>Tổng quan nghệ sĩ | OWNIVERSE</title>
+  <link rel="icon" href="images/icons/favicon.ico" sizes="any">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pages/artist-account.css">
+  <script src="js/common/feedback.js"></script>
+  <script src="js/auth/auth.js"></script>
+  <script src="js/common/role-guard.js"></script>
+  <script>if (!requireRole("artist", "login.html")) document.documentElement.classList.add("artist-panel-denied");</script>
 </head>
-<body>
-  <p>Đang chuyển đến không gian nghệ sĩ. Nếu trang không tự chuyển, <a href="artist-panel/dashboard.html">tiếp tục tại đây</a>.</p>
-  <script>
-    const oldSection = window.location.hash;
-    const destination = oldSection.includes("security") || oldSection.includes("personal-info")
-      ? "settings.html"
-      : oldSection.includes("community-profile") || oldSection.includes("detail-profile")
-        ? "profile.html"
-        : "dashboard.html";
-    window.location.replace("artist-panel/" + destination);
-  </script>
+<body class="artist-panel-page">
+  <div class="artist-panel-shell">
+    <aside class="artist-panel-sidebar" id="artist-panel-sidebar" aria-label="Điều hướng nghệ sĩ">
+      <a class="artist-panel-brand" href="artist-account.html">
+        <strong>OWNIVERSE</strong>
+        <span>ARTIST PANEL</span>
+      </a>
+      <div class="artist-panel-nav-group">
+        <span class="artist-panel-nav-heading">QUẢN LÝ</span>
+        <nav class="artist-panel-nav" aria-label="Quản lý">
+          <a class="is-active" href="artist-account.html" aria-current="page"><span aria-hidden="true">▦</span>Tổng quan</a>
+          <a href="artist-profile.html"><span aria-hidden="true">◎</span>Hồ sơ nghệ sĩ</a>
+          <a href="artist-community-management.html"><span aria-hidden="true">◇</span>Cộng đồng</a>
+        </nav>
+      </div>
+      <div class="artist-panel-nav-group">
+        <span class="artist-panel-nav-heading">HỆ THỐNG</span>
+        <nav class="artist-panel-nav" aria-label="Tài khoản">
+          <a href="artist-settings.html"><span aria-hidden="true">⚙</span>Cài đặt</a>
+        </nav>
+      </div>
+      <div class="artist-panel-sidebar-bottom">
+        <div class="artist-panel-user">
+          <span class="artist-panel-user-avatar" data-artist-initials>OV</span>
+          <span class="artist-panel-user-copy">
+            <strong data-artist-name>Đang tải nghệ sĩ...</strong>
+            <small>Vai trò: Nghệ sĩ</small>
+          </span>
+        </div>
+        <button class="artist-panel-logout" type="button" data-artist-logout>Đăng xuất</button>
+      </div>
+    </aside>
+
+    <div class="artist-panel-main">
+      <header class="artist-panel-header">
+        <button class="artist-panel-menu-toggle" type="button" data-sidebar-toggle aria-controls="artist-panel-sidebar" aria-expanded="false" aria-label="Mở menu">☰</button>
+        <h1>TRANG NGHỆ SĨ</h1>
+        <form class="artist-panel-search" role="search" data-panel-search>
+          <label class="artist-panel-visually-hidden" for="artist-panel-search-input">Tìm trong cộng đồng</label>
+          <input id="artist-panel-search-input" type="search" placeholder="Tìm trong cộng đồng..." autocomplete="off">
+          <button type="submit" aria-label="Tìm kiếm">⌕</button>
+        </form>
+        <div class="artist-panel-header-actions">
+          <div class="artist-panel-notification-wrap">
+            <button class="artist-panel-notification" type="button" data-notification-toggle aria-expanded="false" aria-controls="artist-panel-notification-popover" aria-label="Thông báo">!</button>
+            <section class="artist-panel-notification-popover" id="artist-panel-notification-popover" data-notification-popover hidden>
+              <h2>Thông báo</h2>
+              <p>Thông báo nghệ sĩ sẽ được kết nối khi API hoạt động được bổ sung.</p>
+              <span class="artist-panel-todo">TODO: API thông báo</span>
+            </section>
+          </div>
+          <span class="artist-panel-header-name" data-artist-name>Đang tải...</span>
+          <span class="artist-panel-header-initials" data-artist-initials aria-hidden="true">OV</span>
+        </div>
+      </header>
+
+      <main class="artist-panel-content">
+        <div class="artist-panel-page-heading">
+          <div>
+            <h2>TỔNG QUAN</h2>
+            <p>Theo dõi cộng đồng và các bài viết của bạn trên OWNIVERSE.</p>
+          </div>
+        </div>
+        <p class="artist-panel-status" data-dashboard-status role="status" aria-live="polite">Đang tải dữ liệu...</p>
+
+        <section class="artist-panel-stats" aria-label="Thống kê cộng đồng">
+          <article class="artist-panel-card artist-panel-stat">
+            <span>THÀNH VIÊN CỘNG ĐỒNG</span>
+            <strong data-member-count>—</strong>
+            <small>Thành viên đang theo dõi cộng đồng của bạn</small>
+          </article>
+          <article class="artist-panel-card artist-panel-stat">
+            <span>BÀI VIẾT ĐÃ ĐĂNG</span>
+            <strong data-post-count>—</strong>
+            <small data-post-count-note>Bài viết nghệ sĩ đang hiển thị trong cộng đồng</small>
+          </article>
+        </section>
+
+        <section class="artist-panel-card artist-panel-section" aria-labelledby="recent-posts-title">
+          <div class="artist-panel-section-heading">
+            <div class="artist-panel-section-title">
+              <span class="artist-panel-section-eyebrow">YOUR CONTENT</span>
+              <h2 id="recent-posts-title">Bài viết của bạn</h2>
+              <p class="artist-panel-section-description">Theo dõi những nội dung bạn đã chia sẻ với cộng đồng.</p>
+            </div>
+            <a class="artist-panel-text-link" href="artist-community-management.html">Xem thêm <span aria-hidden="true">→</span></a>
+          </div>
+          <p class="artist-panel-data-note" data-posts-note hidden></p>
+          <div class="artist-panel-recent-posts" data-recent-posts aria-live="polite"></div>
+          <p class="artist-panel-empty" data-posts-empty hidden>Chưa có bài viết nào.</p>
+        </section>
+
+        <section class="artist-panel-card artist-panel-section" aria-labelledby="recent-activity-title">
+          <div class="artist-panel-section-heading">
+            <div class="artist-panel-section-title">
+              <span class="artist-panel-section-eyebrow">ACTIVITY CENTER</span>
+              <h2 id="recent-activity-title">Hoạt động gần đây</h2>
+              <p class="artist-panel-notification-summary">Một số hoạt động mẫu để xem trước.</p>
+            </div>
+            <span class="artist-panel-todo">TODO: API hoạt động</span>
+          </div>
+          <ul class="artist-panel-activity-list" data-activity-list aria-label="Hoạt động gần đây"></ul>
+        </section>
+
+        <section class="artist-panel-card artist-panel-section" aria-labelledby="artist-events-title">
+          <div class="artist-panel-section-heading">
+            <div class="artist-panel-section-title">
+              <span class="artist-panel-section-eyebrow">ARTIST ACTIVITIES</span>
+              <h2 id="artist-events-title">Sự kiện &amp; hoạt động</h2>
+              <p class="artist-panel-section-description">Lịch trình đồng bộ từ hồ sơ nghệ sĩ công khai.</p>
+            </div>
+            <a class="artist-panel-text-link" data-events-more href="artist-detail.html">Xem hồ sơ <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="artist-panel-events" data-upcoming-events aria-live="polite"></div>
+          <p class="artist-panel-empty" data-events-empty hidden>Chưa có sự kiện hoặc hoạt động nào được cập nhật.</p>
+        </section>
+      </main>
+
+      <footer class="artist-panel-footer">
+        <p>&copy; 2026 OWNIVERSE. ARTISTS × FANS × FOREVER.</p>
+      </footer>
+    </div>
+  </div>
+  <script src="js/common/artist-panel-shell.js"></script>
+  <script src="js/common/community-demo-data.js"></script>
+  <script src="js/pages/artist-account.js"></script>
 </body>
 </html>
