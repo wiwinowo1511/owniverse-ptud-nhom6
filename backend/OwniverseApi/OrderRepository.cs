@@ -695,7 +695,7 @@ public sealed class OrderRepository(string connectionString)
         {
             var exists = await connection.QuerySingleOrDefaultAsync<int?>(
                 new CommandDefinition(
-                    "SELECT 1 FROM public.paymenttransactions WHERE \"providertxnid\" = @Id LIMIT 1;",
+                    "SELECT 1 FROM public.paymenttransactions WHERE \"providertransactionid\" = @Id LIMIT 1;",
                     new { Id = providerTransactionId },
                     transaction,
                     cancellationToken: cancellationToken));
@@ -719,7 +719,7 @@ public sealed class OrderRepository(string connectionString)
 
             await connection.ExecuteAsync(
                 new CommandDefinition(
-                    "INSERT INTO public.paymenttransactions (\"paymentid\",\"providertxnid\",\"transferamount\",\"transfertype\",\"transactiondate\",\"rawpayload\",\"createdat\") VALUES (@PaymentId,@ProviderId,@Amount,'in',@TxDate,@Raw,CURRENT_TIMESTAMP);",
+                    "INSERT INTO public.paymenttransactions (\"paymentid\",\"providertransactionid\",\"transferamount\",\"transfertype\",\"transactiondate\",\"rawpayload\",\"createdat\") VALUES (@PaymentId,@ProviderId,@Amount,'in',@TxDate,@Raw,CURRENT_TIMESTAMP);",
                     new { PaymentId = payment.PaymentId, ProviderId = providerTransactionId, Amount = transferAmount, TxDate = transactionDate, Raw = rawPayload },
                     transaction,
                     cancellationToken: cancellationToken));
