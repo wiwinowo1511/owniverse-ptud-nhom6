@@ -16,6 +16,8 @@ const LOGIN_PAGE = "login.html";
 // Frontend deploy and local preview can run on a different origin from .NET API.
 // Set window.OWNIVERSE_API_BASE before auth.js to override the API URL.
 const API_BASE_URL = (() => {
+        // Backend rieng de kiem thu Shipping
+    return "https://owniverse-ptud-nhom6.onrender.com";
     if (Object.prototype.hasOwnProperty.call(window, "OWNIVERSE_API_BASE")) {
         return String(window.OWNIVERSE_API_BASE || "").replace(/\/$/, "");
     }
