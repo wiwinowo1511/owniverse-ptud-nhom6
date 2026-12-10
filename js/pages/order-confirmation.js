@@ -238,6 +238,15 @@
     document.getElementById("copy-payment-amount").addEventListener("click", function () {
       return copyValue(paymentAmount, "số tiền");
     });
+    document.getElementById("copy-bank-name").addEventListener("click", function () {
+      return copyValue(document.getElementById("bank-name").textContent, "tên ngân hàng");
+    });
+    document.getElementById("copy-bank-account").addEventListener("click", function () {
+      return copyValue(document.getElementById("bank-account").textContent, "số tài khoản");
+    });
+    document.getElementById("copy-bank-holder").addEventListener("click", function () {
+      return copyValue(document.getElementById("bank-holder").textContent, "tên chủ tài khoản");
+    });
     window.addEventListener("pagehide", function () {
       stopPolling();
       stopExpiryTimer();

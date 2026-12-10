@@ -135,9 +135,33 @@
             </div>
             <div class="ow-bank-transfer-info">
               <dl class="ow-bank-details" id="bank-details">
-                <div><dt>Ngân hàng</dt><dd id="bank-name"></dd></div>
-                <div><dt>Số tài khoản</dt><dd id="bank-account"></dd></div>
-                <div><dt>Chủ tài khoản</dt><dd id="bank-holder"></dd></div>
+                <div>
+                  <dt>Ngân hàng</dt>
+                  <dd class="ow-copyable-value">
+                    <span id="bank-name"></span>
+                    <button id="copy-bank-name" type="button" class="ow-copy-icon" aria-label="Sao chép tên ngân hàng" title="Sao chép tên ngân hàng">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+                    </button>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Số tài khoản</dt>
+                  <dd class="ow-copyable-value">
+                    <span id="bank-account"></span>
+                    <button id="copy-bank-account" type="button" class="ow-copy-icon" aria-label="Sao chép số tài khoản" title="Sao chép số tài khoản">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+                    </button>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Chủ tài khoản</dt>
+                  <dd class="ow-copyable-value">
+                    <span id="bank-holder"></span>
+                    <button id="copy-bank-holder" type="button" class="ow-copy-icon" aria-label="Sao chép tên chủ tài khoản" title="Sao chép tên chủ tài khoản">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+                    </button>
+                  </dd>
+                </div>
                 <div><dt>Mã đơn hàng</dt><dd id="bank-order-code"></dd></div>
               </dl>
               <div class="ow-transfer-code">

@@ -212,7 +212,8 @@
 .ow-copy-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ow-copy-icon:hover, .ow-payment-actions button:hover { background: #f5f3ff; }
 .ow-copy-icon:disabled, .ow-payment-actions button:disabled { opacity: .55; cursor: not-allowed; }
-.ow-copyable-value { display: inline-flex; align-items: center; justify-content: flex-end; gap: 9px; }
+.ow-copyable-value { display: inline-flex; min-width: 0; align-items: center; justify-content: flex-end; gap: 9px; }
+.ow-copyable-value > span { min-width: 0; overflow-wrap: anywhere; }
 .ow-bank-qr-note { margin: 14px 0 0; color: #7a4b00; font-size: 12px; line-height: 1.6; }
 .ow-payment-status { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e4ddf7; }
 .ow-payment-status > p { color: #344054; font-size: 13px; line-height: 1.6; }

@@ -24,12 +24,12 @@
     sw = starsCv.offsetWidth; sh = starsCv.offsetHeight;
     starsCv.width = sw * d; starsCv.height = sh * d;
     sx.setTransform(d, 0, 0, d, 0, 0);
-    stars = Array.from({ length: Math.min(2600, Math.round(sw * sh / 1200)) }, () => {
+    stars = Array.from({ length: Math.min(1700, Math.round(sw * sh / 1800)) }, () => {
       const k = Math.random();
       return {
         x: Math.random() * sw, y: Math.random() * sh, r: Math.random() * 1.5 + 0.3,
         p: Math.random() * 6.28, v: Math.random() * 0.045 + 0.008,
-        big: k < 0.07, hero: k < 0.012, c: tints[(Math.random() * tints.length) | 0]
+        big: k < 0.045, hero: k < 0.007, c: tints[(Math.random() * tints.length) | 0]
       };
     });
   }
