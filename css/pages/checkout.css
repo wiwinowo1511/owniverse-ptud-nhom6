@@ -511,19 +511,57 @@
   line-height: 1.45;
 }
 .ow-bank-transfer-layout {
-  grid-template-columns: minmax(170px, 208px) minmax(0, 1fr);
+  grid-template-columns: minmax(250px, 280px) minmax(0, 1fr);
   align-items: start;
-  gap: 20px;
+  gap: 24px;
   margin-top: 20px;
 }
 .ow-bank-qr-frame {
-  padding: 7px;
-  border: 1px solid rgba(205, 190, 255, .6);
-  border-radius: 13px;
-  background: #fff;
-  box-shadow: 0 0 30px rgba(139, 92, 246, .17);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+  padding: 14px;
+  border: 1px solid rgba(205, 190, 255, .3);
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(30, 18, 57, .88), rgba(71, 36, 105, .72));
+  box-shadow: 0 0 28px rgba(139, 92, 246, .2), inset 0 0 22px rgba(196, 132, 252, .08);
 }
-.ow-bank-qr-image { border-radius: 7px; }
+.ow-bank-qr-frame::before {
+  position: absolute;
+  z-index: 0;
+  inset: -2px;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(
+    transparent 0deg,
+    transparent 270deg,
+    rgba(168, 85, 247, .45) 305deg,
+    #a855f7 330deg,
+    #f0abfc 348deg,
+    transparent 360deg
+  );
+  content: "";
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  filter: drop-shadow(0 0 5px rgba(192, 132, 252, .7));
+  animation: ow-qr-border-orbit 4s linear infinite;
+}
+.ow-bank-qr-image {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: #fff;
+  object-fit: contain;
+}
+@keyframes ow-qr-border-orbit { to { transform: rotate(1turn); } }
 .ow-bank-transfer-info { min-width: 0; }
 .ow-bank-details { gap: 0; }
 .ow-bank-details div {
@@ -733,7 +771,7 @@
   .ow-payment-hero { align-items: flex-start; flex-direction: column; gap: 12px; padding: 15px; }
   .ow-payment-countdown { width: 100%; padding: 10px 0 0; border-top: 1px solid rgba(192, 132, 252, .22); border-left: 0; }
   .ow-bank-transfer-layout { grid-template-columns: minmax(0, 1fr); }
-  .ow-bank-qr-frame { width: min(100%, 240px); margin-inline: auto; }
+  .ow-bank-qr-frame { width: min(100%, 280px); margin-inline: auto; }
   .ow-bank-details div { align-items: flex-start; }
   .ow-bank-details dd { text-align: left; }
   .ow-order-summary { padding: 19px 16px; }
@@ -741,6 +779,7 @@
 @media (prefers-reduced-motion: reduce) {
   .checkout-theme::before,
   .ow-confirm-status::before,
+  .ow-bank-qr-frame::before,
   .ow-payment-poll::after { animation: none; }
   .ow-payment-poll::after { transform: none; }
 }
@@ -768,7 +807,7 @@
   .ow-confirm-details div { display: block; }
   .ow-confirm-details dd { text-align: left; margin-top: 3px; }
   .ow-bank-transfer-layout { grid-template-columns: minmax(0,1fr); }
-  .ow-bank-qr, .ow-bank-qr-frame { max-width: 220px; margin-inline: auto; }
+  .ow-bank-qr, .ow-bank-qr-frame { max-width: 280px; margin-inline: auto; }
   .ow-bank-details div { display: block; }
   .ow-bank-details dd { margin-top: 2px; text-align: left; }
   .ow-payment-code-row dd { justify-content: flex-start; flex-wrap: wrap; }

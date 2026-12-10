@@ -54,7 +54,7 @@
       qrUrl.searchParams.set("bank", BANK.bankCode);
       qrUrl.searchParams.set("amount", String(Number(amount)));
       qrUrl.searchParams.set("des", code);
-      qrUrl.searchParams.set("template", "compact");
+      qrUrl.searchParams.set("template", "qronly");
       qrUrl.searchParams.set("showinfo", "true");
       qrUrl.searchParams.set("fullacc", "true");
       qrUrl.searchParams.set("holder", BANK.accountName);
@@ -141,7 +141,10 @@
       status.dataset.paymentState = normalized;
       if (normalized === "paid") {
         status.textContent = "ĐÃ THANH TOÁN";
-        title.textContent = "Thanh toán thành công";
+        title.textContent = "Đặt hàng thành công";
+        intro.textContent = "Đơn hàng đã được tạo và SePay xác nhận thanh toán thành công.";
+        paymentPanel.hidden = true;
+        confirmationGrid.classList.add("is-cod");
         stopPolling();
         stopExpiryTimer();
       } else if (normalized === "expired" || normalized === "failed" ||

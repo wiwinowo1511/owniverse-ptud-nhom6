@@ -135,7 +135,7 @@ Nếu giao dịch hợp lệ, Backend cập nhật Payment thành Paid.
 
 **Bước 8: Xác nhận trên giao diện**
 
-Frontend polling trạng thái thanh toán và hiển thị thông báo thành công.
+Frontend polling trạng thái thanh toán; khi nhận Paid, tự chuyển cùng trang sang màn hình hoàn tất đơn tương tự luồng COD.
 
 ## 4. THIẾT KẾ BACKEND
 
@@ -264,7 +264,7 @@ Giao diện thanh toán hiển thị:
 - Thời gian còn lại.
 - Trạng thái thanh toán.
 
-Trong cấu hình QR tĩnh hiện tại, người dùng cần nhập số tiền và payment code thủ công sau khi quét QR. Không gửi thông tin tài khoản lên dịch vụ tạo QR bên thứ ba.
+QR động được tạo qua `vietqr.app` với số tài khoản nhận, số tiền và payment code riêng của payment attempt. Các giá trị này nằm trong URL tạo ảnh QR.
 
 ### 6.3. Payment Status
 
@@ -274,9 +274,8 @@ Chu kỳ polling đề xuất: 3 giây/lần.
 
 Khi nhận được Paid:
 - Dừng polling.
-- Hiển thị xác nhận thành công.
-- Hiển thị mã đơn hàng.
-- Điều hướng đến trang chi tiết đơn hàng nếu phù hợp.
+- Ẩn khu vực chuyển khoản và hiển thị màn hình hoàn tất đơn cùng thông tin đơn hàng.
+- Giữ nguyên trang xác nhận; không đổi payment method thành COD.
 
 Frontend không được tự đánh dấu đơn hàng đã thanh toán.
 
