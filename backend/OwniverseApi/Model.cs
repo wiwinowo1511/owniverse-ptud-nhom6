@@ -301,3 +301,8 @@ public class PaymentTransaction
     public string? RawPayload { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
+
+public record ArtistNotificationView(
+    int NotificationId, string Type, int? PostId, int? CommentId, int? ActorId,
+    string? ActorName, string? PostContent, string? CommentContent,
+    bool IsRead, DateTime CreatedAt);

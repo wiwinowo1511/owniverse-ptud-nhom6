@@ -63,6 +63,9 @@ public sealed class CommunityRepository(string connectionString)
 
     public async Task<List<CommunityPostView>> GetPostsAsync(int communityId, string? section, int? userId, CancellationToken ct, int limit = 50, int offset = 0, bool includeHidden = false, int? postId = null)
     {
+        if (section is not null && section != "Fan" && section != "Artist")
+            throw new ArgumentException("Section không hợp lệ", nameof(section));
+
         const string sql = """
             SELECT p."postid",p."communityid",p."authorid",u."fullname" AS AuthorName,p."section",p."content",p."ispinned",p."status",
                    p."createdat",p."updatedat",
@@ -82,7 +85,7 @@ public sealed class CommunityRepository(string connectionString)
         var posts = (await db.QueryAsync<CommunityPostView>(sql, new { CommunityId = communityId, Section = section, UserId = userId, Limit = limit, Offset = offset, IncludeHidden = includeHidden, PostId = postId })).ToList();
         if (posts.Count == 0) return posts;
         var mediaRows = await db.QueryAsync<dynamic>(
-            "SELECT \"postid\",\"mediaid\",\"mediatype\",\"mediaurl\",\"sortorder\" FROM public.postmedia WHERE \"postid\" IN @PostIds ORDER BY \"sortorder\",\"mediaid\"",
+            "SELECT \"postid\",\"mediaid\",\"mediatype\",\"mediaurl\",\"sortorder\" FROM public.postmedia WHERE \"postid\" = ANY(@PostIds) ORDER BY \"sortorder\",\"mediaid\"",
             new { PostIds = posts.Select(post => post.PostId).ToArray() });
         foreach (var row in mediaRows)
         {
