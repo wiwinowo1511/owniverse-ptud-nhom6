@@ -509,26 +509,39 @@ function createCommunityPost(post, artist, isOfficial) {
   likeButton.className = "post-action post-like-button";
   likeButton.type = "button";
   likeButton.disabled = !canFanInteract() || Boolean(post.isDemo);
-  likeButton.setAttribute("aria-pressed", "false");
+  likeButton.setAttribute("aria-pressed", String(Boolean(post.likedByMe)));
+  likeButton.classList.toggle("is-liked", Boolean(post.likedByMe));
   let likes = Number(post.likes) || 0;
   renderPostAction(
     likeButton,
     "heart",
-    "Thích",
+    post.likedByMe ? "Đã thích" : "Thích",
     likes
   );
-  likeButton.addEventListener("click", function () {
+  likeButton.addEventListener("click", async function () {
     if (!canFanInteract()) return;
     const liked = likeButton.getAttribute("aria-pressed") !== "true";
-    likeButton.setAttribute("aria-pressed", String(liked));
-    likeButton.classList.toggle("is-liked", liked);
-    likes += liked ? 1 : -1;
-    renderPostAction(
-      likeButton,
-      "heart",
-      liked ? "Đã thích" : "Thích",
-      likes
-    );
+    likeButton.disabled = true;
+    try {
+      await apiRequest("/api/posts/" + encodeURIComponent(post.apiPostId) + "/like", {
+        method: liked ? "POST" : "DELETE",
+        auth: true
+      });
+      post.likedByMe = liked;
+      likeButton.setAttribute("aria-pressed", String(liked));
+      likeButton.classList.toggle("is-liked", liked);
+      likes = Math.max(0, likes + (liked ? 1 : -1));
+      renderPostAction(
+        likeButton,
+        "heart",
+        liked ? "Đã thích" : "Thích",
+        likes
+      );
+    } catch (error) {
+      window.alert(error.message || "Không thể cập nhật lượt thích.");
+    } finally {
+      likeButton.disabled = !canFanInteract();
+    }
   });
 
   const commentButton = document.createElement("button");
@@ -575,32 +588,70 @@ function createCommunityPost(post, artist, isOfficial) {
   commentForm.append(commentInput, commentField, commentSubmit);
   const commentsList = document.createElement("ul");
   commentsList.className = "post-comments-list";
-  commentForm.addEventListener("submit", function (event) {
+  async function loadComments() {
+    commentsList.replaceChildren();
+    try {
+      const comments = await apiRequest(
+        "/api/posts/" + encodeURIComponent(post.apiPostId) + "/comments",
+        { auth: true }
+      );
+      if (!Array.isArray(comments)) throw new Error("Dữ liệu bình luận không hợp lệ.");
+      comments.forEach(function (comment) {
+        const item = document.createElement("li");
+        const name = document.createElement("strong");
+        name.textContent = String(communityApiField(comment, "authorName") || "Thành viên");
+        item.append(name, document.createTextNode(" " + String(communityApiField(comment, "content") || "")));
+        commentsList.appendChild(item);
+      });
+      post.comments = comments.length;
+      renderPostAction(
+        commentButton,
+        "comment",
+        "Bình luận",
+        comments.length
+      );
+      if (comments.length === 0) {
+        const empty = document.createElement("li");
+        empty.textContent = "Chưa có bình luận.";
+        commentsList.appendChild(empty);
+      }
+    } catch (error) {
+      const item = document.createElement("li");
+      item.textContent = error.message || "Không thể tải bình luận.";
+      commentsList.appendChild(item);
+    }
+  }
+  commentForm.addEventListener("submit", async function (event) {
     event.preventDefault();
     if (!canFanInteract()) return;
     const value = commentField.value.trim();
     if (!value) return;
-    const item = document.createElement("li");
-    const name = document.createElement("strong");
-    name.textContent = "Bạn";
-    item.append(name, document.createTextNode(" " + value));
-    commentsList.appendChild(item);
-    post.comments = (Number(post.comments) || 0) + 1;
-    renderPostAction(
-      commentButton,
-      "comment",
-      "Bình luận",
-      Number(post.comments) || 0
-    );
-    commentField.value = "";
-    commentField.focus();
+    const submit = commentForm.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      await apiRequest("/api/posts/" + encodeURIComponent(post.apiPostId) + "/comments", {
+        method: "POST",
+        auth: true,
+        body: { content: value, parentCommentId: null }
+      });
+      commentField.value = "";
+      await loadComments();
+      commentField.focus();
+    } catch (error) {
+      window.alert(error.message || "Không thể gửi bình luận.");
+    } finally {
+      submit.disabled = false;
+    }
   });
   commentsArea.append(commentForm, commentsList);
   article.appendChild(commentsArea);
 
   commentButton.addEventListener("click", function () {
     commentsArea.hidden = !commentsArea.hidden;
-    if (!commentsArea.hidden) commentField.focus();
+    if (!commentsArea.hidden) {
+      loadComments();
+      commentField.focus();
+    }
   });
 
   let shareResetTimer;
@@ -663,7 +714,8 @@ function mapCommunityPost(post) {
     image: communityApiField(firstMedia, "mediaUrl") || "",
     mediaType: String(communityApiField(firstMedia, "mediaType") || "").toLowerCase(),
     likes: Number(communityApiField(post, "likeCount")) || 0,
-    comments: Number(communityApiField(post, "commentCount")) || 0
+    comments: Number(communityApiField(post, "commentCount")) || 0,
+    likedByMe: Boolean(communityApiField(post, "likedByMe"))
   };
 }
 
@@ -920,10 +972,13 @@ async function initArtistCommunity() {
   };
 
   try {
-    const [allCommunities, joinedCommunities] = await Promise.all([
-      apiRequest("/api/communities", { auth: true }),
-      apiRequest("/api/users/me/communities", { auth: true })
-    ]);
+    const allCommunities = await apiRequest("/api/communities");
+    let joinedCommunities = [];
+    try {
+      joinedCommunities = await apiRequest("/api/users/me/communities", { auth: true });
+    } catch (error) {
+      console.warn("Không thể tải danh sách cộng đồng đã tham gia:", error);
+    }
 
     const community = (Array.isArray(allCommunities) ? allCommunities : [])
       .find(item =>

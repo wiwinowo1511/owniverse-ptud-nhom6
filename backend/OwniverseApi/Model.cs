@@ -273,3 +273,7 @@ public record CommunityMediaView(int MediaId, string MediaType, string MediaUrl,
 public record CommunityCommentView(
     int CommentId, int PostId, int UserId, string AuthorName, int? ParentCommentId,
     string Content, DateTime CreatedAt, DateTime? UpdatedAt);
+public record ArtistNotificationView(
+    int NotificationId, string Type, int? PostId, int? CommentId, int? ActorId,
+    string? ActorName, string? PostContent, string? CommentContent,
+    bool IsRead, DateTime CreatedAt);

@@ -25,31 +25,64 @@
       element.textContent = initials(name);
     });
 
+   
     const sidebarToggle = document.querySelector("[data-sidebar-toggle]");
-    if (sidebarToggle) {
+    const sidebar = document.querySelector("#artist-panel-sidebar");
+    const toggleIcon = sidebarToggle?.querySelector(".artist-panel-sidebar-toggle-icon");
+
+    if (sidebarToggle && page && sidebar) {
+      function setSidebar(open) {
+        page.classList.toggle("is-sidebar-open", open);
+
+        sidebarToggle.setAttribute("aria-expanded", String(open));
+        sidebarToggle.setAttribute(
+          "aria-label",
+          open ? "Đóng menu điều hướng" : "Mở menu điều hướng"
+        );
+
+        if (toggleIcon) {
+          toggleIcon.textContent = open ? "←" : "→";
+        }
+      }
+
+      // Mặc định đóng sidebar khi tải trang
+      setSidebar(false);
+
       sidebarToggle.addEventListener("click", function () {
-        const expanded = sidebarToggle.getAttribute("aria-expanded") !== "true";
-        sidebarToggle.setAttribute("aria-expanded", String(expanded));
-        sidebarToggle.setAttribute("aria-label", expanded ? "Đóng menu" : "Mở menu");
-        page.classList.toggle("is-nav-open", expanded);
+        const isOpen = page.classList.contains("is-sidebar-open");
+        setSidebar(!isOpen);
       });
 
+      // Đóng sidebar khi chọn một mục điều hướng
       document.querySelectorAll(".artist-panel-nav a").forEach(function (link) {
         link.addEventListener("click", function () {
-          page.classList.remove("is-nav-open");
-          sidebarToggle.setAttribute("aria-expanded", "false");
-          sidebarToggle.setAttribute("aria-label", "Mở menu");
+          setSidebar(false);
         });
       });
 
+      // Đóng sidebar khi nhấn Escape
+      document.addEventListener("keydown", function (event) {
+        if (
+          event.key === "Escape" &&
+          page.classList.contains("is-sidebar-open")
+        ) {
+          setSidebar(false);
+        }
+      });
+
+      // Trên màn hình nhỏ, bấm ra ngoài sidebar sẽ đóng menu
       page.addEventListener("click", function (event) {
-        if (page.classList.contains("is-nav-open") && event.target === page) {
-          page.classList.remove("is-nav-open");
-          sidebarToggle.setAttribute("aria-expanded", "false");
-          sidebarToggle.setAttribute("aria-label", "Mở menu");
+        if (
+          window.innerWidth <= 700 &&
+          page.classList.contains("is-sidebar-open") &&
+          !sidebar.contains(event.target) &&
+          !sidebarToggle.contains(event.target)
+        ) {
+          setSidebar(false);
         }
       });
     }
+
 
     const notificationButton = document.querySelector("[data-notification-toggle]");
     const notificationPopover = document.querySelector("[data-notification-popover]");

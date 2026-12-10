@@ -51,7 +51,14 @@ public sealed class CommunityRepository(string connectionString)
 
     public async Task<List<CommunityPostView>> GetPostsAsync(int communityId, string? section, int? userId, CancellationToken ct)
     {
-        const string sql = """
+        var sectionPredicate = section switch
+        {
+            null => "",
+            "Fan" => " AND p.\"section\"='Fan'",
+            "Artist" => " AND p.\"section\"='Artist'",
+            _ => throw new ArgumentException("Section không hợp lệ", nameof(section))
+        };
+        var sql = $$"""
             SELECT p."postid",p."communityid",p."authorid",u."fullname" AS AuthorName,p."section",p."content",p."ispinned",p."status",
                    p."createdat",p."updatedat",
                    (SELECT COUNT(1) FROM public.postlikes l WHERE l."postid"=p."postid") AS LikeCount,
@@ -60,14 +67,14 @@ public sealed class CommunityRepository(string connectionString)
                        (SELECT 1 FROM public.postlikes mine WHERE mine."postid"=p."postid" AND mine."userid"=@UserId)
                        THEN 1 ELSE 0 END AS boolean) AS LikedByMe
             FROM public.posts p JOIN public.users u ON u."userid"=p."authorid"
-            WHERE p."communityid"=@CommunityId AND p."status"='Visible' AND (@Section IS NULL OR p."section"=@Section)
+            WHERE p."communityid"=@CommunityId AND p."status"='Visible'{{sectionPredicate}}
             ORDER BY p."ispinned" DESC,p."createdat" DESC,p."postid" DESC;
             """;
         await using var db = new NpgsqlConnection(connectionString);
-        var posts = (await db.QueryAsync<CommunityPostView>(sql, new { CommunityId = communityId, Section = section, UserId = userId })).ToList();
+        var posts = (await db.QueryAsync<CommunityPostView>(sql, new { CommunityId = communityId, UserId = userId })).ToList();
         if (posts.Count == 0) return posts;
         var mediaRows = await db.QueryAsync<dynamic>(
-            "SELECT \"postid\",\"mediaid\",\"mediatype\",\"mediaurl\",\"sortorder\" FROM public.postmedia WHERE \"postid\" IN @PostIds ORDER BY \"sortorder\",\"mediaid\"",
+            "SELECT \"postid\",\"mediaid\",\"mediatype\",\"mediaurl\",\"sortorder\" FROM public.postmedia WHERE \"postid\" = ANY(@PostIds) ORDER BY \"sortorder\",\"mediaid\"",
             new { PostIds = posts.Select(post => post.PostId).ToArray() });
         foreach (var row in mediaRows)
         {
