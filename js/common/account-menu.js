@@ -87,6 +87,10 @@
                 } catch (err) { busy = false; exit.disabled = false; window.alert(err.message || 'Không thể đăng xuất.'); }
             });
         }
+        function isAdminSession() {
+            const user = isLoggedIn() ? getCurrentUser() : null;
+            return String(user?.role || '').toLowerCase() === 'admin';
+        }
         function position() {
             if (!active || popup.hidden) return;
             const r = active.getBoundingClientRect();
@@ -109,15 +113,23 @@
         function scheduleClose() { clearTimeout(timer); timer = setTimeout(() => { if (!popup.matches(':hover') && !active?.matches(':hover') && !popup.contains(document.activeElement)) close(); }, 220); }
         avatars.forEach(avatar => {
             avatar.setAttribute('aria-controls', popup.id); avatar.setAttribute('aria-expanded', 'false');
-            avatar.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') open(avatar); });
+            avatar.addEventListener('pointerenter', e => {
+                if (e.pointerType === 'mouse' && !isAdminSession()) open(avatar);
+            });
             avatar.addEventListener('pointerleave', scheduleClose);
             // Capture before auth.js's normal click redirect; existing link stays intact as fallback.
             avatar.addEventListener('click', e => {
                 e.preventDefault(); e.stopImmediatePropagation();
+                if (isAdminSession()) {
+                    close();
+                    window.location.href = new URL('admin.html#dashboard', root).href;
+                    return;
+                }
                 if (active === avatar && !popup.hidden && (e.detail === 0 || !matchMedia('(hover: hover) and (pointer: fine)').matches)) close();
                 else { open(avatar); if (e.detail === 0) links.querySelector('a,button')?.focus(); }
             }, true);
             avatar.addEventListener('keydown', e => {
+                if (isAdminSession()) return;
                 if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey && active === avatar && !popup.hidden)) { e.preventDefault(); open(avatar); links.querySelector('a,button')?.focus(); }
             });
         });
