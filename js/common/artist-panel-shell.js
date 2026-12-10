@@ -26,10 +26,14 @@
     });
     const sidebarToggle = document.querySelector("[data-sidebar-toggle]");
     const sidebar = document.querySelector("#artist-panel-sidebar");
-    const toggleIcon = sidebarToggle?.querySelector(".artist-panel-sidebar-toggle-icon");
+    const openIcon = sidebarToggle?.querySelector("[data-sidebar-toggle-open]");
+    const closeIcon = sidebarToggle?.querySelector("[data-sidebar-toggle-close]");
 
     if (sidebarToggle && page && sidebar) {
-      function setSidebar(open) {
+      const sidebarStorageKey = "owniverse_artist_sidebar_state_v1";
+      const mobileQuery = window.matchMedia("(max-width: 700px)");
+
+      function setSidebar(open, persist) {
         page.classList.toggle("is-sidebar-open", open);
 
         sidebarToggle.setAttribute("aria-expanded", String(open));
@@ -38,45 +42,51 @@
           open ? "Đóng menu điều hướng" : "Mở menu điều hướng"
         );
 
-        if (toggleIcon) {
-          toggleIcon.textContent = open ? "←" : "→";
+        if (openIcon) openIcon.hidden = open;
+        if (closeIcon) closeIcon.hidden = !open;
+        if (persist && !mobileQuery.matches) {
+          localStorage.setItem(sidebarStorageKey, open ? "open" : "closed");
         }
       }
 
-      // Mặc định đóng sidebar khi tải trang
-      setSidebar(false);
+      setSidebar(!mobileQuery.matches &&
+        localStorage.getItem(sidebarStorageKey) === "open", false);
 
       sidebarToggle.addEventListener("click", function () {
         const isOpen = page.classList.contains("is-sidebar-open");
-        setSidebar(!isOpen);
+        setSidebar(!isOpen, true);
       });
 
-      // Đóng sidebar khi chọn một mục điều hướng
       document.querySelectorAll(".artist-panel-nav a").forEach(function (link) {
         link.addEventListener("click", function () {
-          setSidebar(false);
+          if (mobileQuery.matches) setSidebar(false, false);
         });
       });
 
-      // Đóng sidebar khi nhấn Escape
       document.addEventListener("keydown", function (event) {
         if (
           event.key === "Escape" &&
           page.classList.contains("is-sidebar-open")
         ) {
-          setSidebar(false);
+          setSidebar(false, true);
         }
       });
 
-      // Trên màn hình nhỏ, bấm ra ngoài sidebar sẽ đóng menu
       page.addEventListener("click", function (event) {
-        if (
-          window.innerWidth <= 700 &&
+        if (mobileQuery.matches &&
           page.classList.contains("is-sidebar-open") &&
           !sidebar.contains(event.target) &&
           !sidebarToggle.contains(event.target)
         ) {
-          setSidebar(false);
+          setSidebar(false, false);
+        }
+      });
+
+      window.addEventListener("resize", function () {
+        if (mobileQuery.matches) {
+          setSidebar(false, false);
+        } else {
+          setSidebar(localStorage.getItem(sidebarStorageKey) === "open", false);
         }
       });
     }

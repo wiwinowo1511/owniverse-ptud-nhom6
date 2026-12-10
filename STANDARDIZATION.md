@@ -109,10 +109,10 @@ js/
 
 ## 4. DATABASE / SQL (Neon PostgreSQL)
 
-- Schema nằm trong `database/create-database-postgresql.sql`.
+- Schema nằm trong `database/create-database-postgresql.sql`; cập nhật DB hiện có bằng migration trong `database/`.
 - Không được đổi schema mà không thông báo team.
 - Migrate dữ liệu mẫu: `database/seed-data-postgresql.sql`.
-- Tên bảng: `public.users`, `public.artists`, `public.categories`, `public.products`, `public.communities`, `public.communitymembers`, `public.artistapidata`, `public.productvariants`, `public.productimages`, `public.carts`, `public.cartitems`, `public.orders`, `public.orderitems`, `public.passwordresettokens`.
+- Tên bảng: `public.users`, `public.artists`, `public.artistevents`, `public.categories`, `public.products`, `public.communities`, `public.communitymembers`, `public.artistapidata`, `public.productvariants`, `public.productimages`, `public.carts`, `public.cartitems`, `public.orders`, `public.orderitems`, `public.passwordresettokens`.
 - Tên cột: snake_case, viết hoa đầu trong SQL (`"userid"`, `"artistid"`).
 - Không được xóa hoặc reset dữ liệu production khi đang chạy.
 
@@ -156,12 +156,11 @@ js/
 ## 7. KIỂM THỬ (TEST)
 
 - Chạy `dotnet build` trước khi commit. Bắt buộc 0 warning, 0 error.
-- Chạy `test-api.ps1` khi backend đã khởi động và kết nối Neon PostgreSQL.
-- Port backend mặc định: `3000` (theo `test-api.ps1`).
-- Tài khoản demo test:
-  - `customer@owniverse.com` / `Customer123`
-  - `admin@owniverse.com` / `admin123`
-  - `kairo@owniverse.com` / `Artist123`
+- Chạy `test-api.ps1` chỉ với database/Neon branch cô lập; script tạo tài khoản, đơn hàng và thay đổi tồn kho.
+- Port backend mặc định local: `5055`.
+- Admin demo chỉ tự bootstrap ở Development khi dùng PostgreSQL localhost.
+- Artist demo KAIRO chỉ được tạo/kích hoạt khi bật `ArtistBootstrap:Enabled` và đặt `ArtistBootstrap:Password` bằng User Secrets; không có mật khẩu demo hard-code.
+- `TestDataBootstrap` không tự chạy; không giả định customer demo có sẵn.
 - Mọi test FAIL phải được ghi lại và xử lý trước khi merge.
 
 ---

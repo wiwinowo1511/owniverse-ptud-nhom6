@@ -7,6 +7,10 @@
   <meta name="description" content="Quản lý hồ sơ nghệ sĩ OWNIVERSE.">
   <title>Hồ sơ nghệ sĩ | OWNIVERSE</title>
   <link rel="icon" href="../images/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="../images/icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../images/icons/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="../images/icons/apple-touch-icon.png">
+  <link rel="manifest" href="../images/icons/site.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
@@ -28,15 +32,15 @@
       <div class="artist-panel-nav-group">
         <span class="artist-panel-nav-heading">QUẢN LÝ</span>
         <nav class="artist-panel-nav" aria-label="Quản lý">
-          <a href="dashboard.html"><span aria-hidden="true">▦</span>Tổng quan</a>
-          <a class="is-active" href="profile.html" aria-current="page"><span aria-hidden="true">◎</span>Hồ sơ nghệ sĩ</a>
-          <a href="community.html"><span aria-hidden="true">◇</span>Cộng đồng</a>
+          <a href="dashboard.html"><svg class="artist-panel-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>Tổng quan</a>
+          <a class="is-active" href="profile.html" aria-current="page"><svg class="artist-panel-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.3-7 8-7s8 2.8 8 7"/></svg>Hồ sơ nghệ sĩ</a>
+          <a href="community.html"><svg class="artist-panel-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5a6.5 6.5 0 0 1 13 0V20"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14a5.2 5.2 0 0 1 3.5 4.9V20"/></svg>Cộng đồng</a>
         </nav>
       </div>
       <div class="artist-panel-nav-group">
         <span class="artist-panel-nav-heading">HỆ THỐNG</span>
         <nav class="artist-panel-nav" aria-label="Tài khoản">
-          <a href="settings.html"><span aria-hidden="true">⚙</span>Cài đặt</a>
+          <a href="settings.html"><svg class="artist-panel-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.7 1.7 0 0 0-1.8.2l-.2.1h-3.6l-.1-.2a1.7 1.7 0 0 0-1.5-1.1 1.7 1.7 0 0 0-1.6.7l-.1.2-3.1-1.8.1-.2a1.7 1.7 0 0 0-.2-1.8l-.1-.2v-3.6l.2-.1a1.7 1.7 0 0 0 1.1-1.5 1.7 1.7 0 0 0-.7-1.6l-.2-.1 1.8-3.1.2.1a1.7 1.7 0 0 0 1.8-.2l.2-.1h3.6l.1.2a1.7 1.7 0 0 0 1.5 1.1 1.7 1.7 0 0 0 1.6-.7l.1-.2 3.1 1.8-.1.2a1.7 1.7 0 0 0 .2 1.8l.1.2v3.6l-.2.1a1.7 1.7 0 0 0-.7.9"/></svg>Cài đặt</a>
         </nav>
       </div>
       <div class="artist-panel-sidebar-bottom">
@@ -53,7 +57,10 @@
 
     <div class="artist-panel-main">
       <header class="artist-panel-header">
-        <button class="artist-panel-menu-toggle" type="button" data-sidebar-toggle aria-controls="artist-panel-sidebar" aria-expanded="false" aria-label="Mở menu">☰</button>
+        <button class="artist-panel-sidebar-toggle" type="button" data-sidebar-toggle aria-controls="artist-panel-sidebar" aria-expanded="false" aria-label="Mở menu điều hướng">
+          <svg class="artist-panel-sidebar-toggle-icon" data-sidebar-toggle-open viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          <svg class="artist-panel-sidebar-toggle-icon" data-sidebar-toggle-close viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" hidden><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
         <h1>TRANG NGHỆ SĨ</h1>
         <form class="artist-panel-search" role="search" data-panel-search>
           <label class="artist-panel-visually-hidden" for="artist-panel-search-input">Tìm trong hồ sơ</label>
@@ -236,6 +243,10 @@
                   <label class="artist-profile-field">
                     <span>YouTube</span>
                     <input name="youtube" type="url" inputmode="url" placeholder="https://youtube.com/...">
+                  </label>
+                  <label class="artist-profile-field">
+                    <span>TikTok</span>
+                    <input name="tiktok" type="url" inputmode="url" placeholder="https://tiktok.com/@...">
                   </label>
                 </div>
               </div>

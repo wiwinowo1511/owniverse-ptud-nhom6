@@ -65,6 +65,12 @@
       event.preventDefault();
       try {
         await apiRequest("/api/users/me/notifications/" + encodeURIComponent(id) + "/read", { method: "PATCH", auth: true });
+        rows = rows.map(function (row) {
+          return String(value(row, "notificationId")) === String(id)
+            ? Object.assign({}, row, { isRead: true })
+            : row;
+        });
+        render();
       } catch (error) { console.warn("Không thể cập nhật thông báo đã đọc", error); }
       window.location.assign(link.href);
     });
@@ -124,7 +130,10 @@
     const trigger = document.querySelector("[data-notification-toggle]");
     if (trigger) trigger.setAttribute("aria-label", unreadCount ? "Thông báo, " + unreadCount + " chưa đọc" : "Thông báo");
     const badge = document.querySelector("[data-notification-count]");
-    if (badge) badge.textContent = String(unreadCount);
+    if (badge) {
+      badge.textContent = String(unreadCount);
+      badge.hidden = unreadCount === 0;
+    }
 
     const actions = document.querySelector(".site-header__actions");
     const cartLink = actions && actions.querySelector('a[href="cart.html"]');
@@ -147,6 +156,9 @@
       renderList(dropdown.querySelector("[data-recent-notifications]"), rows.slice(0, 5), true);
       markAllButton(dropdown, "site-header__notification-mark-all");
     }
+    window.dispatchEvent(new CustomEvent("owniverse-notifications-updated", {
+      detail: { rows: rows.slice(), errorMessage: errorMessage }
+    }));
   }
 
   function init() {

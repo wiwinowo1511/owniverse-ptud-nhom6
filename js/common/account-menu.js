@@ -57,7 +57,7 @@
                 item('Đăng nhập', 'user', 'login.html'); item('Đăng ký', 'user', 'register.html'); return;
             }
             if (role === 'admin') item('Trang quản trị', 'shield', 'admin.html');
-            else if (role === 'artist') item('Tài khoản nghệ sĩ', 'user', 'artist-account.html');
+            else if (role === 'artist') item('Tài khoản nghệ sĩ', 'user', 'artist-panel/dashboard.html');
             else if (role === 'customer') {
                 [['Tài khoản của tôi', 'user', 'overview'], ['Đơn hàng của tôi', 'bag', 'orders'], ['Sản phẩm yêu thích', 'heart', 'wishlist'], ['Sổ địa chỉ', 'pin', 'addresses'], ['Cộng đồng của tôi', 'users', 'communities'], ['Bảo mật tài khoản', 'shield', 'security']].forEach(([label, icon, tab]) => item(label, icon, 'account.html#' + tab));
             }

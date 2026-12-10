@@ -1,9 +1,7 @@
 // =====================================================
 // DỮ LIỆU MẪU: nghệ sĩ, tài khoản, danh mục, sản phẩm
 //
-// TODO-DB: khi có database thật, các dữ liệu này sẽ nằm trong
-// các bảng (Artists, ArtistTimeline, ArtistActivities, ArtistMusicVideos...)
-// và file này có thể xóa đi.
+// Sự kiện nghệ sĩ được seed và đọc từ public.artistevents.
 // =====================================================
 
 static class SeedData
@@ -46,39 +44,6 @@ static class SeedData
                 new TimelineItem { Year = "5.2026", Title = "Expanding Horizons", Description = "Mở rộng hoạt động biểu diễn, phát triển merchandise cá nhân và tổ chức fan meeting đầu tiên." },
                 new TimelineItem { Year = "8.2026", Title = "First Full Album", Description = "Phát hành full album đầu tay \"Shiny Paradise\"." },
             },
-            Activities = new()
-            {
-                new ArtistActivity
-                {
-                    Title = "KALEO Streaming Party – First Light",
-                    Type = "Hoạt động cộng đồng",
-                    Date = "01.11.2026 – 15.11.2026",
-                    Status = "ongoing",
-                    Description = "Cùng KALEO tham gia chiến dịch nghe nhạc và chia sẻ digital single First Light, lan tỏa những giai điệu đầu tiên trong hành trình âm nhạc của KAIRO.",
-                    Image = "images/event/kairo-streaming-party.png",
-                    Link = "#",
-                },
-                new ArtistActivity
-                {
-                    Title = "KAIRO – Shiny Paradise Fan Meeting",
-                    Type = "Fan Meeting",
-                    Date = "28.11.2026",
-                    Status = "upcoming",
-                    Description = "Buổi gặp gỡ đặc biệt dành cho KAIRO và KALEO với những màn trình diễn trực tiếp, giao lưu cùng người hâm mộ và nhiều hoạt động tương tác thú vị.",
-                    Image = "images/event/kairo-shiny-paradise-fan-meeting.png",
-                    Link = "#",
-                },
-                new ArtistActivity
-                {
-                    Title = "BLUEPRINT – Mini Album Showcase",
-                    Type = "Showcase",
-                    Date = "20.09.2026",
-                    Status = "ended",
-                    Description = "Sự kiện showcase giới thiệu mini album BLUEPRINT, đánh dấu một cột mốc đáng nhớ trong hành trình trưởng thành về âm nhạc và phong cách biểu diễn của KAIRO.",
-                    Image = "images/event/kairo-blueprint-showcase.png",
-                    Link = "#",
-                },
-            },
             MusicVideos = new()
             {
                 new MusicVideo { Title = "BLUEPRINT", Type = "Official Music Video", YoutubeId = "a1vHjBy85TU" },
@@ -101,7 +66,13 @@ static class SeedData
             Photo = "images/artists/mira.png",
             Summary = "MIRA là nữ ca sĩ solo nổi bật với phong cách V-Pop và Dance-pop trẻ trung, ngọt ngào. Sở hữu chất giọng trong trẻo cùng hình tượng nữ tính, vui tươi, MIRA không ngừng làm mới bản thân và lan tỏa năng lượng tích cực đến cộng đồng người hâm mộ MIEL.",
             CommunityLink = "artist-community.html?id=2",
-            Social = new SocialLinks { Youtube = "", Instagram = "", Tiktok = "" },
+            Social = new SocialLinks
+            {
+                Facebook = "https://www.facebook.com/JYPETWICE",
+                Instagram = "https://www.instagram.com/twicetagram/",
+                Youtube = "https://www.youtube.com/channel/UCzgxx_DM2Dcb9Y1spb9mUJA",
+                Tiktok = "https://www.tiktok.com/@twice_tiktok_official?is_from_webapp=1&sender_device=pc",
+            },
             Promotion = new Promotion
             {
                 Title = "Lưu giữ những khoảnh khắc ngọt ngào cùng MIRA.",
@@ -116,39 +87,6 @@ static class SeedData
                 new TimelineItem { Year = "9.2024", Title = "Summer in My Pocket", Description = "Ra mắt mini album đầu tay với ca khúc chủ đề \"Summer Diary\", mang đến hình ảnh trẻ trung, năng động và đầy màu sắc." },
                 new TimelineItem { Year = "12.2025", Title = "Beyond the Stars", Description = "Phát hành mini album thứ hai với ca khúc chủ đề \"Orbit\", đánh dấu sự trưởng thành trong phong cách âm nhạc và hình ảnh nghệ thuật." },
                 new TimelineItem { Year = "3.2026", Title = "MIRA: THE NEXT CHAPTER", Description = "Tổ chức concert solo đầu tiên, đánh dấu bước tiến mới trong sự nghiệp và hành trình phát triển nghệ thuật của MIRA." },
-            },
-            Activities = new()
-            {
-                new ArtistActivity
-                {
-                    Title = "MIEL Streaming Party – ORBIT",
-                    Type = "STREAMING PROJECT",
-                    Date = "05.11.2026 – 15.11.2026",
-                    Status = "ongoing",
-                    Description = "Dự án streaming do cộng đồng MIEL tổ chức nhằm lan tỏa ca khúc \"Orbit\" và ủng hộ hành trình âm nhạc của MIRA.",
-                    Image = "images/event/mira-streaming-party.png",
-                    Link = "#",
-                },
-                new ArtistActivity
-                {
-                    Title = "MIRA – THE NEXT CHAPTER",
-                    Type = "FIRST SOLO CONCERT",
-                    Date = "29.11.2026",
-                    Status = "upcoming",
-                    Description = "Concert solo đầu tiên của MIRA, hứa hẹn mang đến những màn trình diễn đặc biệt cùng các ca khúc nổi bật trong hành trình âm nhạc của cô.",
-                    Image = "images/event/mira-the-next-chapter.png",
-                    Link = "#",
-                },
-                new ArtistActivity
-                {
-                    Title = "BEYOND THE STARS – Listening Party",
-                    Type = "ALBUM EVENT",
-                    Date = "20.09.2026",
-                    Status = "ended",
-                    Description = "Sự kiện nghe album \"Beyond the Stars\" dành cho người hâm mộ, cùng khám phá những giai điệu và câu chuyện phía sau ca khúc \"Orbit\".",
-                    Image = "images/event/mira-beyond-the-stars.png",
-                    Link = "#",
-                },
             },
             MusicVideos = new()
             {
@@ -192,39 +130,6 @@ static class SeedData
                 new TimelineItem { Year = "09/2024", Title = "First Solo Showcase", Description = "Tổ chức showcase cá nhân \"RHEA: UNBOUND\"." },
                 new TimelineItem { Year = "05/2025", Title = "Second Mini Album", Description = "Phát hành mini album \"OUT OF FRAME\"." },
                 new TimelineItem { Year = "08/2026", Title = "ECLIPSE", Description = "Trở lại với dự án âm nhạc mới \"ECLIPSE\"." },
-            },
-            Activities = new()
-            {
-                new ArtistActivity
-                {
-                    Title = "ECLIPSE – Comeback Streaming Project",
-                    Type = "Hoạt động cộng đồng",
-                    Date = "05.11.2026 – 15.11.2026",
-                    Status = "ongoing",
-                    Description = "Cùng VANTA tham gia chiến dịch nghe nhạc và chia sẻ dự án ECLIPSE, lan tỏa sản phẩm âm nhạc mới của RHEA trên các nền tảng trực tuyến.",
-                    Image = "images/event/rhea-eclipse-comback-streaming-project.png",
-                    Link = "#",
-                },
-                new ArtistActivity
-                {
-                    Title = "RHEA – ECLIPSE Showcase",
-                    Type = "Showcase",
-                    Date = "22.11.2026",
-                    Status = "upcoming",
-                    Description = "Sự kiện giới thiệu dự án ECLIPSE với những màn trình diễn trực tiếp, chia sẻ về quá trình sản xuất âm nhạc và giao lưu cùng người hâm mộ.",
-                    Image = "images/event/rhea-eclipse-showcase.png",
-                    Link = "#",
-                },
-                new ArtistActivity
-                {
-                    Title = "OUT OF FRAME – Special Fan Event",
-                    Type = "Fan Event",
-                    Date = "20.09.2026",
-                    Status = "ended",
-                    Description = "Sự kiện đặc biệt dành cho VANTA nhân dịp phát hành mini album OUT OF FRAME, với các hoạt động giao lưu và trải nghiệm merchandise độc quyền.",
-                    Image = "images/event/rhea-out-of-frame.png",
-                    Link = "#",
-                },
             },
             MusicVideos = new()
             {

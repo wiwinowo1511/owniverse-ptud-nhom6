@@ -45,6 +45,7 @@
 
   function setStatus(message, isError) {
     const status = document.querySelector("[data-dashboard-status]");
+    if (!status) return;
     status.textContent = message;
     status.classList.toggle("is-error", Boolean(isError));
   }
@@ -58,12 +59,12 @@
     });
   }
 
-  function renderActivities(notifications) {
+  function renderActivities(notifications, errorMessage) {
     const list = document.querySelector("[data-activity-list]");
     list.replaceChildren();
     const summary = document.querySelector("[data-activity-summary]");
     const unread = notifications.filter(function (row) { return !Boolean(valueOf(row, "isRead")); }).length;
-    if (summary) summary.textContent = unread ? unread + " thông báo chưa đọc" : (notifications.length ? "Tất cả thông báo đã đọc" : "Chưa có thông báo mới");
+    if (summary) summary.textContent = errorMessage || (unread ? unread + " thông báo chưa đọc" : (notifications.length ? "Tất cả thông báo đã đọc" : "Chưa có thông báo mới"));
     notifications.slice(0, 5).forEach(function (notification) {
       const item = document.createElement("li");
       if (!Boolean(valueOf(notification, "isRead"))) item.classList.add("is-unread");
@@ -170,8 +171,6 @@
     postList.replaceChildren();
     artistPosts.slice(0, 3).forEach(function (post) { postList.appendChild(renderPost(post)); });
     document.querySelector("[data-posts-empty]").hidden = artistPosts.length > 0;
-    const notifications = await apiRequest("/api/users/me/notifications?limit=10", { auth: true });
-    renderActivities(Array.isArray(notifications) ? notifications : []);
     const events = await apiRequest("/api/artists/me/events", { auth: true });
     renderEvents(Array.isArray(events) ? events : [], String(valueOf(artist, "slug") || ""));
     setStatus("", false);
@@ -201,7 +200,10 @@
   document.addEventListener("DOMContentLoaded", function () {
     const name = artistName();
     renderIdentity(name);
-    renderActivities([]);
+    window.addEventListener("owniverse-notifications-updated", function (event) {
+      const detail = event.detail || {};
+      renderActivities(Array.isArray(detail.rows) ? detail.rows.slice(0, 10) : [], detail.errorMessage || "");
+    });
 
     window.addEventListener("artist-panel-search", function (event) {
       const path = window.location.pathname.toLowerCase().includes("/artist-panel/")

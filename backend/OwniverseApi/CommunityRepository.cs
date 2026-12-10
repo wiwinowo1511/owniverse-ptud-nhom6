@@ -7,13 +7,13 @@ public sealed class CommunityRepository(string connectionString)
     public async Task<List<object>> GetCommunitiesAsync(int? userId, CancellationToken ct)
     {
         const string sql = """
-            SELECT c."communityid" AS Id, c."artistid", c."name", c."description",
-                   c."avatarurl" AS Avatar, c."coverurl" AS Cover,
+            SELECT c."communityid" AS "Id", c."artistid", c."name", c."description",
+                   c."avatarurl" AS "Avatar", c."coverurl" AS "Cover",
                    COALESCE(c."rulesjson"::text,'[]') AS "rulesJson",
-                   COUNT(DISTINCT cm."userid") AS MemberCount,
+                   COUNT(DISTINCT cm."userid") AS "MemberCount",
                    CAST(CASE WHEN @UserId IS NOT NULL AND EXISTS
                        (SELECT 1 FROM public.communitymembers mine WHERE mine."communityid"=c."communityid" AND mine."userid"=@UserId)
-                       THEN 1 ELSE 0 END AS boolean) AS IsMember
+                       THEN 1 ELSE 0 END AS boolean) AS "IsMember"
             FROM public.communities c
             INNER JOIN public.artists a ON a."artistid"=c."artistid" AND a."status"='Active'
             LEFT JOIN public.communitymembers cm ON cm."communityid"=c."communityid"
@@ -32,12 +32,12 @@ public sealed class CommunityRepository(string connectionString)
     public async Task<object?> GetCommunityAsync(int id, int? userId, CancellationToken ct)
     {
         const string sql = """
-            SELECT c."communityid" AS Id,c."artistid",c."name",c."description",c."avatarurl" AS Avatar,c."coverurl" AS Cover,
+            SELECT c."communityid" AS "Id",c."artistid",c."name",c."description",c."avatarurl" AS "Avatar",c."coverurl" AS "Cover",
                    COALESCE(c."rulesjson"::text,'[]') AS "rulesJson",
-                   (SELECT COUNT(1) FROM public.communitymembers cm WHERE cm."communityid"=c."communityid") AS MemberCount,
+                   (SELECT COUNT(1) FROM public.communitymembers cm WHERE cm."communityid"=c."communityid") AS "MemberCount",
                    CAST(CASE WHEN @UserId IS NOT NULL AND EXISTS
                        (SELECT 1 FROM public.communitymembers mine WHERE mine."communityid"=c."communityid" AND mine."userid"=@UserId)
-                       THEN 1 ELSE 0 END AS boolean) AS IsMember
+                       THEN 1 ELSE 0 END AS boolean) AS "IsMember"
             FROM public.communities c INNER JOIN public.artists a ON a."artistid"=c."artistid" AND a."status"='Active'
             WHERE c."communityid"=@Id;
             """;
@@ -85,7 +85,7 @@ public sealed class CommunityRepository(string connectionString)
         var posts = (await db.QueryAsync<CommunityPostView>(sql, new { CommunityId = communityId, Section = section, UserId = userId, Limit = limit, Offset = offset, IncludeHidden = includeHidden, PostId = postId })).ToList();
         if (posts.Count == 0) return posts;
         var mediaRows = await db.QueryAsync<dynamic>(
-            "SELECT \"postid\",\"mediaid\",\"mediatype\",\"mediaurl\",\"sortorder\" FROM public.postmedia WHERE \"postid\" = ANY(@PostIds) ORDER BY \"sortorder\",\"mediaid\"",
+            "SELECT \"postid\" AS \"PostId\",\"mediaid\" AS \"MediaId\",\"mediatype\" AS \"MediaType\",\"mediaurl\" AS \"MediaUrl\",\"sortorder\" AS \"SortOrder\" FROM public.postmedia WHERE \"postid\" = ANY(@PostIds) ORDER BY \"sortorder\",\"mediaid\"",
             new { PostIds = posts.Select(post => post.PostId).ToArray() });
         foreach (var row in mediaRows)
         {
@@ -226,29 +226,34 @@ public sealed class CommunityRepository(string connectionString)
     {
         const string sql = """
             SELECT n."notificationid" AS "notificationId",n."type",n."postid" AS "postId",
-                   n."commentid" AS "commentId",n."orderid" AS "orderId",n."isread" AS "isRead",
+                   n."commentid" AS "commentId",n."orderid" AS "orderId",
+                   n."communityid" AS "communityId",n."isread" AS "isRead",
                    n."createdat" AS "createdAt",n."actorid" AS "actorId",u."fullname" AS "actorName",
                    CASE WHEN n."type"='ArtistPost' THEN 'Bài viết mới từ nghệ sĩ'
                         WHEN n."type"='PostLike' THEN 'Bài viết được thích'
                         WHEN n."type"='PostComment' THEN 'Bài viết có bình luận mới'
                         WHEN n."type"='CommentReply' THEN 'Bình luận có phản hồi mới'
                         WHEN n."type"='PostShare' THEN 'Bài viết được chia sẻ'
+                        WHEN n."type"='CommunityJoined' THEN 'Thành viên mới gia nhập cộng đồng'
                         ELSE 'Thông báo đơn hàng' END AS title,
                    CASE WHEN n."type"='ArtistPost' THEN COALESCE(a."name",u."fullname") || ' vừa đăng bài viết mới'
                         WHEN n."type"='PostLike' THEN COALESCE(u."fullname",'Ai đó') || ' đã thích bài viết của bạn'
                         WHEN n."type"='PostComment' THEN COALESCE(u."fullname",'Ai đó') || ' đã bình luận bài viết của bạn'
                         WHEN n."type"='CommentReply' THEN COALESCE(u."fullname",'Ai đó') || ' đã trả lời bình luận của bạn'
                         WHEN n."type"='PostShare' THEN COALESCE(u."fullname",'Ai đó') || ' đã chia sẻ bài viết của bạn'
+                        WHEN n."type"='CommunityJoined' THEN COALESCE(u."fullname",'Ai đó') || ' đã tham gia ' || COALESCE(joined_community."name",'cộng đồng')
                         ELSE 'Đơn hàng của bạn đã được giao' END AS message,
                    CASE WHEN n."postid" IS NOT NULL THEN
                         '/artist-panel/community.html?section=' || COALESCE(p."section",'Fan') || '&post=' || n."postid" ||
                         CASE WHEN n."commentid" IS NOT NULL THEN '#comment-' || n."commentid" ELSE '' END
+                        WHEN n."communityid" IS NOT NULL THEN '/artist-panel/community.html'
                         WHEN n."orderid" IS NOT NULL THEN '/account.html#orders' ELSE NULL END AS "targetUrl"
             FROM public.notifications n
             LEFT JOIN public.users u ON u."userid"=n."actorid"
             LEFT JOIN public.posts p ON p."postid"=n."postid"
             LEFT JOIN public.communities c ON c."communityid"=p."communityid"
             LEFT JOIN public.artists a ON a."artistid"=c."artistid"
+            LEFT JOIN public.communities joined_community ON joined_community."communityid"=n."communityid"
             WHERE n."userid"=@UserId ORDER BY n."createdat" DESC,n."notificationid" DESC
             LIMIT @Limit OFFSET @Offset;
             """;
@@ -371,10 +376,10 @@ public sealed class CommunityRepository(string connectionString)
     {
         await using var db = new NpgsqlConnection(connectionString);
         var rows = await db.QueryAsync("""
-            SELECT c."communityid" AS Id,c."artistid",c."name",c."description",c."avatarurl" AS Avatar,c."coverurl" AS Cover,
-                   a."name" AS ArtistName,a."slug" AS ArtistSlug,
-                   (SELECT COUNT(1) FROM public.communitymembers cm WHERE cm."communityid"=c."communityid") AS MemberCount,
-                   (SELECT COUNT(1) FROM public.posts p WHERE p."communityid"=c."communityid" AND p."status"='Visible') AS PostCount
+            SELECT c."communityid" AS "Id",c."artistid",c."name",c."description",c."avatarurl" AS "Avatar",c."coverurl" AS "Cover",
+                   a."name" AS "ArtistName",a."slug" AS "ArtistSlug",
+                   (SELECT COUNT(1) FROM public.communitymembers cm WHERE cm."communityid"=c."communityid") AS "MemberCount",
+                   (SELECT COUNT(1) FROM public.posts p WHERE p."communityid"=c."communityid" AND p."status"='Visible') AS "PostCount"
             FROM public.communities c JOIN public.artists a ON a."artistid"=c."artistid" ORDER BY c."communityid";
             """);
         return rows.Select(row => (object)row).ToList();

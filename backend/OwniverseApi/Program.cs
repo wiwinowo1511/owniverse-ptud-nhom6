@@ -31,7 +31,7 @@ using Microsoft.AspNetCore.Identity;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.WebHost.UseUrls($"http://0.0.0.0:{Environment.GetEnvironmentVariable("PORT") ?? "3000"}");
+builder.WebHost.UseUrls($"http://0.0.0.0:{Environment.GetEnvironmentVariable("PORT") ?? "5055"}");
 var connectionString = builder.Configuration.GetConnectionString("Owniverse");
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException(
@@ -77,10 +77,17 @@ app.UseStaticFiles();
 var users = new List<User>();
 var developmentAdmin = await AdminBootstrap.EnsureDevelopmentAdminAsync(
     app.Configuration,
+    app.Environment,
     passwordHasher,
     app.Lifetime.ApplicationStopping);
 if (developmentAdmin is not null)
     users.Add(developmentAdmin);
+if (await ArtistBootstrap.EnsureKairoAccountAsync(
+        app.Configuration,
+        app.Environment,
+        passwordHasher,
+        app.Lifetime.ApplicationStopping))
+    app.Logger.LogWarning("Artist bootstrap is enabled; KAIRO account and community setup were applied.");
 var nextUserId = await userRepository.GetNextUserIdAsync(app.Lifetime.ApplicationStopping);
 
 var artists = SeedData.CreateArtists();
@@ -1048,7 +1055,7 @@ app.MapPost("/api/uploads/images", async (HttpContext ctx, IFormFile file) =>
     var fileName = Guid.NewGuid().ToString("N") + "." + extension;
     await using (var output = new FileStream(Path.Combine(directory, fileName), FileMode.CreateNew, FileAccess.Write, FileShare.None))
     await using (var input = file.OpenReadStream()) await input.CopyToAsync(output, ctx.RequestAborted);
-    var url = $"{ctx.Request.Scheme}://{ctx.Request.Host}/uploads/{fileName}";
+    var url = $"/uploads/{fileName}";
     ctx.Items["SkipApiStateSave"] = true;
     return Results.Created(url, new { url, mediaType = "Image" });
 });

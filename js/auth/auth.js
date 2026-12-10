@@ -19,13 +19,14 @@ const API_BASE_URL = (() => {
     if (Object.prototype.hasOwnProperty.call(window, "OWNIVERSE_API_BASE")) {
         return String(window.OWNIVERSE_API_BASE || "").replace(/\/$/, "");
     }
+    const { hostname, protocol } = window.location;
+    const isLocalHost = hostname === "localhost" || hostname === "127.0.0.1";
+    if (isLocalHost) return `${protocol}//${hostname}:5055`;
     const configured = localStorage.getItem("owniverse_api_base");
     if (configured) return configured.replace(/\/$/, "");
     const meta = document.querySelector('meta[name="owniverse-api-base"]');
     if (meta && meta.content.trim()) return meta.content.trim().replace(/\/$/, "");
-    const { hostname, protocol } = window.location;
-    const isLocalHost = hostname === "localhost" || hostname === "127.0.0.1";
-    return isLocalHost ? `${protocol}//${hostname}:5055` : "https://owniverse-api.onrender.com";
+    return "https://owniverse-api.onrender.com";
 })();
 
 /* ---------- Tiện ích ---------- */
@@ -91,7 +92,18 @@ async function apiRequest(path, { method = "GET", body, auth = false, signal } =
 async function uploadArtistImage(file) {
     const formData = new FormData();
     formData.append("file", file);
-    return apiRequest("/api/uploads/images", { method: "POST", body: formData, auth: true });
+    const uploaded = await apiRequest("/api/uploads/images", {
+        method: "POST",
+        body: formData,
+        auth: true
+    });
+    if (!uploaded || typeof uploaded.url !== "string" || !uploaded.url) {
+        throw new Error("Máy chủ không trả về đường dẫn ảnh hợp lệ.");
+    }
+    return {
+        ...uploaded,
+        url: new URL(uploaded.url, API_BASE_URL || window.location.origin).href
+    };
 }
 
 /* ---------- Phiên đăng nhập ---------- */

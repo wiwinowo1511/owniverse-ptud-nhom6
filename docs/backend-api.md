@@ -1,11 +1,14 @@
 # Backend API: sản phẩm, giỏ hàng, đơn hàng và tin tức
 
-Backend dùng ASP.NET Minimal API, Npgsql và PostgreSQL. Đặt connection string trong cấu hình bảo mật qua `ConnectionStrings__Owniverse`; không commit thông tin truy cập database. Khởi chạy từ thư mục dự án:
+Backend dùng ASP.NET Minimal API, Npgsql và PostgreSQL. Không lưu connection string trong file cấu hình được commit. Khi chạy local, đặt bằng User Secrets:
 
 ```powershell
 Set-Location .\backend\OwniverseApi
+dotnet user-secrets set "ConnectionStrings:Owniverse" "<postgresql-connection-string>"
 dotnet run
 ```
+
+Render cung cấp `PORT` tự động; cấu hình biến môi trường `ConnectionStrings__Owniverse` bằng connection string của Neon. Với frontend không chạy ở localhost hoặc `*.vercel.app`, cấu hình thêm `CorsOrigins__0` bằng origin HTTPS chính xác của frontend. Không đưa connection string vào frontend.
 
 Các bảng cần thiết phải được khởi tạo trước khi gọi API. Để bật phần tin tức, chạy `database/news-postgresql.sql`, sau đó `database/seed-news-articles-postgresql.sql` trên PostgreSQL/Neon. File seed có thể chạy lặp lại và chỉ tạo bài viết ở trạng thái `draft`; tải ảnh lên, cập nhật URL, rồi xuất bản sau khi duyệt. Mỗi request thay đổi dữ liệu của các module hiện có được ghi trong transaction trước khi phản hồi thành công.
 
@@ -24,21 +27,48 @@ Hồ sơ tự cập nhật hỗ trợ `name`, `slug`, `realName`, `birthDate`, `
 
 Tạo tài khoản artist trước trong phần quản trị, sau đó dùng ID hiển thị trong danh sách tài khoản khi tạo hồ sơ mới hoặc gắn hồ sơ có sẵn. Nghệ sĩ không có tài khoản liên kết không được tạo thành công vì `Artists.UserId` bắt buộc trong schema.
 
+Khi `GET /api/artists/me` trả 404 với thông báo chưa liên kết hồ sơ, đăng nhập admin trên đúng backend/database đang deploy, lấy user ID artist từ `/api/admin/users?role=artist` và artist ID từ `/api/admin/artists`, rồi gọi `PUT /api/admin/artists/{artistId}/account` với body `{"userId": <userId>}`. API lưu liên kết vào PostgreSQL; sau khi thành công, đăng nhập lại bằng tài khoản artist. Nếu backend không kết nối được database, nó sẽ không khởi động bình thường; nếu thao tác lưu thất bại, API trả 500.
+
+Thông báo trong Artist Panel dùng chung API PostgreSQL theo tài khoản đăng nhập: `GET /api/users/me/notifications` để tải, `PATCH /api/users/me/notifications/{notificationId}/read` để đánh dấu đã đọc và `POST /api/users/me/notifications/read-all` để đánh dấu tất cả. Trang tổng quan hiển thị tối đa 5 thông báo mới nhất trong menu và hoạt động gần đây; thông báo được tạo từ tương tác bài viết và lần đầu customer tham gia cộng đồng. Seed mẫu thêm 3 lượt thích và 2 bình luận cho mỗi bài viết mẫu cùng thông báo thành viên mới; database hiện có cần chạy migration `database/migration-artist-events-community-seed-postgresql.sql`.
+
+Trong Artist Panel, `GET /api/communities/{id}/members` đọc thành viên từ `CommunityMembers`; tài khoản customer được thêm vào bảng này khi tham gia community. Seed PostgreSQL tạo 100/110/120 tài khoản mẫu bị khóa và liên kết vào ba cộng đồng KAIRO/MIRA/RHEA để hiển thị số lượng cùng danh sách thành viên. `POST /api/communities/{id}/posts` ghi bài vào `Posts` và ảnh vào `PostMedia` trong transaction, rồi trả `201 Created` kèm `postId` sau khi commit. Backend tự gán `Section`: customer đăng vào `Fan`, artist sở hữu community đăng vào `Artist`; yêu cầu chọn sai section bị từ chối. `GET /api/communities/{id}/posts?section=Fan|Artist` chỉ trả bài thuộc mục được chọn. Seed PostgreSQL thêm bài mẫu cho cả hai mục ở mỗi cộng đồng, dùng ảnh artists/events. `POST /api/uploads/images` trả đường dẫn tương đối của API; frontend chuẩn hóa đường dẫn theo API base URL đã cấu hình để dùng được sau HTTPS proxy như Render. Tệp upload nằm trong `wwwroot/uploads` trên backend, không nằm trong Neon. Muốn ảnh upload còn tồn tại sau khi Render thay thế filesystem, phải gắn persistent disk vào đúng thư mục này hoặc chuyển sang object storage; nếu chưa cấu hình lưu trữ bền vững thì upload có thể mất sau restart/deploy.
+
+Các hoạt động nghệ sĩ được lưu trong `public.artistevents`. `GET /api/artists/me/events`, `GET /api/artists/{id}/events` và `GET /api/artists/{id}/events/{eventId}` đọc dữ liệu đã nạp từ bảng này; cập nhật `Activities` qua hồ sơ Artist cũng đồng bộ về bảng. Seed dùng ảnh trong `images/event/`. Với PostgreSQL/Neon đã có sẵn, chạy `database/migration-artist-events-community-seed-postgresql.sql` cho thay đổi cộng đồng/sự kiện, `database/migration-kairo-community-post-images-postgresql.sql` để thêm hai bài KAIRO kèm ảnh, và `database/migration-mira-social-links-postgresql.sql` riêng cho các liên kết mạng xã hội MIRA. Database mới dùng schema và seed PostgreSQL như bình thường.
+
+Admin bootstrap mặc định chỉ tự chạy ở Development với PostgreSQL localhost. Với Neon/remote database, bootstrap admin mặc định tắt; muốn bật phải cấu hình `AdminBootstrap__Enabled=true`, email và mật khẩu ít nhất 16 ký tự. Nếu admin đã tồn tại, bootstrap remote không đổi mật khẩu hoặc trạng thái của tài khoản đó. Sau khi tạo admin lần đầu, tắt cờ bootstrap và xóa biến mật khẩu khỏi hosting.
+
 Các API giỏ hàng và đơn hàng yêu cầu tài khoản khách hàng đã đăng nhập. Gửi token nhận được từ `POST /api/auth/login` trong header:
 
 ```http
 Authorization: Bearer <token>
 ```
 
-## Tài khoản demo nghệ sĩ
+## Bootstrap tài khoản nghệ sĩ KAIRO
 
-Để đăng nhập KAIRO trong bản demo, đặt mật khẩu cục bộ bằng User Secrets từ thư mục `backend/OwniverseApi` rồi khởi động backend ở môi trường Development:
+Artist bootstrap mặc định tắt và chỉ chạy ở Development khi được bật rõ ràng. Nó tạo hoặc kích hoạt tài khoản artist, liên kết tài khoản đó với hồ sơ KAIRO trong PostgreSQL, và chỉ tạo community KAIRO nếu community chưa tồn tại. Mật khẩu được hash; bootstrap không tạo customer hoặc tự tham gia customer vào community.
+
+Trên database kiểm thử/branch Neon đã chọn, đặt secret từ thư mục dự án:
 
 ```powershell
-dotnet user-secrets set "ArtistBootstrap:Password" "<mat-khau-demo-tu-chon>"
+Set-Location .\backend\OwniverseApi
 ```
 
-Backend chỉ mở tài khoản seed `kairo@owniverse.vn` khi có cấu hình này; mật khẩu được lưu dưới dạng hash. Không commit mật khẩu. Sau đó có thể đăng nhập tại `artist-login.html`.
+Nếu backend cũ đang chạy ở cổng 5055, dừng nó bằng `Ctrl+C` trong terminal đang chạy `dotnet run`; không cần chạy song song hai backend. Sau đó bật bootstrap và khởi động lại:
+
+```powershell
+dotnet user-secrets set "ArtistBootstrap:Enabled" "true"
+dotnet user-secrets set "ArtistBootstrap:Email" "kairo@owniverse.com"
+dotnet user-secrets set "ArtistBootstrap:Password" "<mat-khau-rieng-it-nhat-12-ky-tu>"
+dotnet run --launch-profile http
+```
+
+Sau khi backend khởi động thành công, đăng nhập ở `login.html` bằng email và mật khẩu vừa cấu hình; tài khoản artist sẽ được chuyển tới Artist Panel. Bootstrap có thể thay `UserId` đang gắn với hồ sơ KAIRO và bật tài khoản cùng email đã cấu hình; không bật trên database production nếu không muốn thay đổi đó. Sau khi xác minh, tắt cờ và khởi động lại:
+
+```powershell
+dotnet user-secrets set "ArtistBootstrap:Enabled" "false"
+```
+
+Customer vẫn cần tài khoản customer riêng. Đăng ký qua website nếu chưa có, sau đó tham gia community KAIRO từ phía customer. Like/bình luận bài viết của artist và bài đăng artist trong community dùng các API hiện có để tạo thông báo qua PostgreSQL.
 
 ## Quản trị sản phẩm và danh mục
 
@@ -138,4 +168,4 @@ Bài kiểm thử tạo và thay đổi dữ liệu. Mặc định gọi `http:/
 
 ## Giới hạn hiện tại
 
-Ở môi trường Development, API tự tạo các tài khoản demo thiếu trong database; mật khẩu được hash. KAIRO chỉ được mở khóa khi đã đặt `ArtistBootstrap:Password` bằng User Secrets như phần tài khoản demo nghệ sĩ. Có thể đăng nhập bằng `admin@owniverse.com` / `admin123` hoặc `customer@owniverse.com` / `Customer123`. Tồn kho seed ban đầu là 0 và cần được cập nhật trước khi đặt hàng. Phí vận chuyển hiện bằng 0 và API chưa thực hiện thanh toán trực tuyến.
+Tài khoản artist KAIRO chỉ được tạo/kích hoạt khi bật `ArtistBootstrap` bằng User Secrets như hướng dẫn trên. Tài khoản admin demo chỉ tự bootstrap với database localhost ở Development. `TestDataBootstrap` không tự chạy; không mặc định giả định customer demo có sẵn. Tồn kho seed ban đầu có thể bằng 0 và cần được cập nhật trước khi đặt hàng. Phí vận chuyển hiện bằng 0 và API chưa thực hiện thanh toán trực tuyến.

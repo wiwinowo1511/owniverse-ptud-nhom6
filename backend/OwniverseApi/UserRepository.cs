@@ -269,31 +269,40 @@ public async Task<AccountOrdersSummary> GetAccountOrdersAsync(
         int userId,
         CancellationToken cancellationToken = default)
     {
-        const string activeSql = """
-            SELECT EXISTS (
-                SELECT 1
-                FROM public.communities AS c
-                INNER JOIN public.artists AS a ON a."artistid" = c."artistid"
-                WHERE c."communityid" = @CommunityId AND a."status" = 'Active'
-            );
+        const string ownerSql = """
+            SELECT a."userid"
+            FROM public.communities AS c
+            INNER JOIN public.artists AS a ON a."artistid" = c."artistid"
+            WHERE c."communityid" = @CommunityId AND a."status" = 'Active';
             """;
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
-            await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-            await using (var activeCmd = new NpgsqlCommand(activeSql, connection, transaction))
-        {
-            activeCmd.Parameters.Add("@CommunityId", NpgsqlTypes.NpgsqlDbType.Integer).Value = communityId;
-            if (!Convert.ToBoolean(await activeCmd.ExecuteScalarAsync(cancellationToken)))
-                return false;
-        }
-        await connection.ExecuteAsync(
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        var ownerId = await connection.QuerySingleOrDefaultAsync<int?>(
+            ownerSql,
+            new { CommunityId = communityId },
+            transaction);
+        if (ownerId is null) return false;
+
+        var joinedCommunityId = await connection.QuerySingleOrDefaultAsync<int?>(
             """
             INSERT INTO public.communitymembers ("communityid", "userid")
             VALUES (@CommunityId, @UserId)
-            ON CONFLICT ("communityid", "userid") DO NOTHING;
+            ON CONFLICT ("communityid", "userid") DO NOTHING
+            RETURNING "communityid";
             """,
             new { CommunityId = communityId, UserId = userId },
             transaction);
+        if (joinedCommunityId is not null && ownerId.Value != userId)
+        {
+            await connection.ExecuteAsync(
+                """
+                INSERT INTO public.notifications ("userid", "actorid", "type", "communityid")
+                VALUES (@OwnerId, @UserId, 'CommunityJoined', @CommunityId);
+                """,
+                new { OwnerId = ownerId.Value, UserId = userId, CommunityId = communityId },
+                transaction);
+        }
         await transaction.CommitAsync(cancellationToken);
         return true;
     }

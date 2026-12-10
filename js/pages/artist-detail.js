@@ -370,6 +370,7 @@ function renderArtist(artist) {
     setLink("artist-community-link", artist.communityLink);
     /* Mạng xã hội */
     const social = artist.social || {};
+    setSocialLink("artist-facebook", social.facebook);
     setSocialLink("artist-youtube", social.youtube);
     setSocialLink("artist-instagram", social.instagram);
     setSocialLink("artist-tiktok", social.tiktok);
