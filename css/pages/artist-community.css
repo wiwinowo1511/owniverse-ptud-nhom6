@@ -2404,3 +2404,9 @@
 #fan-community-about {
   white-space: pre-wrap;
 }
+
+/* Lề ngang trang chi tiết cộng đồng theo trang chủ */
+main.artist-community-page.container {
+  max-width: none;
+  padding-inline: clamp(16px, 4vw, 72px);
+}

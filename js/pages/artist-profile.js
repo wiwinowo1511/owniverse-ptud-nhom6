@@ -77,7 +77,8 @@
     const links = [
       { key: "facebook", label: "Facebook", icon: "f" },
       { key: "instagram", label: "Instagram", icon: "◎" },
-      { key: "youtube", label: "YouTube", icon: "▶" }
+      { key: "youtube", label: "YouTube", icon: "▶" },
+      { key: "tiktok", label: "TikTok", icon: "♪" }
     ].map(function (item) {
       return Object.assign(item, { url: safeUrl(valueOf(social, item.key), false) });
     }).filter(function (item) { return item.url; });
@@ -228,6 +229,7 @@
     form.elements.facebook.value = valueOf(social, "facebook") || "";
     form.elements.instagram.value = valueOf(social, "instagram") || "";
     form.elements.youtube.value = valueOf(social, "youtube") || "";
+    form.elements.tiktok.value = valueOf(social, "tiktok") || "";
     setImagePreview(document.querySelector("[data-avatar-preview]"), form.elements.avatar.value);
     setImagePreview(document.querySelector("[data-cover-preview]"), form.elements.cover.value);
     renderGalleryFields(gallerySources(profile));
@@ -269,7 +271,8 @@
     const socialReferences = [
       form.elements.facebook.value,
       form.elements.instagram.value,
-      form.elements.youtube.value
+      form.elements.youtube.value,
+      form.elements.tiktok.value
     ];
     if (socialReferences.some(function (value) { return !validSocialReference(value); })) {
       throw new Error("Liên kết mạng xã hội cần là URL HTTPS hợp lệ.");
@@ -277,7 +280,6 @@
     const name = form.elements.name.value.trim();
     if (!name) throw new Error("Vui lòng nhập nghệ danh.");
     const description = form.elements.description.value.trim();
-    const originalSocial = valueOf(artist, "social") || {};
     return {
       name: name,
       realName: form.elements.realName.value.trim(),
@@ -295,7 +297,7 @@
         facebook: form.elements.facebook.value.trim(),
         instagram: form.elements.instagram.value.trim(),
         youtube: form.elements.youtube.value.trim(),
-        tiktok: valueOf(originalSocial, "tiktok") || ""
+        tiktok: form.elements.tiktok.value.trim()
       }
     };
   }

@@ -4,19 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="refresh" content="0;url=artist-panel/dashboard.html">
+  <meta http-equiv="refresh" content="0;url=artist-panel/community.html">
   <title>Đang chuyển đến trang nghệ sĩ | OWNIVERSE</title>
 </head>
 <body>
-  <p>Đang chuyển đến không gian nghệ sĩ. Nếu trang không tự chuyển, <a href="artist-panel/dashboard.html">tiếp tục tại đây</a>.</p>
+  <p>Đang chuyển đến cộng đồng nghệ sĩ. Nếu trang không tự chuyển, <a href="artist-panel/community.html">tiếp tục tại đây</a>.</p>
   <script>
-    const oldSection = window.location.hash;
-    const destination = oldSection.includes("security") || oldSection.includes("personal-info")
-      ? "settings.html"
-      : oldSection.includes("community-profile") || oldSection.includes("detail-profile")
-        ? "profile.html"
-        : "dashboard.html";
-    window.location.replace("artist-panel/" + destination);
+    window.location.replace("artist-panel/community.html" + window.location.search + window.location.hash);
   </script>
 </body>
 </html>

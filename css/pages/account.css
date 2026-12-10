@@ -5550,3 +5550,8 @@ body {
     transform: none;
   }
 }
+
+main.account-page.container:not(.artist-account-page) {
+  max-width: none;
+  padding-inline: clamp(16px, 4vw, 72px);
+}

@@ -51,11 +51,20 @@ if (loginForm) {
       const redirect = new URLSearchParams(window.location.search).get("redirect");
       const requestedPage = safeRedirectTarget(redirect);
       const defaultPage = role === "admin"
-        ? "admin.html"
+        ? "admin.html#dashboard"
         : role === "artist"
-          ? "artist-account.html"
+          ? "artist-panel/dashboard.html"
           : "account.html";
-      const destination = requestedPage || defaultPage;
+      const requestedPath = String(requestedPage || "").split(/[?#]/, 1)[0].replace(/^\/+/, "").toLowerCase();
+      const isArtistPanelPage = requestedPath.startsWith("artist-panel/");
+      const isAdminPage = requestedPath === "admin.html";
+      const isCustomerAccountPage = ["account.html", "account-general.html", "checkout.html"].includes(requestedPath);
+      const redirectMatchesRole = role === "artist"
+        ? isArtistPanelPage || (!isAdminPage && !isCustomerAccountPage)
+        : role === "admin"
+          ? isAdminPage || (!isArtistPanelPage && !isCustomerAccountPage)
+          : !isArtistPanelPage && !isAdminPage;
+      const destination = role === "admin" ? defaultPage : requestedPage && redirectMatchesRole ? requestedPage : defaultPage;
       window.location.href = destination;
     } catch (error) {
       await showAppMessage(error.message, { type: "error", title: "Đăng nhập không thành công" });
@@ -69,4 +78,11 @@ if (loginForm) {
       loginForm.removeAttribute("aria-busy");
     }
   });
+
+  if (new URLSearchParams(window.location.search).get("reason") === "idle") {
+    showAppMessage("Phiên đăng nhập đã tự kết thúc sau 90 phút không hoạt động. Vui lòng đăng nhập lại.", {
+      type: "warning",
+      title: "Phiên đăng nhập hết hạn"
+    });
+  }
 }

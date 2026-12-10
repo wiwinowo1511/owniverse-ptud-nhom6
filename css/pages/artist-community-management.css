@@ -55,22 +55,50 @@
 .artist-community-summary-copy { min-width: 0; flex: 1; }
 .artist-community-summary h2 { margin: 0 0 4px; color: #38265b; font: 700 20px/1.35 var(--font-heading, "Montserrat", sans-serif); }
 .artist-community-summary-copy > p { margin: 0 0 10px; color: var(--artist-panel-muted); font-size: 13px; }
-.artist-community-member-list { display: flex; min-height: 34px; padding-left: 2px; }
+.artist-community-member-list { display: flex; flex-wrap: wrap; min-height: 34px; gap: 7px; }
 .artist-community-member {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px 3px 3px;
+  border: 1px solid #ece5f5;
+  border-radius: 999px;
+  background: #fff;
+  color: #514366;
+  font-size: 12px;
+  font-weight: 600;
+}
+.artist-community-member-avatar {
   display: grid;
-  width: 34px;
-  height: 34px;
-  margin-left: -3px;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
   place-items: center;
-  border: 2px solid #fff;
   border-radius: 50%;
   background: #eee7fb;
   color: #7045b5;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
 }
-.artist-community-member-status { min-height: 0; margin: 0; color: #b42318; font-size: 12px; }
+.artist-community-member-name { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.artist-community-member-overflow {
+  display: grid;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  place-items: center;
+  border: 1px solid #ece5f5;
+  border-radius: 999px;
+  background: #f7f3fc;
+  color: #7045b5;
+  font-size: 12px;
+  font-weight: 700;
+}
+.artist-community-member-status { min-height: 0; margin: 0; color: var(--artist-panel-muted); font-size: 12px; line-height: 1.5; }
 .artist-community-member-status:empty { display: none; }
+.artist-community-member-status.is-error { color: #b42318; }
+.artist-community-member-status.is-empty { color: #766b84; }
 .artist-community-tabs { display: flex; gap: 4px; margin: 0 18px; border-bottom: 1px solid var(--artist-panel-border); }
 .artist-community-tab {
   min-width: 116px;
@@ -174,6 +202,7 @@
 .artist-community-create-status { margin: 0; color: #82768f; font-size: 12px; line-height: 1.5; }
 .artist-community-create-status:empty { display: none; }
 .artist-community-create-status.is-error { color: #b42318; }
+.artist-community-create-status.is-success { color: #067647; }
 .artist-community-primary-button { min-height: 40px; padding: 0 18px; border: 1px solid #8050d1; border-radius: 10px; background: linear-gradient(110deg, #8b5cf6, #7547c8); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .artist-community-primary-button:hover { filter: brightness(.97); }
 .artist-community-primary-button:disabled { opacity: .55; cursor: wait; }

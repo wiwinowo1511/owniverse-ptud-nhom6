@@ -116,10 +116,11 @@ Với database PostgreSQL đã có dữ liệu, chạy `database/migration-wishl
 
 ```powershell
 Set-Location .\backend\OwniverseApi
+dotnet user-secrets set "ConnectionStrings:Owniverse" "<postgresql-connection-string>"
 dotnet run
 ```
 
-Backend kết nối PostgreSQL qua `ConnectionStrings__Owniverse` và tự thêm tài khoản demo trong Development nếu chưa có. Endpoint, payload, cấu hình database và kiểm thử được mô tả trong [docs/backend-api.md](docs/backend-api.md). Chạy test trong một terminal khác bằng:
+Backend kết nối PostgreSQL qua User Secrets khi chạy local hoặc `ConnectionStrings__Owniverse` trên hosting. Cổng mặc định local là `5055`; Render dùng cổng do nền tảng cấp. Chỉ tài khoản demo trong Development mới được tự tạo; không dùng thông tin admin demo trên hosting. Endpoint, payload, cấu hình database và kiểm thử được mô tả trong [docs/backend-api.md](docs/backend-api.md). Chạy test trong một terminal khác bằng:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\backend\test-api.ps1
@@ -132,6 +133,8 @@ powershell -ExecutionPolicy Bypass -File .\backend\test-api.ps1
 3. Giữ backend ASP.NET Core và PostgreSQL trên dịch vụ riêng. Frontend mặc định gọi `https://owniverse-api.onrender.com`; URL này có thể được ghi đè bằng thẻ `<meta name="owniverse-api-base" content="https://api.example.com">` trên trang cần cấu hình.
 4. Backend đã cho phép các domain `*.vercel.app` qua CORS. Nếu dùng domain riêng, cấu hình `CorsOrigins__0` (và các chỉ số tiếp theo nếu cần) thành origin đầy đủ, ví dụ `https://owniverse.example.com`.
 5. Đảm bảo backend đã được deploy và có `ConnectionStrings__Owniverse` hợp lệ trước khi kiểm tra đăng nhập hoặc các chức năng gọi API. Không đặt connection string hay bí mật backend trong frontend/Vercel static assets.
+
+Với frontend host trên Render, đặt `CorsOrigins__0` ở backend thành origin HTTPS chính xác của frontend.
 
 ## 7. Vấn đề đã gặp và hướng khắc phục
 

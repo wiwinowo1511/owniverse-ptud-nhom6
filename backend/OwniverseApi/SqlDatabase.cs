@@ -82,6 +82,17 @@ sealed class SqlDatabase(string connectionString)
         var imagesByArtist = artistImages
             .GroupBy(image => image.ArtistId)
             .ToDictionary(group => group.Key, group => group.Select(image => image.ImageUrl).ToList());
+        var artistEventRows = await connection.QueryAsync<ArtistEventRow>(
+            """
+            SELECT "artistid" AS "ArtistId", "title" AS "Title", "type" AS "Type",
+                   "datelabel" AS "DateLabel", "status" AS "Status", "description" AS "Description",
+                   "imageurl" AS "ImageUrl", "link" AS "Link", "sortorder" AS "SortOrder"
+            FROM public.artistevents
+            ORDER BY "artistid", "sortorder", "eventid"
+            """);
+        var eventsByArtist = artistEventRows
+            .GroupBy(item => item.ArtistId)
+            .ToDictionary(group => group.Key, group => group.ToList());
 
         artists.Clear();
         foreach (var row in artistRows)
@@ -121,6 +132,18 @@ sealed class SqlDatabase(string connectionString)
                 artist.Photos ??= new List<string>();
             if (artist.Photos.Count == 0 && !string.IsNullOrWhiteSpace(artist.Photo))
                 artist.Photos.Add(artist.Photo);
+            artist.Activities = eventsByArtist.TryGetValue(row.Id, out var savedEvents)
+                ? savedEvents.Select(item => new ArtistActivity
+                {
+                    Title = item.Title,
+                    Type = item.Type,
+                    Date = item.DateLabel,
+                    Status = item.Status,
+                    Description = item.Description,
+                    Image = item.ImageUrl,
+                    Link = item.Link,
+                }).ToList()
+                : new List<ArtistActivity>();
             artists.Add(artist);
         }
 
@@ -397,6 +420,7 @@ sealed class SqlDatabase(string connectionString)
                 ON CONFLICT ("artistid") DO UPDATE SET "datajson" = EXCLUDED."datajson";
                 """,
                 new { ArtistId = artist.Id, DataJson = SerializeArtistData(artist) }, transaction);
+            await SaveArtistActivitiesAsync(connection, transaction, artist);
 
             var photos = artist.Photos ?? new List<string>();
             if (!existingImages.TryGetValue(artist.Id, out var savedPhotos))
@@ -419,9 +443,69 @@ sealed class SqlDatabase(string connectionString)
         }
     }
 
+    private static async Task SaveArtistActivitiesAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        Artist artist)
+    {
+        var existing = (await connection.QueryAsync<ArtistEventRow>(
+            """
+            SELECT "artistid" AS "ArtistId", "title" AS "Title", "type" AS "Type",
+                   "datelabel" AS "DateLabel", "status" AS "Status", "description" AS "Description",
+                   "imageurl" AS "ImageUrl", "link" AS "Link", "sortorder" AS "SortOrder"
+            FROM public.artistevents
+            WHERE "artistid"=@ArtistId
+            ORDER BY "sortorder", "eventid"
+            """,
+            new { ArtistId = artist.Id },
+            transaction)).ToList();
+        var activities = artist.Activities ?? new List<ArtistActivity>();
+        var unchanged = existing.Count == activities.Count &&
+            existing.Select((row, index) =>
+                row.SortOrder == index &&
+                row.Title == activities[index].Title &&
+                row.Type == activities[index].Type &&
+                row.DateLabel == activities[index].Date &&
+                row.Status == activities[index].Status &&
+                row.Description == activities[index].Description &&
+                row.ImageUrl == activities[index].Image &&
+                row.Link == activities[index].Link).All(matches => matches);
+        if (unchanged) return;
+
+        await connection.ExecuteAsync(
+            """DELETE FROM public.artistevents WHERE "artistid"=@ArtistId""",
+            new { ArtistId = artist.Id },
+            transaction);
+        for (var index = 0; index < activities.Count; index++)
+        {
+            var activity = activities[index];
+            await connection.ExecuteAsync(
+                """
+                INSERT INTO public.artistevents
+                    ("artistid", "title", "type", "datelabel", "status", "description", "imageurl", "link", "sortorder")
+                VALUES
+                    (@ArtistId, @Title, @Type, @DateLabel, @Status, @Description, @ImageUrl, @Link, @SortOrder)
+                """,
+                new
+                {
+                    ArtistId = artist.Id,
+                    activity.Title,
+                    activity.Type,
+                    DateLabel = activity.Date,
+                    activity.Status,
+                    activity.Description,
+                    ImageUrl = activity.Image,
+                    activity.Link,
+                    SortOrder = index,
+                },
+                transaction);
+        }
+    }
+
     private string SerializeArtistData(Artist artist)
     {
         var data = JsonSerializer.SerializeToNode(artist, jsonOptions) as JsonObject ?? new JsonObject();
+        data.Remove("activities");
         data["adminNote"] = artist.AdminNote;
         return data.ToJsonString(jsonOptions);
     }
@@ -681,6 +765,19 @@ sealed class SqlDatabase(string connectionString)
     {
         public int ArtistId { get; set; }
         public string ImageUrl { get; set; } = "";
+    }
+
+    private sealed class ArtistEventRow
+    {
+        public int ArtistId { get; set; }
+        public string Title { get; set; } = "";
+        public string Type { get; set; } = "";
+        public string DateLabel { get; set; } = "";
+        public string Status { get; set; } = "";
+        public string Description { get; set; } = "";
+        public string ImageUrl { get; set; } = "";
+        public string Link { get; set; } = "";
+        public int SortOrder { get; set; }
     }
 
     private sealed class ArtistMetadataRow

@@ -10,7 +10,7 @@ public sealed record SessionEntry(int UserId, DateTime LastActivityUtc);
 public sealed class AuthContext
 {
     private readonly ConcurrentDictionary<string, SessionEntry> _sessions = new();
-    private readonly TimeSpan _sessionIdleTimeout = TimeSpan.FromMinutes(30);
+    private readonly TimeSpan _sessionIdleTimeout = TimeSpan.FromMinutes(90);
     private readonly List<PasswordResetToken> _passwordResetTokens = new();
     private readonly object _dataLock = new();
     private readonly ILogger _logger;

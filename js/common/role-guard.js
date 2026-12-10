@@ -4,8 +4,10 @@ function requireRole(role, loginPage) {
     const signInPage = loginPage === "login.html" ? loginPage : "login.html";
 
     if (!isLoggedIn() || !currentUser) {
-        const page = window.location.pathname.split("/").filter(Boolean).pop() || "index.html";
-        goToLogin(page + window.location.search, signInPage);
+        const path = window.location.pathname;
+        const page = path.split("/").filter(Boolean).pop() || "index.html";
+        const redirectPath = path.includes("/artist-panel/") ? "artist-panel/" + page : page;
+        goToLogin(redirectPath + window.location.search, signInPage);
         return false;
     }
 

@@ -89,3 +89,121 @@
 @media(max-width:1180px){.ow-dashboard-grid,.ow-product-form-grid{grid-template-columns:1fr}.ow-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.ow-kpis{grid-template-columns:1fr 1fr}.ow-product-fields{grid-template-columns:1fr;gap:8px}.ow-product-fields textarea{grid-column:1}.ow-category-form{grid-template-columns:1fr;gap:7px}.ow-pagehead{align-items:flex-start}.ow-pagehead h1{font-size:25px!important}}
 @media(max-width:450px){.ow-kpis{grid-template-columns:1fr}.ow-toolbar>*{width:100%}.ow-period-label{align-items:flex-start;flex-direction:column}}
+
+/* One-page modules inherit the refreshed admin brand system. */
+#view-dashboard .ow-kpi,
+#view-dashboard .panel,
+#view-products .panel,
+#view-categories .panel {
+  border-color: #E5E7EB;
+  box-shadow: 0 8px 24px rgba(11, 11, 15, 0.055);
+}
+
+#view-dashboard .panel_head,
+#view-products .panel_head,
+#view-categories .panel_head {
+  background: linear-gradient(90deg, #F7F7FA 0%, #FBFAFE 100%);
+  border-bottom: 1px solid #E5E7EB;
+}
+
+#view-dashboard .panel_head h2,
+#view-products .panel_head h2,
+#view-categories .panel_head h2 {
+  letter-spacing: 0.02em;
+}
+
+#view-dashboard .ow-kpi {
+  position: relative;
+  overflow: hidden;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+#view-dashboard .ow-kpi::after {
+  content: "";
+  position: absolute;
+  right: -18px;
+  bottom: -28px;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #F1ECFF;
+  opacity: .72;
+}
+
+#view-dashboard .ow-kpi:hover {
+  border-color: #A78BFA;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(124, 92, 231, 0.12);
+}
+
+#view-dashboard .ow-kpi strong {
+  color: #0B0B0F;
+  letter-spacing: -0.035em;
+}
+
+#view-dashboard .ow-db-statuses strong,
+#view-dashboard .ow-db-quick strong {
+  border-radius: 999px;
+  background: #F1ECFF;
+  color: #6045B5;
+}
+
+#view-dashboard .ow-db-chart {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FBFAFE 100%);
+}
+
+#view-dashboard .ow-db-bar {
+  fill: #A78BFA;
+  opacity: .78;
+  transition: opacity .18s ease;
+}
+
+#view-dashboard .ow-db-bar:hover {
+  opacity: 1;
+}
+
+#view-dashboard .ow-link,
+#view-products td.actions button:hover,
+#view-categories td.actions button:hover {
+  color: #6045B5;
+}
+
+#view-products .toolbar.ow-toolbar,
+#view-categories .toolbar.ow-toolbar {
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(11, 11, 15, 0.055);
+}
+
+#view-products .btn,
+#view-categories .btn,
+#view-dashboard .btn {
+  border-radius: 8px;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+#view-products .btn:not(.btn--ghost):not(.btn--danger):hover,
+#view-categories .btn:not(.btn--ghost):not(.btn--danger):hover,
+#view-dashboard .btn:not(.btn--ghost):hover {
+  background: #A78BFA;
+  border-color: #A78BFA;
+  color: #FFFFFF;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px rgba(124, 92, 231, 0.18);
+}
+
+#view-products .ow-status.active,
+#view-categories .ow-status.active {
+  background: #EAF7EF;
+  color: #187245;
+}
+
+#view-products .ow-status.hidden,
+#view-categories .ow-status.hidden {
+  background: #F1ECFF;
+  color: #6045B5;
+}
+
+#view-products .ow-image-placeholder,
+#view-categories .ow-delete-target {
+  border-radius: 10px;
+}

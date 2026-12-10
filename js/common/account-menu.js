@@ -57,7 +57,7 @@
                 item('Đăng nhập', 'user', 'login.html'); item('Đăng ký', 'user', 'register.html'); return;
             }
             if (role === 'admin') item('Trang quản trị', 'shield', 'admin.html');
-            else if (role === 'artist') item('Tài khoản nghệ sĩ', 'user', 'artist-account.html');
+            else if (role === 'artist') item('Tài khoản nghệ sĩ', 'user', 'artist-panel/dashboard.html');
             else if (role === 'customer') {
                 [['Tài khoản của tôi', 'user', 'overview'], ['Đơn hàng của tôi', 'bag', 'orders'], ['Sản phẩm yêu thích', 'heart', 'wishlist'], ['Sổ địa chỉ', 'pin', 'addresses'], ['Cộng đồng của tôi', 'users', 'communities'], ['Bảo mật tài khoản', 'shield', 'security']].forEach(([label, icon, tab]) => item(label, icon, 'account.html#' + tab));
             }
@@ -87,6 +87,10 @@
                 } catch (err) { busy = false; exit.disabled = false; window.alert(err.message || 'Không thể đăng xuất.'); }
             });
         }
+        function isAdminSession() {
+            const user = isLoggedIn() ? getCurrentUser() : null;
+            return String(user?.role || '').toLowerCase() === 'admin';
+        }
         function position() {
             if (!active || popup.hidden) return;
             const r = active.getBoundingClientRect();
@@ -109,15 +113,23 @@
         function scheduleClose() { clearTimeout(timer); timer = setTimeout(() => { if (!popup.matches(':hover') && !active?.matches(':hover') && !popup.contains(document.activeElement)) close(); }, 220); }
         avatars.forEach(avatar => {
             avatar.setAttribute('aria-controls', popup.id); avatar.setAttribute('aria-expanded', 'false');
-            avatar.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') open(avatar); });
+            avatar.addEventListener('pointerenter', e => {
+                if (e.pointerType === 'mouse' && !isAdminSession()) open(avatar);
+            });
             avatar.addEventListener('pointerleave', scheduleClose);
             // Capture before auth.js's normal click redirect; existing link stays intact as fallback.
             avatar.addEventListener('click', e => {
                 e.preventDefault(); e.stopImmediatePropagation();
+                if (isAdminSession()) {
+                    close();
+                    window.location.href = new URL('admin.html#dashboard', root).href;
+                    return;
+                }
                 if (active === avatar && !popup.hidden && (e.detail === 0 || !matchMedia('(hover: hover) and (pointer: fine)').matches)) close();
                 else { open(avatar); if (e.detail === 0) links.querySelector('a,button')?.focus(); }
             }, true);
             avatar.addEventListener('keydown', e => {
+                if (isAdminSession()) return;
                 if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey && active === avatar && !popup.hidden)) { e.preventDefault(); open(avatar); links.querySelector('a,button')?.focus(); }
             });
         });
