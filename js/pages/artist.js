@@ -140,12 +140,23 @@
   if (q) input.value = q;
 
   // Nút "Tìm kiếm" trên header: cuộn xuống ô tìm kiếm và đặt con trỏ vào đó
-  const headerSearch = document.querySelector('.site-header__actions a[href="#artist-search"]');
-  if (headerSearch) {
+  const headerSearch = document.querySelector(
+    '.site-header__actions a[href="#artist-search"]'
+  );
+  const searchPanel = document.getElementById("artist-search-panel");
+
+  if (headerSearch && searchPanel) {
     headerSearch.addEventListener("click", function (event) {
       event.preventDefault();
-      input.scrollIntoView({ behavior: "smooth", block: "center" });
-      input.focus({ preventScroll: true });
+
+      const isOpening = searchPanel.hidden;
+      searchPanel.hidden = !isOpening;
+      headerSearch.setAttribute("aria-expanded", String(isOpening));
+
+      if (isOpening) {
+        input.scrollIntoView({ behavior: "smooth", block: "center" });
+        input.focus({ preventScroll: true });
+      }
     });
   }
 
