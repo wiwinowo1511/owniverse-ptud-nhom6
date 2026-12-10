@@ -677,7 +677,7 @@ public sealed class OrderRepository(string connectionString)
                 return (existingPaymentId.Value, existingCode, existingAmount, existingExpires);
             }
 
-            var paymentCode = "SEVQR SP" + orderId + Random.Shared.Next(1000, 9999).ToString();
+            var paymentCode = "SEVQR" + orderId + Random.Shared.Next(1000, 9999).ToString();
             var expiresAt = DateTime.UtcNow.AddMinutes(15);
             var paymentId = await connection.QuerySingleAsync<int>(
                 new CommandDefinition(

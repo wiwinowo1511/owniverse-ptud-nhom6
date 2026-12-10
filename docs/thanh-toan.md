@@ -114,6 +114,10 @@ Người dùng quét mã QR và xác nhận chuyển tiền trong ứng dụng n
 
 SePay gửi thông tin giao dịch về Backend Owniverse.
 
+Với luồng QR VietinBank tĩnh hiện tại, hãy dùng **SePay Bank Webhooks**, không dùng IPN của Cổng thanh toán. Cấu hình URL `https://owniverse-api.onrender.com/api/webhooks/sepay`, chọn xác thực **HMAC-SHA256**, và lưu cùng Secret Key vào biến Render `SePay__BankWebhookSecret`. Đặt `SePay__AccountNumber` thành số tài khoản nhận tiền.
+
+Bật nhận diện mã thanh toán trong SePay với tiền tố `SEVQR`, hậu tố số dài 5–14 ký tự để SePay điền trường `code`. Backend tạo mã theo đúng cấu trúc này và handler đối chiếu nguyên mã SePay trích xuất với mã thanh toán của đơn hàng. Các đơn cũ có mã dạng `SEVQR SP...` cần tạo lại mã thanh toán theo cấu hình mới.
+
 **Bước 6: Xác minh**
 
 Backend kiểm tra:
@@ -325,8 +329,8 @@ Cấu hình dự kiến:
 - SePay__AccountNumber
 - SePay__AccountHolder
 - SePay__PaymentCodePrefix
-- SePay__WebhookSecret
-- SePay__WebhookTimestampToleranceSeconds
+- SePay__BankWebhookSecret (HMAC-SHA256 cho Bank Webhooks; timestamp cố định ±5 phút)
+- SePay__WebhookSecret (chỉ dùng cho IPN của Cổng thanh toán)
 
 Không commit Secret Key vào GitHub.
 

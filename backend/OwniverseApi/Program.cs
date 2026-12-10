@@ -25,6 +25,7 @@
 // =====================================================
 
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
@@ -2695,41 +2696,135 @@ app.MapGet("/api/orders/{id:int}/payment-status",
 app.MapPost("/api/webhooks/sepay",
     async Task<IResult> (HttpContext ctx) =>
 {
+    var secret = Environment.GetEnvironmentVariable("SePay__BankWebhookSecret");
+    if (string.IsNullOrWhiteSpace(secret))
+    {
+        app.Logger.LogError("SePay bank webhook HMAC secret is not configured.");
+        return Msg(503, "SePay webhook chua duoc cau hinh");
+    }
+
     using var reader = new StreamReader(ctx.Request.Body);
     var raw = await reader.ReadToEndAsync(ctx.RequestAborted);
+    var timestampHeader = ctx.Request.Headers["X-SePay-Timestamp"].ToString();
+    if (!long.TryParse(timestampHeader, NumberStyles.None, CultureInfo.InvariantCulture, out var timestamp))
+        return Msg(401, "Thoi gian webhook khong hop le");
 
-    var secret = Environment.GetEnvironmentVariable("SePay__WebhookSecret");
-    if (!string.IsNullOrWhiteSpace(secret))
+    const long timestampToleranceSeconds = 300;
+    var currentTimestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+    if (timestamp < currentTimestamp - timestampToleranceSeconds ||
+        timestamp > currentTimestamp + timestampToleranceSeconds)
+        return Msg(401, "Webhook da het han");
+
+    var signature = ctx.Request.Headers["X-SePay-Signature"].ToString();
+    var signedPayload = Encoding.UTF8.GetBytes(timestampHeader + "." + raw);
+    using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
     {
-        var sig = ctx.Request.Headers["X-SePay-Signature"].ToString();
-        using var hmac = new System.Security.Cryptography.HMACSHA256(System.Text.Encoding.UTF8.GetBytes(secret));
-        var hash = Convert.ToHexString(hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(raw))).ToLowerInvariant();
-        if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
-            System.Text.Encoding.UTF8.GetBytes(hash), System.Text.Encoding.UTF8.GetBytes(sig ?? "")))
+        var hash = Convert.ToHexString(hmac.ComputeHash(signedPayload)).ToLowerInvariant();
+        var expectedSignature = Encoding.UTF8.GetBytes("sha256=" + hash);
+        if (!CryptographicOperations.FixedTimeEquals(
+            expectedSignature,
+            Encoding.UTF8.GetBytes(signature)))
             return Msg(401, "Chu ky khong hop le");
     }
 
-    string? paymentCode = null;
-    string? providerId = null;
-    decimal amount = 0;
-    DateTime? txDate = null;
+    string providerId;
+    string? paymentCode;
+    string accountNumber;
+    string transferType;
+    decimal amount;
+    DateTime transactionDate;
     try
     {
         using var doc = System.Text.Json.JsonDocument.Parse(raw);
         var root = doc.RootElement;
-        if (root.TryGetProperty("content", out var c)) paymentCode = c.GetString();
-        if (root.TryGetProperty("id", out var idEl)) providerId = idEl.ToString();
-        if (root.TryGetProperty("transferAmount", out var amt)) amount = amt.GetDecimal();
-        if (root.TryGetProperty("transactionDate", out var td) && DateTime.TryParse(td.GetString(), out var d)) txDate = d;
+        if (root.ValueKind != System.Text.Json.JsonValueKind.Object ||
+            !root.TryGetProperty("id", out var idElement) ||
+            idElement.ValueKind != System.Text.Json.JsonValueKind.Number ||
+            !idElement.TryGetInt64(out var transactionId) ||
+            transactionId <= 0 ||
+            !root.TryGetProperty("accountNumber", out var accountNumberElement) ||
+            accountNumberElement.ValueKind != System.Text.Json.JsonValueKind.String ||
+            string.IsNullOrWhiteSpace(accountNumberElement.GetString()) ||
+            !root.TryGetProperty("transferType", out var transferTypeElement) ||
+            transferTypeElement.ValueKind != System.Text.Json.JsonValueKind.String ||
+            !root.TryGetProperty("transferAmount", out var amountElement) ||
+            amountElement.ValueKind != System.Text.Json.JsonValueKind.Number ||
+            !amountElement.TryGetDecimal(out amount) ||
+            amount <= 0 ||
+            !root.TryGetProperty("transactionDate", out var transactionDateElement) ||
+            transactionDateElement.ValueKind != System.Text.Json.JsonValueKind.String ||
+            !DateTime.TryParse(
+                transactionDateElement.GetString(),
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out transactionDate) ||
+            !root.TryGetProperty("code", out var paymentCodeElement) ||
+            paymentCodeElement.ValueKind is not (
+                System.Text.Json.JsonValueKind.String or System.Text.Json.JsonValueKind.Null))
+            return Msg(400, "Payload webhook khong hop le");
+
+        providerId = transactionId.ToString(CultureInfo.InvariantCulture);
+        accountNumber = accountNumberElement.GetString()!;
+        transferType = transferTypeElement.GetString()!.Trim();
+        paymentCode = paymentCodeElement.ValueKind == System.Text.Json.JsonValueKind.String
+            ? paymentCodeElement.GetString()?.Trim()
+            : null;
     }
-    catch { return Msg(400, "Payload khong hop le"); }
+    catch (System.Text.Json.JsonException)
+    {
+        return Msg(400, "Payload webhook khong hop le");
+    }
 
-    if (string.IsNullOrWhiteSpace(paymentCode) || string.IsNullOrWhiteSpace(providerId))
-        return Msg(400, "Thieu payment code hoac transaction id");
+    var expectedAccountNumber = Environment.GetEnvironmentVariable("SePay__AccountNumber");
+    if (string.IsNullOrWhiteSpace(expectedAccountNumber))
+    {
+        app.Logger.LogError("SePay bank account number is not configured.");
+        return Msg(503, "Tai khoan nhan webhook chua duoc cau hinh");
+    }
+    if (!string.Equals(accountNumber, expectedAccountNumber, StringComparison.Ordinal))
+    {
+        app.Logger.LogWarning(
+            "Ignoring SePay transaction {TransactionId} for an unexpected bank account.",
+            providerId);
+        return Results.Ok(new { success = true });
+    }
 
-    var code = paymentCode!.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? paymentCode;
+    if (!string.Equals(transferType, "in", StringComparison.OrdinalIgnoreCase))
+    {
+        app.Logger.LogInformation("Ignoring outgoing SePay transaction {TransactionId}.", providerId);
+        return Results.Ok(new { success = true });
+    }
 
-    await orderRepository.MarkPaymentPaidAsync(code, providerId!, amount, txDate, raw, ctx.RequestAborted);
+    if (string.IsNullOrWhiteSpace(paymentCode))
+    {
+        app.Logger.LogInformation(
+            "Acknowledging SePay transaction {TransactionId} with no extracted payment code.",
+            providerId);
+        return Results.Ok(new { success = true });
+    }
+
+    var paymentCodes = paymentCode.StartsWith("SP", StringComparison.OrdinalIgnoreCase)
+        ? new[] { "SEVQR " + paymentCode, paymentCode }
+        : new[] { paymentCode };
+    var paymentUpdated = false;
+    foreach (var code in paymentCodes)
+    {
+        paymentUpdated = await orderRepository.MarkPaymentPaidAsync(
+            code,
+            providerId,
+            amount,
+            transactionDate,
+            raw,
+            ctx.RequestAborted);
+        if (paymentUpdated) break;
+    }
+
+    if (!paymentUpdated)
+        app.Logger.LogWarning(
+            "Acknowledging unmatched or duplicate SePay transaction {TransactionId} with payment code {PaymentCode}.",
+            providerId,
+            paymentCode);
+
     return Results.Ok(new { success = true });
 });
 
