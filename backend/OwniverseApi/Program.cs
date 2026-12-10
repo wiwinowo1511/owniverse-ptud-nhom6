@@ -2742,7 +2742,7 @@ app.MapPost("/api/webhooks/sepay",
             !root.TryGetProperty("id", out var idElement) ||
             idElement.ValueKind != System.Text.Json.JsonValueKind.Number ||
             !idElement.TryGetInt64(out var transactionId) ||
-            transactionId <= 0 ||
+            transactionId < 0 ||
             !root.TryGetProperty("accountNumber", out var accountNumberElement) ||
             accountNumberElement.ValueKind != System.Text.Json.JsonValueKind.String ||
             string.IsNullOrWhiteSpace(accountNumberElement.GetString()) ||
@@ -2777,6 +2777,12 @@ app.MapPost("/api/webhooks/sepay",
     catch (System.Text.Json.JsonException)
     {
         return Msg(400, "Payload webhook khong hop le");
+    }
+
+    if (providerId == "0")
+    {
+        app.Logger.LogInformation("Acknowledging SePay test webhook without processing a payment.");
+        return Results.Ok(new { success = true });
     }
 
     var expectedAccountNumber = Environment.GetEnvironmentVariable("SePay__AccountNumber");
