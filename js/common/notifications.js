@@ -133,7 +133,7 @@
       if (!menu) {
         menu = document.createElement("div");
         menu.className = "site-header__notification-menu";
-        menu.innerHTML = '<button class="site-header__notification-trigger" type="button" aria-label="Thông báo" aria-expanded="false">♧<span class="site-header__notification-indicator" hidden></span></button><section class="site-header__notification-dropdown" aria-label="Thông báo gần đây" hidden><div class="site-header__notification-heading"><h2>Thông báo</h2></div><ul class="site-header__notification-list" data-recent-notifications></ul><a class="site-header__notification-all" href="noti.html">Xem tất cả</a></section>';
+        menu.innerHTML = '<button class="site-header__notification-trigger" type="button" aria-label="Thông báo" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg><span class="site-header__notification-indicator" hidden></span></button><section class="site-header__notification-dropdown" aria-label="Thông báo gần đây" hidden><div class="site-header__notification-heading"><h2>Thông báo</h2></div><ul class="site-header__notification-list" data-recent-notifications></ul><a class="site-header__notification-all" href="noti.html">Xem tất cả</a></section>';
         actions.insertBefore(menu, cartLink);
         const button = menu.querySelector(".site-header__notification-trigger");
         const dropdown = menu.querySelector(".site-header__notification-dropdown");
