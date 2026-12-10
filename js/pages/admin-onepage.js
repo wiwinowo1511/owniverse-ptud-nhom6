@@ -697,7 +697,7 @@
 
   function currentRoute() {
     const hash = location.hash.slice(1).toLowerCase().trim();
-    return hash === 'overview' ? 'dashboard' : hash;
+    return hash === 'overview' ? 'dashboard' : hash || 'dashboard';
   }
 
   function sync() {

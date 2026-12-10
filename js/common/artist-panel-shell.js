@@ -81,8 +81,8 @@
       logoutButton.addEventListener("click", async function () {
         logoutButton.disabled = true;
         try {
-          await logoutAndWait();
-          window.location.replace("../login.html");
+          const loggedOut = await window.confirmOwniverseLogout("../login.html");
+          if (!loggedOut) logoutButton.disabled = false;
         } catch (error) {
           logoutButton.disabled = false;
           await showAppMessage(error.message || "Không thể đăng xuất.", { type: "error", title: "Đăng xuất" });

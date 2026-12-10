@@ -12,6 +12,10 @@ const CURRENT_USER_KEY = "owniverse_current_user";
 const TOKEN_KEY = "owniverse_token";
 const HOME_PAGE = "index.html";
 const LOGIN_PAGE = "login.html";
+const LAST_ACTIVITY_KEY = "owniverse_last_activity";
+const SESSION_IDLE_TIMEOUT_MS = 90 * 60 * 1000;
+let idleLogoutTimer = null;
+let lastActivitySavedAt = 0;
 
 // Frontend deploy and local preview can run on a different origin from .NET API.
 // Set window.OWNIVERSE_API_BASE before auth.js to override the API URL.
@@ -108,6 +112,11 @@ function setCurrentUser(user) {
 function clearSession() {
     localStorage.removeItem(CURRENT_USER_KEY);
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(LAST_ACTIVITY_KEY);
+    if (idleLogoutTimer !== null) {
+        window.clearTimeout(idleLogoutTimer);
+        idleLogoutTimer = null;
+    }
 }
 
 // Đã đăng nhập? (có người dùng và có token)
@@ -148,6 +157,106 @@ async function logoutAndWait() {
     }
     clearSession();
 }
+
+async function confirmOwniverseLogout(loginDestination = LOGIN_PAGE) {
+    if (!window.confirm("Bạn có chắc chắn muốn đăng xuất khỏi tài khoản Owniverse?")) {
+        return false;
+    }
+    await logoutAndWait();
+    window.location.href = loginDestination;
+    return true;
+}
+
+function stopIdleSessionMonitor() {
+    if (idleLogoutTimer !== null) {
+        window.clearTimeout(idleLogoutTimer);
+        idleLogoutTimer = null;
+    }
+}
+
+function isProtectedSessionPage() {
+    const path = window.location.pathname.replace(/\\/g, "/");
+    const page = path.split("/").pop() || HOME_PAGE;
+    return page === "admin.html" || page === "account.html" ||
+        page === "account-general.html" || page === "artist-account.html" ||
+        page === "cart.html" || page === "checkout.html" ||
+        path.includes("/artist-panel/");
+}
+
+function expireIdleSession() {
+    if (!localStorage.getItem(TOKEN_KEY)) return;
+    const lastActivity = Number(localStorage.getItem(LAST_ACTIVITY_KEY));
+    const remaining = SESSION_IDLE_TIMEOUT_MS - (Date.now() - lastActivity);
+    if (Number.isFinite(lastActivity) && remaining > 0) {
+        idleLogoutTimer = window.setTimeout(expireIdleSession, remaining);
+        return;
+    }
+
+    const page = window.location.pathname.split("/").pop() || HOME_PAGE;
+    const redirect = page + window.location.search;
+    logout();
+    if (isProtectedSessionPage()) {
+        const loginPath = window.location.pathname.includes("/artist-panel/")
+            ? "../" + LOGIN_PAGE
+            : LOGIN_PAGE;
+        const loginUrl = new URL(loginPath, window.location.href);
+        loginUrl.searchParams.set("reason", "idle");
+        loginUrl.searchParams.set("redirect", redirect);
+        window.location.replace(loginUrl.href);
+        return;
+    }
+    if (typeof window.showAppMessage === "function") {
+        window.showAppMessage("Phiên đăng nhập đã tự kết thúc sau 90 phút không hoạt động.", {
+            type: "warning",
+            title: "Phiên đăng nhập hết hạn"
+        });
+    }
+}
+
+function scheduleIdleSessionExpiry() {
+    stopIdleSessionMonitor();
+    if (!localStorage.getItem(TOKEN_KEY)) return;
+    const lastActivity = Number(localStorage.getItem(LAST_ACTIVITY_KEY));
+    if (!Number.isFinite(lastActivity) || lastActivity <= 0) {
+        localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
+        return scheduleIdleSessionExpiry();
+    }
+    idleLogoutTimer = window.setTimeout(
+        expireIdleSession,
+        Math.max(0, SESSION_IDLE_TIMEOUT_MS - (Date.now() - lastActivity))
+    );
+}
+
+function recordSessionActivity() {
+    if (!localStorage.getItem(TOKEN_KEY)) return;
+    const now = Date.now();
+    if (now - lastActivitySavedAt >= 10000) {
+        localStorage.setItem(LAST_ACTIVITY_KEY, String(now));
+        lastActivitySavedAt = now;
+    }
+    scheduleIdleSessionExpiry();
+}
+
+function initializeIdleSessionMonitor() {
+    if (typeof document === "undefined") return;
+    ["pointerdown", "keydown", "touchstart", "scroll"].forEach(function (eventName) {
+        document.addEventListener(eventName, recordSessionActivity, { passive: true });
+    });
+    document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") scheduleIdleSessionExpiry();
+    });
+    window.addEventListener("storage", function (event) {
+        if (event.key === LAST_ACTIVITY_KEY) scheduleIdleSessionExpiry();
+        if (event.key === TOKEN_KEY) {
+            if (event.newValue) scheduleIdleSessionExpiry();
+            else stopIdleSessionMonitor();
+        }
+    });
+    scheduleIdleSessionExpiry();
+}
+
+window.confirmOwniverseLogout = confirmOwniverseLogout;
+initializeIdleSessionMonitor();
 
 /* ---------- Đăng ký ---------- */
 async function register(userData) {

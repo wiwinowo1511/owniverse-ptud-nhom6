@@ -56,7 +56,7 @@ Tài liệu này định nghĩa quy ước viết code cho toàn bộ dự án O
 
 ### 2.6 Authentication & Session
 - Token lưu trong `ConcurrentDictionary<string, SessionEntry>`.
-- Session idle timeout: 30 phút.
+- Session idle timeout: 90 phút.
 - Vai trò: `customer`, `artist`, `admin`.
 - Dùng `CheckRole(ctx, Roles.Admin)` để kiểm tra quyền, trả về `Msg(401)` hoặc `Msg(403)`.
 

@@ -131,7 +131,7 @@ foreach (var u in users)
 
 // TODO-DB: có thể giữ nguyên, hoặc đổi sang JWT / bảng Sessions
 var sessions = new ConcurrentDictionary<string, SessionEntry>(); // token -> user and last activity
-var sessionIdleTimeout = TimeSpan.FromMinutes(30);
+var sessionIdleTimeout = TimeSpan.FromMinutes(90);
 
 // =====================================================
 // 2. HÀM HỖ TRỢ

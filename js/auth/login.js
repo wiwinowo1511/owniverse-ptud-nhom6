@@ -51,11 +51,11 @@ if (loginForm) {
       const redirect = new URLSearchParams(window.location.search).get("redirect");
       const requestedPage = safeRedirectTarget(redirect);
       const defaultPage = role === "admin"
-        ? "admin.html"
+        ? "admin.html#dashboard"
         : role === "artist"
           ? "artist-account.html"
           : "account.html";
-      const destination = requestedPage || defaultPage;
+      const destination = role === "admin" ? defaultPage : requestedPage || defaultPage;
       window.location.href = destination;
     } catch (error) {
       await showAppMessage(error.message, { type: "error", title: "Đăng nhập không thành công" });
@@ -69,4 +69,11 @@ if (loginForm) {
       loginForm.removeAttribute("aria-busy");
     }
   });
+
+  if (new URLSearchParams(window.location.search).get("reason") === "idle") {
+    showAppMessage("Phiên đăng nhập đã tự kết thúc sau 90 phút không hoạt động. Vui lòng đăng nhập lại.", {
+      type: "warning",
+      title: "Phiên đăng nhập hết hạn"
+    });
+  }
 }

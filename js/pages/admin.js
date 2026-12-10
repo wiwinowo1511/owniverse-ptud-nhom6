@@ -155,7 +155,7 @@
              <div><h3>${esc(item.name)}</h3><p class="artist-card_genre">${esc(item.genre)}</p>
              <p>${esc(item.bio) || 'Chưa có hồ sơ giới thiệu.'}</p>
              <p>Liên kết ${item.products} sản phẩm / bộ sưu tập theo nghệ sĩ.</p>
-             <a class="btn btn--ghost" href="artist-detail.html?id=${encodeURIComponent(item.pid)}" style="display:inline-grid;place-items:center;text-decoration:none">XEM HỒ SƠ</a></div>`
+             <a class="btn btn--ghost" href="artist-detail.html?artist=${encodeURIComponent(item.raw.slug)}" style="display:inline-grid;place-items:center;text-decoration:none">XEM HỒ SƠ</a></div>`
           : '<p>Chưa có nghệ sĩ phù hợp.</p>';
       }
     },
@@ -717,8 +717,12 @@
     const logoutLink = event.target.closest('[data-logout]');
     if (logoutLink) {
       event.preventDefault();
-      logout();
-      window.location.href = 'login.html';
+      window.confirmOwniverseLogout('login.html').catch(error => {
+        showAppMessage(error.message || 'Không thể đăng xuất.', {
+          type: 'error',
+          title: 'Đăng xuất'
+        });
+      });
       return;
     }
     const link = event.target.closest('[data-soon]');
