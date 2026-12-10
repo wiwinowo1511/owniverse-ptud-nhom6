@@ -125,6 +125,14 @@ Backend kết nối PostgreSQL qua `ConnectionStrings__Owniverse` và tự thêm
 powershell -ExecutionPolicy Bypass -File .\backend\test-api.ps1
 ```
 
+### Deploy frontend lên Vercel
+
+1. Import repository trên Vercel và chọn thư mục gốc của repository làm **Root Directory**.
+2. Chọn framework **Other**; website là static HTML/CSS/JavaScript nên không cần build command hay cài Node.js.
+3. Giữ backend ASP.NET Core và PostgreSQL trên dịch vụ riêng. Frontend mặc định gọi `https://owniverse-api.onrender.com`; URL này có thể được ghi đè bằng thẻ `<meta name="owniverse-api-base" content="https://api.example.com">` trên trang cần cấu hình.
+4. Backend đã cho phép các domain `*.vercel.app` qua CORS. Nếu dùng domain riêng, cấu hình `CorsOrigins__0` (và các chỉ số tiếp theo nếu cần) thành origin đầy đủ, ví dụ `https://owniverse.example.com`.
+5. Đảm bảo backend đã được deploy và có `ConnectionStrings__Owniverse` hợp lệ trước khi kiểm tra đăng nhập hoặc các chức năng gọi API. Không đặt connection string hay bí mật backend trong frontend/Vercel static assets.
+
 ## 7. Vấn đề đã gặp và hướng khắc phục
 
 Trong quá trình tích hợp và kiểm thử, nhóm ghi nhận các vấn đề chính:

@@ -410,12 +410,7 @@
   .artist-panel-event-card time { align-self: start; text-align: left; }
   .artist-panel-event-status { align-self: start; }
 }
-/* =========================================================
-   OWNIVERSE — ARTIST PANEL VISUAL REDESIGN
-   Purple Dream / Soft Lavender
-   Append this file AFTER the existing artist-panel.css.
-   CSS-only: keeps existing HTML, classes and functionality.
-   ========================================================= */
+/* Artist panel visual refinements. */
 
 .artist-panel-page {
   --artist-panel-accent: #8b5cf6;

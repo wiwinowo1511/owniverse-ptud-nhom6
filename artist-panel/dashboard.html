@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
-  <link rel="stylesheet" href="artist-panel.css">
+  <link rel="stylesheet" href="../css/pages/artist-account.css">
   <script src="../js/common/feedback.js"></script>
   <script src="../js/auth/auth.js"></script>
   <script src="../js/common/role-guard.js"></script>
@@ -28,14 +28,14 @@
         <span class="artist-panel-nav-heading">QUẢN LÝ</span>
         <nav class="artist-panel-nav" aria-label="Quản lý">
           <a class="is-active" href="dashboard.html" aria-current="page"><span aria-hidden="true">▦</span>Tổng quan</a>
-          <span class="artist-panel-nav-item is-upcoming" aria-disabled="true" title="Sẽ mở sau khi hoàn tất trang hồ sơ"><span aria-hidden="true">◎</span>Hồ sơ nghệ sĩ</span>
-          <span class="artist-panel-nav-item is-upcoming" aria-disabled="true" title="Sẽ mở sau khi hoàn tất trang cộng đồng"><span aria-hidden="true">◇</span>Cộng đồng</span>
+          <a href="profile.html"><span aria-hidden="true">◎</span>Hồ sơ nghệ sĩ</a>
+          <a href="community.html"><span aria-hidden="true">◇</span>Cộng đồng</a>
         </nav>
       </div>
       <div class="artist-panel-nav-group">
         <span class="artist-panel-nav-heading">HỆ THỐNG</span>
         <nav class="artist-panel-nav" aria-label="Tài khoản">
-          <span class="artist-panel-nav-item is-upcoming" aria-disabled="true" title="Sẽ mở sau khi hoàn tất trang cài đặt"><span aria-hidden="true">⚙</span>Cài đặt</span>
+          <a href="settings.html"><span aria-hidden="true">⚙</span>Cài đặt</a>
         </nav>
       </div>
       <div class="artist-panel-sidebar-bottom">
@@ -52,7 +52,9 @@
 
     <div class="artist-panel-main">
       <header class="artist-panel-header">
-        <button class="artist-panel-menu-toggle" type="button" data-sidebar-toggle aria-controls="artist-panel-sidebar" aria-expanded="false" aria-label="Mở menu">☰</button>
+        <button class="artist-panel-sidebar-toggle" type="button" data-sidebar-toggle aria-controls="artist-panel-sidebar" aria-expanded="false" aria-label="Mở menu điều hướng">
+          <span class="artist-panel-sidebar-toggle-icon" aria-hidden="true">→</span>
+        </button>
         <h1>TRANG NGHỆ SĨ</h1>
         <form class="artist-panel-search" role="search" data-panel-search>
           <label class="artist-panel-visually-hidden" for="artist-panel-search-input">Tìm trong cộng đồng</label>
@@ -98,7 +100,7 @@
         <section class="artist-panel-card artist-panel-section" aria-labelledby="recent-posts-title">
           <div class="artist-panel-section-heading">
             <h2 id="recent-posts-title">BÀI VIẾT GẦN ĐÂY</h2>
-            <span class="artist-panel-text-link is-upcoming" aria-disabled="true">Xem thêm <span aria-hidden="true">→</span></span>
+            <a class="artist-panel-text-link" href="community.html">Xem thêm <span aria-hidden="true">→</span></a>
           </div>
           <div class="artist-panel-recent-posts" data-recent-posts aria-live="polite"></div>
           <p class="artist-panel-empty" data-posts-empty hidden>Bạn chưa có bài viết nào được hiển thị.</p>
@@ -126,7 +128,8 @@
       </footer>
     </div>
   </div>
+  <script src="../js/common/artist-panel-shell.js"></script>
   <script src="../js/common/notifications.js"></script>
-  <script src="artist-panel.js"></script>
+  <script src="../js/pages/artist-account.js"></script>
 </body>
 </html>

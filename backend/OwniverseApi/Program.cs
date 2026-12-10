@@ -315,6 +315,7 @@ void FillMissing(Artist a)
     a.Information ??= new List<TimelineItem>();
     a.Activities ??= new List<ArtistActivity>();
     a.MusicVideos ??= new List<MusicVideo>();
+    a.Photos ??= new List<string>();
 }
 
 bool HasArtistCardContent(Artist artist) =>
@@ -1098,15 +1099,17 @@ app.MapGet("/api/artists/me", IResult (HttpContext ctx) =>
 
 // Nghệ sĩ tự sửa hồ sơ của mình. Chỉ sửa những trường có gửi lên.
 // Không đổi được: id và tài khoản liên kết.
-app.MapPut("/api/artists/me", IResult (HttpContext ctx, ArtistSelfUpdateRequest req) =>
+app.MapPut("/api/artists/me", async Task<IResult> (HttpContext ctx, ArtistSelfUpdateRequest req) =>
 {
     if (CheckRole(ctx, Roles.Artist) is { } denied) return denied;
 
     var artist = GetMyArtist(ctx);
     if (artist is null) return Msg(404, "Tài khoản chưa được liên kết với hồ sơ nghệ sĩ nào");
 
-    if (req.Name is { Length: > 100 } || req.Description is { Length: > 4000 } ||
-        req.Summary is { Length: > 2000 })
+    if (req.Name is { Length: > 100 } || req.RealName is { Length: > 150 } ||
+        req.BirthDate is { Length: > 30 } || req.DebutDate is { Length: > 30 } ||
+        req.Hometown is { Length: > 150 } || req.Description is { Length: > 4000 } ||
+        req.Summary is { Length: > 2000 } || req.Slug is { Length: > 100 })
         return Msg(400, "Nội dung giới thiệu vượt quá độ dài cho phép");
     if (req.Name is not null && string.IsNullOrWhiteSpace(req.Name))
         return Msg(400, "Nghệ danh không được để trống");
@@ -1115,35 +1118,66 @@ app.MapPut("/api/artists/me", IResult (HttpContext ctx, ArtistSelfUpdateRequest 
     if (!IsAllowedArtistImageReference(req.Avatar) || !IsAllowedArtistImageReference(req.Cover) ||
         !IsAllowedArtistImageReference(req.Photo))
         return Msg(400, "Ảnh phải dùng đường dẫn trong website hoặc URL bảo mật HTTPS");
-    if (req.Social is not null && new[] { req.Social.Instagram, req.Social.Youtube, req.Social.Tiktok }
+    var photos = req.Photos?
+        .Where(photo => !string.IsNullOrWhiteSpace(photo))
+        .Select(photo => photo.Trim())
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToList();
+    if (photos is { Count: > 12 })
+        return Msg(400, "Thư viện ảnh chỉ được phép có tối đa 12 ảnh");
+    if (photos?.Any(photo => photo.Length > 500 || !IsAllowedArtistImageReference(photo)) == true)
+        return Msg(400, "Ảnh phải dùng đường dẫn trong website hoặc URL bảo mật HTTPS");
+    if (req.Social is not null && new[] { req.Social.Facebook, req.Social.Instagram, req.Social.Youtube, req.Social.Tiktok }
         .Any(value => !string.IsNullOrWhiteSpace(value) &&
             (!Uri.TryCreate(value, UriKind.Absolute, out var socialUrl) || socialUrl.Scheme != Uri.UriSchemeHttps)))
         return Msg(400, "Liên kết mạng xã hội phải là URL HTTPS hợp lệ");
 
-    if (req.Name is not null && artists.Any(item =>
-        item.Id != artist.Id && item.Name.Equals(req.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
-        return Msg(409, "Nghệ danh đã được sử dụng");
+    var slug = req.Slug is null ? null : Slugify(req.Slug);
+    if (req.Slug is not null && (string.IsNullOrWhiteSpace(slug) || IsReservedSlug(slug)))
+        return Msg(400, "Slug không hợp lệ");
+    var name = req.Name?.Trim();
+    if ((name is not null || slug is not null) &&
+        await database.HasArtistConflictAsync(name, slug, artist.Id, ctx.RequestAborted))
+        return Msg(409, "Nghệ danh hoặc slug đã được sử dụng");
 
-    if (req.Name is not null) artist.Name = req.Name.Trim();
-    if (req.Handle is not null) artist.Handle = req.Handle;
-    if (req.Genre is not null) artist.Genre = req.Genre;
-    if (req.Description is not null) artist.Description = req.Description;
-    if (req.Summary is not null) artist.Summary = req.Summary;
-    if (req.Cover is not null) artist.Cover = req.Cover;
-    if (req.Avatar is not null) artist.Avatar = req.Avatar;
-    if (req.Photo is not null) artist.Photo = req.Photo;
-    if (req.Social is not null) artist.Social = req.Social;
-    if (req.Promotion is not null) artist.Promotion = req.Promotion;
-    if (req.Information is not null) artist.Information = req.Information;
-    if (req.Activities is not null) artist.Activities = req.Activities;
-    if (req.MusicVideos is not null) artist.MusicVideos = req.MusicVideos;
-
-    var community = CommunityForArtist(artist.Id);
-    if (community is not null)
+    lock (dataLock)
     {
-        community.Description = artist.Description;
-        community.Avatar = artist.Avatar;
-        community.Cover = artist.Cover;
+        if (!artists.Contains(artist) || artist.UserId != GetCurrentUser(ctx)?.Id)
+            return Msg(404, "Tài khoản chưa được liên kết với hồ sơ nghệ sĩ nào");
+        if (name is not null && artists.Any(item =>
+            item.Id != artist.Id && item.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            return Msg(409, "Nghệ danh đã được sử dụng");
+        if (slug is not null && artists.Any(item =>
+            item.Id != artist.Id && item.Slug.Equals(slug, StringComparison.OrdinalIgnoreCase)))
+            return Msg(409, "Slug đã được sử dụng");
+
+        if (name is not null) artist.Name = name;
+        if (slug is not null) artist.Slug = slug;
+        if (req.RealName is not null) artist.RealName = req.RealName.Trim();
+        if (req.BirthDate is not null) artist.BirthDate = req.BirthDate.Trim();
+        if (req.Handle is not null) artist.Handle = req.Handle;
+        if (req.Genre is not null) artist.Genre = req.Genre;
+        if (req.DebutDate is not null) artist.DebutDate = req.DebutDate.Trim();
+        if (req.Hometown is not null) artist.Hometown = req.Hometown.Trim();
+        if (req.Description is not null) artist.Description = req.Description;
+        if (req.Summary is not null) artist.Summary = req.Summary;
+        if (req.Cover is not null) artist.Cover = req.Cover;
+        if (req.Avatar is not null) artist.Avatar = req.Avatar;
+        if (req.Photo is not null) artist.Photo = req.Photo;
+        if (photos is not null) artist.Photos = photos;
+        if (req.Social is not null) artist.Social = req.Social;
+        if (req.Promotion is not null) artist.Promotion = req.Promotion;
+        if (req.Information is not null) artist.Information = req.Information;
+        if (req.Activities is not null) artist.Activities = req.Activities;
+        if (req.MusicVideos is not null) artist.MusicVideos = req.MusicVideos;
+
+        var community = CommunityForArtist(artist.Id);
+        if (community is not null)
+        {
+            community.Description = artist.Description;
+            community.Avatar = artist.Avatar;
+            community.Cover = artist.Cover;
+        }
     }
 
     return Results.Ok(artist);
@@ -1522,36 +1556,49 @@ async Task<bool> CanInteractWithCommunityAsync(User user, int communityId, Cance
     user.Role == Roles.Artist &&
     await communityRepository.GetMemberArtistOwnerAsync(communityId, ct) == user.Id;
 
-app.MapPost("/api/artists", IResult (HttpContext ctx, Artist req) =>
+app.MapPost("/api/artists", async Task<IResult> (HttpContext ctx, Artist req) =>
 {
     if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
     if (string.IsNullOrWhiteSpace(req.Name)) return Msg(400, "Vui lòng nhập tên nghệ sĩ");
+    if (req.Name.Length > 100) return Msg(400, "Nghệ danh không được vượt quá 100 ký tự");
     if (string.Equals(req.Status, OwniverseApi.ArtistStatus.Active, StringComparison.OrdinalIgnoreCase) &&
         !HasArtistCardContent(req))
         return Msg(400, "Nghệ sĩ đang hoạt động cần có ảnh (photo) và mô tả ngắn (summary)");
 
     req.Slug = Slugify(string.IsNullOrWhiteSpace(req.Slug) ? req.Name : req.Slug);
-    if (req.Slug == "" || IsReservedSlug(req.Slug)) return Msg(400, "Slug không hợp lệ");
+    if (req.Slug == "" || req.Slug.Length > 100 || IsReservedSlug(req.Slug)) return Msg(400, "Slug không hợp lệ");
+    if (req.UserId is null) return Msg(400, "Vui lòng tạo tài khoản nghệ sĩ trước và cung cấp userId");
 
-    // TODO-DB: kiểm tra slug chưa tồn tại
-    if (artists.Any(a => a.Slug.Equals(req.Slug, StringComparison.OrdinalIgnoreCase)))
-        return Msg(409, "Slug đã được sử dụng");
+    if (await database.HasArtistConflictAsync(req.Name.Trim(), req.Slug, null, ctx.RequestAborted))
+        return Msg(409, "Tên nghệ sĩ hoặc slug đã được sử dụng");
 
     FillMissing(req);
 
-    // TODO-DB: INSERT INTO Artists (...) VALUES (...) (+ các bảng con)
-    req.Id = nextArtistId++;
-    req.UserId = null;
-    artists.Add(req);
-    communities.Add(new Community
+    lock (dataLock)
     {
-        Id = nextCommunityId++,
-        ArtistId = req.Id,
-        Name = $"Cộng đồng {req.Name}",
-        Description = req.Summary,
-        Avatar = req.Avatar,
-        Cover = req.Cover
-    });
+        var account = users.FirstOrDefault(user => user.Id == req.UserId);
+        if (account is null) return Msg(404, "Không tìm thấy tài khoản nghệ sĩ");
+        if (account.Role != Roles.Artist) return Msg(400, "Tài khoản phải có vai trò artist");
+        if (artists.Any(artist => artist.UserId == account.Id))
+            return Msg(409, "Tài khoản này đã liên kết với nghệ sĩ khác");
+        if (artists.Any(artist =>
+            artist.Slug.Equals(req.Slug, StringComparison.OrdinalIgnoreCase) ||
+            artist.Name.Equals(req.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
+            return Msg(409, "Tên nghệ sĩ hoặc slug đã được sử dụng");
+
+        req.Name = req.Name.Trim();
+        req.Id = nextArtistId++;
+        artists.Add(req);
+        communities.Add(new Community
+        {
+            Id = nextCommunityId++,
+            ArtistId = req.Id,
+            Name = $"Cộng đồng {req.Name}",
+            Description = req.Summary,
+            Avatar = req.Avatar,
+            Cover = req.Cover
+        });
+    }
     return Results.Json(req, statusCode: 201);
 });
 
@@ -1563,37 +1610,40 @@ app.MapPut("/api/artists/{id:int}", async Task<IResult> (int id, HttpContext ctx
     var index = artists.FindIndex(a => a.Id == id);
     if (index == -1) return Msg(404, "Không tìm thấy nghệ sĩ");
     if (string.IsNullOrWhiteSpace(req.Name)) return Msg(400, "Vui lòng nhập tên nghệ sĩ");
+    if (req.Name.Length > 100) return Msg(400, "Nghệ danh không được vượt quá 100 ký tự");
     if (string.Equals(artists[index].Status, OwniverseApi.ArtistStatus.Active, StringComparison.OrdinalIgnoreCase) &&
         !HasArtistCardContent(req))
         return Msg(400, "Nghệ sĩ đang hoạt động cần có ảnh (photo) và mô tả ngắn (summary)");
 
     req.Slug = string.IsNullOrWhiteSpace(req.Slug) ? artists[index].Slug : Slugify(req.Slug);
-    if (req.Slug == "" || IsReservedSlug(req.Slug)) return Msg(400, "Slug không hợp lệ");
+    if (req.Slug == "" || req.Slug.Length > 100 || IsReservedSlug(req.Slug)) return Msg(400, "Slug không hợp lệ");
 
-    await using var connection = new NpgsqlConnection(connectionString);
-    await connection.OpenAsync(ctx.RequestAborted);
-    await using var command = new NpgsqlCommand("""
-        SELECT EXISTS (
-            SELECT 1
-            FROM public.artists
-            WHERE LOWER("slug") = LOWER(@slug) AND "artistid" <> @id
-        )
-        """, connection);
-    command.Parameters.AddWithValue("slug", req.Slug);
-    command.Parameters.AddWithValue("id", id);
-    if ((bool)(await command.ExecuteScalarAsync(ctx.RequestAborted) ?? false))
-        return Msg(409, "Slug đã được sử dụng");
-
-    if (artists.Any(a => a.Id != id && a.Slug.Equals(req.Slug, StringComparison.OrdinalIgnoreCase)))
-        return Msg(409, "Slug đã được sử dụng");
+    if (await database.HasArtistConflictAsync(req.Name.Trim(), req.Slug, id, ctx.RequestAborted))
+        return Msg(409, "Tên nghệ sĩ hoặc slug đã được sử dụng");
 
     FillMissing(req);
 
-    // TODO-DB: UPDATE Artists SET ... WHERE Id = @id (+ cập nhật các bảng con)
-    req.Id = id;
-    req.UserId = artists[index].UserId;
-    req.Status = artists[index].Status; // tránh vô tình bật lại nghệ sĩ bị ẩn
-    artists[index] = req;
+    lock (dataLock)
+    {
+        index = artists.FindIndex(artist => artist.Id == id);
+        if (index == -1) return Msg(404, "Không tìm thấy nghệ sĩ");
+        if (artists.Any(artist => artist.Id != id &&
+            (artist.Slug.Equals(req.Slug, StringComparison.OrdinalIgnoreCase) ||
+             artist.Name.Equals(req.Name.Trim(), StringComparison.OrdinalIgnoreCase))))
+            return Msg(409, "Tên nghệ sĩ hoặc slug đã được sử dụng");
+
+        req.Id = id;
+        req.UserId = artists[index].UserId;
+        req.Status = artists[index].Status; // tránh vô tình bật lại nghệ sĩ bị ẩn
+        artists[index] = req;
+        var community = CommunityForArtist(id);
+        if (community is not null)
+        {
+            community.Description = req.Description;
+            community.Avatar = req.Avatar;
+            community.Cover = req.Cover;
+        }
+    }
     return Results.Ok(req);
 });
 

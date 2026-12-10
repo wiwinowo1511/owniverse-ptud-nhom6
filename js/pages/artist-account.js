@@ -203,59 +203,14 @@
     renderIdentity(name);
     renderActivities([]);
 
-    const page = document.querySelector(".artist-panel-page");
-    const sidebarToggle = document.querySelector("[data-sidebar-toggle]");
-    sidebarToggle.addEventListener("click", function () {
-      const expanded = sidebarToggle.getAttribute("aria-expanded") !== "true";
-      sidebarToggle.setAttribute("aria-expanded", String(expanded));
-      page.classList.toggle("is-nav-open", expanded);
-    });
-    document.querySelectorAll(".artist-panel-nav a").forEach(function (link) {
-      link.addEventListener("click", function () {
-        page.classList.remove("is-nav-open");
-        sidebarToggle.setAttribute("aria-expanded", "false");
-      });
-    });
-    page.addEventListener("click", function (event) {
-      if (page.classList.contains("is-nav-open") && event.target === page) {
-        page.classList.remove("is-nav-open");
-        sidebarToggle.setAttribute("aria-expanded", "false");
-      }
-    });
-
-    const notificationButton = document.querySelector("[data-notification-toggle]");
-    const notificationPopover = document.querySelector("[data-notification-popover]");
-    notificationButton.addEventListener("click", function () {
-      const expanded = notificationButton.getAttribute("aria-expanded") !== "true";
-      notificationButton.setAttribute("aria-expanded", String(expanded));
-      notificationPopover.hidden = !expanded;
-    });
-    document.addEventListener("click", function (event) {
-      if (!event.target.closest(".artist-panel-notification-wrap")) {
-        notificationButton.setAttribute("aria-expanded", "false");
-        notificationPopover.hidden = true;
-      }
-    });
-
-    document.querySelector("[data-panel-search]").addEventListener("submit", function (event) {
-      event.preventDefault();
-      const query = document.querySelector("#artist-panel-search-input").value.trim();
-      const target = new URL("community.html", window.location.href);
+    window.addEventListener("artist-panel-search", function (event) {
+      const path = window.location.pathname.toLowerCase().includes("/artist-panel/")
+        ? "community.html"
+        : "artist-panel/community.html";
+      const target = new URL(path, window.location.href);
+      const query = String(event.detail?.query || "").trim();
       if (query) target.searchParams.set("q", query);
       window.location.assign(target.href);
-    });
-
-    document.querySelector("[data-artist-logout]").addEventListener("click", async function (event) {
-      const button = event.currentTarget;
-      button.disabled = true;
-      try {
-        await logoutAndWait();
-      } catch (error) {
-        button.disabled = false;
-        setStatus(error.message || "Không thể đăng xuất.", true);
-        return;
-      }
-      window.location.replace("../login.html");
     });
 
     loadDashboard().catch(function (error) {

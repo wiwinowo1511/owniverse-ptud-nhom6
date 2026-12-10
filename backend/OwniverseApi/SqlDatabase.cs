@@ -8,6 +8,28 @@ sealed class SqlDatabase(string connectionString)
     private readonly SemaphoreSlim saveLock = new(1, 1);
     private readonly JsonSerializerOptions jsonOptions = new(JsonSerializerDefaults.Web);
 
+    public async Task<bool> HasArtistConflictAsync(
+        string? name,
+        string? slug,
+        int? excludedArtistId,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        return await connection.ExecuteScalarAsync<bool>(new CommandDefinition(
+            """
+            SELECT EXISTS (
+                SELECT 1
+                FROM public.artists
+                WHERE ((@Name <> '' AND LOWER("name") = LOWER(@Name))
+                       OR (@Slug <> '' AND LOWER("slug") = LOWER(@Slug)))
+                  AND (@ExcludedArtistId IS NULL OR "artistid" <> @ExcludedArtistId)
+            )
+            """,
+            new { Name = name ?? "", Slug = slug ?? "", ExcludedArtistId = excludedArtistId },
+            cancellationToken: cancellationToken));
+    }
+
     public async Task CheckConnectionAsync()
     {
         await using var connection = new NpgsqlConnection(connectionString);
@@ -51,6 +73,15 @@ sealed class SqlDatabase(string connectionString)
             FROM public.artists a
             LEFT JOIN public.artistapidata d ON d."artistid" = a."artistid"
             """);
+        var artistImages = await connection.QueryAsync<ArtistImageRow>(
+            """
+            SELECT "artistid" AS ArtistId, "imageurl" AS ImageUrl
+            FROM public.artistimages
+            ORDER BY "artistid", "sortorder", "imageid"
+            """);
+        var imagesByArtist = artistImages
+            .GroupBy(image => image.ArtistId)
+            .ToDictionary(group => group.Key, group => group.Select(image => image.ImageUrl).ToList());
 
         artists.Clear();
         foreach (var row in artistRows)
@@ -84,6 +115,12 @@ sealed class SqlDatabase(string connectionString)
             artist.Cover = row.Cover;
             artist.Avatar = row.Avatar;
             artist.Status = row.Status;
+            if (imagesByArtist.TryGetValue(row.Id, out var savedImages))
+                artist.Photos = savedImages;
+            else
+                artist.Photos ??= new List<string>();
+            if (artist.Photos.Count == 0 && !string.IsNullOrWhiteSpace(artist.Photo))
+                artist.Photos.Add(artist.Photo);
             artists.Add(artist);
         }
 
@@ -320,6 +357,16 @@ sealed class SqlDatabase(string connectionString)
 
     private async Task SaveArtistsAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, IEnumerable<Artist> artists)
     {
+        var imageRows = await connection.QueryAsync<ArtistImageRow>(
+            """
+            SELECT "artistid" AS ArtistId, "imageurl" AS ImageUrl
+            FROM public.artistimages
+            ORDER BY "artistid", "sortorder", "imageid"
+            """, transaction: transaction);
+        var existingImages = imageRows
+            .GroupBy(image => image.ArtistId)
+            .ToDictionary(group => group.Key, group => group.Select(image => image.ImageUrl).ToList());
+
         foreach (var artist in artists)
         {
             if (artist.UserId is null) continue; // Nghệ sĩ chưa liên kết tài khoản không lưu vào DB (cột userid là NOT NULL + UNIQUE + FK)
@@ -350,6 +397,25 @@ sealed class SqlDatabase(string connectionString)
                 ON CONFLICT ("artistid") DO UPDATE SET "datajson" = EXCLUDED."datajson";
                 """,
                 new { ArtistId = artist.Id, DataJson = SerializeArtistData(artist) }, transaction);
+
+            var photos = artist.Photos ?? new List<string>();
+            if (!existingImages.TryGetValue(artist.Id, out var savedPhotos))
+                savedPhotos = new List<string>();
+            if (!savedPhotos.SequenceEqual(photos, StringComparer.Ordinal))
+            {
+                await connection.ExecuteAsync(
+                    """DELETE FROM public.artistimages WHERE "artistid"=@ArtistId""",
+                    new { ArtistId = artist.Id }, transaction);
+                for (var index = 0; index < photos.Count; index++)
+                {
+                    await connection.ExecuteAsync(
+                        """
+                        INSERT INTO public.artistimages ("artistid", "imageurl", "sortorder")
+                        VALUES (@ArtistId, @ImageUrl, @SortOrder)
+                        """,
+                        new { ArtistId = artist.Id, ImageUrl = photos[index], SortOrder = index }, transaction);
+                }
+            }
         }
     }
 
@@ -609,6 +675,12 @@ sealed class SqlDatabase(string connectionString)
         public string Avatar { get; set; } = "";
         public string Status { get; set; } = "";
         public string? DataJson { get; set; }
+    }
+
+    private sealed class ArtistImageRow
+    {
+        public int ArtistId { get; set; }
+        public string ImageUrl { get; set; } = "";
     }
 
     private sealed class ArtistMetadataRow

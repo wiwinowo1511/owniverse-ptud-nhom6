@@ -11,6 +11,19 @@ Các bảng cần thiết phải được khởi tạo trước khi gọi API. �
 
 Với database đã có dữ liệu, chạy `database/migration-wishlist-product-catalog-ids-postgresql.sql` một lần để ánh xạ wishlist cũ sang ProductId trong database, và `database/migration-product-image-case-postgresql.sql` để sửa các đường dẫn ảnh sai chữ hoa/thường.
 
+## Hồ sơ nghệ sĩ
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| `GET` | `/api/artists/me` | Lấy hồ sơ đã liên kết với tài khoản nghệ sĩ hiện tại |
+| `PUT` | `/api/artists/me` | Cập nhật các trường hồ sơ được gửi lên |
+| `POST` | `/api/artists` | Admin tạo nghệ sĩ; bắt buộc gửi `userId` của tài khoản có vai trò `artist` |
+| `PUT` | `/api/admin/artists/{id}/account` | Admin gắn hồ sơ với tài khoản artist hiện có |
+
+Hồ sơ tự cập nhật hỗ trợ `name`, `slug`, `realName`, `birthDate`, `debutDate`, `hometown`, `description`, `summary`, `avatar`, `cover`, `photo`, `photos` (tối đa 12 ảnh) và `social` (`facebook`, `instagram`, `youtube`, `tiktok`). Ảnh được lưu cùng dữ liệu hồ sơ và đồng bộ thứ tự vào bảng `ArtistImages` hiện có; các trường không gửi lên được giữ nguyên. Slug `me`, slug dạng số, tên trùng hoặc slug đã dùng sẽ bị từ chối.
+
+Tạo tài khoản artist trước trong phần quản trị, sau đó dùng ID hiển thị trong danh sách tài khoản khi tạo hồ sơ mới hoặc gắn hồ sơ có sẵn. Nghệ sĩ không có tài khoản liên kết không được tạo thành công vì `Artists.UserId` bắt buộc trong schema.
+
 Các API giỏ hàng và đơn hàng yêu cầu tài khoản khách hàng đã đăng nhập. Gửi token nhận được từ `POST /api/auth/login` trong header:
 
 ```http

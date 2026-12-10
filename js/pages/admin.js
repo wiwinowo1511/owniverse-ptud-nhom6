@@ -34,6 +34,7 @@
     code: `ART-${String(raw.slug || raw.name || raw.id).replace(/[^a-z0-9]/gi, '').toUpperCase()}`,
     name: raw.name || '',
     genre: raw.genre || '',
+    accountUserId: raw.userId ?? '',
     products: Number(raw.productCount || 0),
     status: raw.status === 'active' ? 'active' : 'paused',
     pid: raw.id,
@@ -69,13 +70,14 @@
         { name: 'code', label: 'Mã nghệ sĩ', required: true, ro: 'edit' },
         { name: 'name', label: 'Tên nghệ sĩ', required: true },
         { name: 'genre', label: 'Thể loại / phong cách', required: true },
+        { name: 'accountUserId', label: 'ID tài khoản nghệ sĩ (tạo tài khoản trước)', type: 'number', min: 1, required: true, createOnly: true },
         { name: 'products', label: 'Số sản phẩm', type: 'number', min: 0, ro: 'always' },
         { name: 'status', label: 'Trạng thái', options: ARTIST_STATUS },
         { name: 'pid', label: 'ID trang hồ sơ công khai', type: 'number', ro: 'always' },
         { name: 'image', label: 'Ảnh nghệ sĩ (đường dẫn)' },
         { name: 'bio', label: 'Hồ sơ giới thiệu', type: 'textarea', full: true }
       ],
-      defaults: () => ({ id: null, code: 'ART-', name: '', genre: '', products: 0, status: 'active', pid: '', image: '', bio: '', note: '' }),
+      defaults: () => ({ id: null, code: 'ART-', name: '', genre: '', accountUserId: '', products: 0, status: 'active', pid: '', image: '', bio: '', note: '' }),
       filterOptions: { status: ARTIST_STATUS },
       filters: { status: artist => artist.status },
       haystack: artist => `${artist.code} ${artist.name} ${artist.genre}`,
@@ -97,7 +99,7 @@
           ? data.code.slice(4).toLowerCase().replace(/[^a-z0-9]+/g, '-')
           : item.raw.slug;
         const body = mode === 'create' ? {
-          name: data.name, slug, handle: slug, genre: data.genre,
+          userId: data.accountUserId, name: data.name, slug, handle: slug, genre: data.genre,
           description: data.bio, summary: data.bio, avatar: data.image,
           photo: data.image, status: 'active'
         } : {
@@ -134,6 +136,12 @@
           ? `<div class="artist-card_img">ẢNH NGHỆ SĨ${item.image ? `<img src="${esc(item.image)}" alt="Ảnh ${esc(item.name)}" onerror="this.hidden=true">` : ''}</div>
              <div><h3>${esc(item.name)}</h3><p class="artist-card_genre">${esc(item.genre)}</p>
              <p>${esc(item.bio) || 'Chưa có hồ sơ giới thiệu.'}</p>
+             <p>Tài khoản nghệ sĩ: ${item.raw.userId ? `USR-${String(item.raw.userId).padStart(3, '0')}` : 'chưa liên kết'}</p>
+             <form data-artist-link-form>
+               <label for="artist-account-user-id">ID tài khoản Artist</label>
+               <input id="artist-account-user-id" name="userId" type="number" min="1" required value="${esc(item.raw.userId || '')}">
+               <button class="btn btn--ghost" type="submit">GẮN TÀI KHOẢN</button>
+             </form>
              <p>Liên kết ${item.products} sản phẩm / bộ sưu tập theo nghệ sĩ.</p>
              <a class="btn btn--ghost" href="artist-detail.html?id=${encodeURIComponent(item.pid)}" style="display:inline-grid;place-items:center;text-decoration:none">XEM HỒ SƠ</a></div>`
           : '<p>Chưa có nghệ sĩ phù hợp.</p>';
@@ -459,6 +467,31 @@
     module.root.addEventListener('input', event => {
       if (event.target.matches('[data-search]')) { module.page = 1; render(module); }
     });
+    if (name === 'artists') {
+      module.root.addEventListener('submit', async event => {
+        const linkForm = event.target.closest('[data-artist-link-form]');
+        if (!linkForm) return;
+        event.preventDefault();
+        const artist = module.items.find(item => String(item.id) === String(module.sel));
+        const userId = Number(new FormData(linkForm).get('userId'));
+        if (!artist || !Number.isInteger(userId) || userId < 1) return toast('Vui lòng nhập ID tài khoản Artist hợp lệ.');
+        const button = $('button[type="submit"]', linkForm);
+        button.disabled = true;
+        try {
+          await apiRequest(`/api/admin/artists/${artist.id}/account`, {
+            method: 'PUT', auth: true, body: { userId }
+          });
+          module.items = await module.load();
+          module.sel = artist.id;
+          render(module);
+          toast(`Đã liên kết tài khoản với ${artist.name}.`);
+        } catch (error) {
+          toast(error.message || 'Không thể liên kết tài khoản nghệ sĩ.');
+        } finally {
+          button.disabled = false;
+        }
+      });
+    }
     module.root.addEventListener('change', event => {
       if (event.target.matches('[data-filter]')) { module.page = 1; render(module); }
     });
