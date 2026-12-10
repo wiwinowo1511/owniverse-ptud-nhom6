@@ -584,6 +584,108 @@ public sealed class OrderRepository(string connectionString)
         public static CouponEligibility Valid(decimal discountAmount) =>
             new(true, "", StatusCodes.Status200OK, discountAmount);
     }
+    public async Task<int> GetSePayMethodIdAsync(CancellationToken cancellationToken = default)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        var id = await connection.QuerySingleOrDefaultAsync<int?>(
+            new CommandDefinition(
+                "SELECT \"methodid\" FROM public.paymentmethods WHERE \"code\" = 'SEPAY_BANK' LIMIT 1;",
+                cancellationToken: cancellationToken));
+        if (id is null) throw new InvalidOperationException("Phuong thuc thanh toan SEPAY_BANK chua duoc cau hinh.");
+        return id.Value;
+    }
+
+    public async Task<decimal?> GetOrderTotalAsync(int orderId, int userId, CancellationToken cancellationToken = default)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        return await connection.QuerySingleOrDefaultAsync<decimal?>(
+            new CommandDefinition(
+                "SELECT \"totalamount\" FROM public.orders WHERE \"orderid\" = @OrderId AND \"userid\" = @UserId;",
+                new { OrderId = orderId, UserId = userId },
+                cancellationToken: cancellationToken));
+    }
+
+    public async Task<(int PaymentId, string PaymentCode, decimal Amount, DateTime ExpiresAt)?> CreatePaymentAsync(
+        int orderId, int userId, decimal amount, CancellationToken cancellationToken = default)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var orderStatus = await connection.QuerySingleOrDefaultAsync<string>(
+                new CommandDefinition(
+                    "SELECT \"orderstatus\" FROM public.orders WHERE \"orderid\" = @OrderId AND \"userid\" = @UserId FOR UPDATE;",
+                    new { OrderId = orderId, UserId = userId },
+                    transaction,
+                    cancellationToken: cancellationToken));
+            if (orderStatus is null) return null;
+            if (orderStatus == "Cancelled") return null;
+
+            var methodId = await GetSePayMethodIdAsync(cancellationToken);
+
+            var existingPaymentId = await connection.QuerySingleOrDefaultAsync<int?>(
+                new CommandDefinition(
+                    "SELECT \"paymentid\" FROM public.payments WHERE \"orderid\" = @OrderId AND \"paymentstatus\" = 'Pending' ORDER BY \"createdat\" DESC LIMIT 1;",
+                    new { OrderId = orderId },
+                    transaction,
+                    cancellationToken: cancellationToken));
+            if (existingPaymentId is not null)
+            {
+                var existingCode = await connection.QuerySingleAsync<string>(
+                    new CommandDefinition(
+                        "SELECT \"paymentcode\" FROM public.payments WHERE \"paymentid\" = @Id;",
+                        new { Id = existingPaymentId.Value },
+                        transaction,
+                        cancellationToken: cancellationToken));
+                var existingAmount = await connection.QuerySingleAsync<decimal>(
+                    new CommandDefinition(
+                        "SELECT \"amount\" FROM public.payments WHERE \"paymentid\" = @Id;",
+                        new { Id = existingPaymentId.Value },
+                        transaction,
+                        cancellationToken: cancellationToken));
+                var existingExpires = await connection.QuerySingleAsync<DateTime>(
+                    new CommandDefinition(
+                        "SELECT COALESCE(\"expiresat\", CURRENT_TIMESTAMP + INTERVAL '15 minutes') FROM public.payments WHERE \"paymentid\" = @Id;",
+                        new { Id = existingPaymentId.Value },
+                        transaction,
+                        cancellationToken: cancellationToken));
+                await transaction.CommitAsync(cancellationToken);
+                return (existingPaymentId.Value, existingCode, existingAmount, existingExpires);
+            }
+
+            var paymentCode = "SP" + orderId + Random.Shared.Next(1000, 9999).ToString();
+            var expiresAt = DateTime.UtcNow.AddMinutes(15);
+            var paymentId = await connection.QuerySingleAsync<int>(
+                new CommandDefinition(
+                    "INSERT INTO public.payments (\"orderid\",\"methodid\",\"amount\",\"paymentstatus\",\"paymentcode\",\"expiresat\",\"createdat\") VALUES (@OrderId,@MethodId,@Amount,'Pending',@PaymentCode,@ExpiresAt,CURRENT_TIMESTAMP) RETURNING \"paymentid\";",
+                    new { OrderId = orderId, MethodId = methodId, Amount = amount, PaymentCode = paymentCode, ExpiresAt = expiresAt },
+                    transaction,
+                    cancellationToken: cancellationToken));
+
+            await transaction.CommitAsync(cancellationToken);
+            return (paymentId, paymentCode, amount, expiresAt);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+    }
+
+    public async Task<object?> GetPaymentStatusAsync(int orderId, int userId, CancellationToken cancellationToken = default)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        return await connection.QueryFirstOrDefaultAsync<object>(
+            new CommandDefinition(
+                "SELECT p.\"paymentstatus\" AS \"paymentStatus\", p.\"amount\" AS \"amount\", p.\"paymentcode\" AS \"paymentCode\", p.\"paidat\" AS \"paidAt\", p.\"expiresat\" AS \"expiresAt\" FROM public.payments p JOIN public.orders o ON o.\"orderid\" = p.\"orderid\" WHERE p.\"orderid\" = @OrderId AND o.\"userid\" = @UserId ORDER BY p.\"createdat\" DESC, p.\"paymentid\" DESC LIMIT 1;",
+                new { OrderId = orderId, UserId = userId },
+                cancellationToken: cancellationToken));
+    }
+
 }
 
 public sealed record CouponValidationResult(

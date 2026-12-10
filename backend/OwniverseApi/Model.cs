@@ -268,6 +268,36 @@ public class CommunityPostView
 }
 
 public record CommunityMediaView(int MediaId, string MediaType, string MediaUrl, int SortOrder);
+
+
 public record CommunityCommentView(
     int CommentId, int PostId, int UserId, string AuthorName, int? ParentCommentId,
     string Content, DateTime CreatedAt, DateTime? UpdatedAt);
+
+
+// ----- Thanh toan SePay -----
+public class Payment
+{
+    public int PaymentId { get; set; }
+    public int OrderId { get; set; }
+    public int MethodId { get; set; }
+    public decimal Amount { get; set; }
+    public string PaymentStatus { get; set; } = "Pending";
+    public string? PaymentCode { get; set; }
+    public string? TransactionCode { get; set; }
+    public DateTime? PaidAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? UpdatedAt { get; set; }
+}
+
+public class PaymentTransaction
+{
+    public int TransactionId { get; set; }
+    public int PaymentId { get; set; }
+    public string ProviderTransactionId { get; set; } = "";
+    public decimal TransferAmount { get; set; }
+    public string TransferType { get; set; } = "";
+    public DateTime? TransactionDate { get; set; }
+    public string? RawPayload { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}

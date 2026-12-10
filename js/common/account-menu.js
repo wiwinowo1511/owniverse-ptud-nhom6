@@ -65,7 +65,20 @@
             if (demo) return;
             const exit = item('Đăng xuất', 'logout'); exit.classList.add('ow-quick-menu__logout');
             exit.addEventListener('click', async function () {
-                if (busy || !window.confirm('Bạn có chắc muốn đăng xuất khỏi Owniverse?')) return;
+                if (busy) return;
+                const confirmed = await new Promise((resolve) => {
+                    const overlay = document.createElement('div');
+                    overlay.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:9999;';
+                    const box = document.createElement('div');
+                    box.style.cssText = 'background:#fff;border-radius:12px;padding:24px 28px;max-width:360px;width:90%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.2);';
+                    box.innerHTML = '<p style="margin:0 0 18px;font-size:16px;">Bạn có chắc muốn đăng xuất khỏi Owniverse?</p>';
+                    const yes = document.createElement('button'); yes.textContent='Đăng xuất'; yes.style.cssText='margin-right:8px;padding:8px 16px;border:none;border-radius:8px;background:#e53935;color:#fff;cursor:pointer;';
+                    const no = document.createElement('button'); no.textContent='Hủy'; no.style.cssText='padding:8px 16px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer;';
+                    box.append(yes,no); overlay.append(box); document.body.append(overlay);
+                    yes.onclick=()=>{overlay.remove();resolve(true);};
+                    no.onclick=()=>{overlay.remove();resolve(false);};
+                });
+                if (!confirmed) return;
                 busy = true; exit.disabled = true;
                 try {
                     if (typeof logoutAndWait === 'function') await logoutAndWait();

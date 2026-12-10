@@ -2619,6 +2619,28 @@ app.MapGet("/api/orders/{id:int}/payment",
     });
 });
 
+app.MapPost("/api/orders/{id:int}/payments",
+    async Task<IResult> (int id, HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Customer) is { } denied) return denied;
+    var user = GetCurrentUser(ctx)!;
+    var total = await orderRepository.GetOrderTotalAsync(id, user.Id, ctx.RequestAborted);
+    if (total is null) return Msg(404, "Khong tim thay don hang");
+    var result = await orderRepository.CreatePaymentAsync(id, user.Id, total.Value, ctx.RequestAborted);
+    if (result is null) return Msg(409, "Khong the tao thanh toan");
+    return Results.Ok(new { paymentId = result.Value.PaymentId, paymentCode = result.Value.PaymentCode, amount = result.Value.Amount, expiresAt = result.Value.ExpiresAt, status = "Pending" });
+});
+
+app.MapGet("/api/orders/{id:int}/payment-status",
+    async Task<IResult> (int id, HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Customer) is { } denied) return denied;
+    var user = GetCurrentUser(ctx)!;
+    var status = await orderRepository.GetPaymentStatusAsync(id, user.Id, ctx.RequestAborted);
+    if (status is null) return Msg(404, "Khong tim thay thanh toan");
+    return Results.Ok(status);
+});
+
 // Ghi mọi thay đổi thành công vào SQL trước khi trả phản hồi thành công cho client.
 app.Use(async (ctx, next) =>
 {
