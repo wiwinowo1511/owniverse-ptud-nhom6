@@ -2733,4 +2733,40 @@ app.Use(async (ctx, next) =>
 // =====================================================
 // Địa chỉ/cổng lấy từ profile cấu hình khi chạy dotnet run.
 // =====================================================
+app.MapPost("/api/payments/sepay/ipn",
+    async Task<IResult> (HttpContext ctx) =>
+{
+    using var reader = new StreamReader(ctx.Request.Body);
+    var raw = await reader.ReadToEndAsync(ctx.RequestAborted);
+
+    var secret = Environment.GetEnvironmentVariable("SePay__WebhookSecret");
+    if (!string.IsNullOrWhiteSpace(secret))
+    {
+        var sig = ctx.Request.Headers["X-Secret-Key"].ToString();
+        if (sig != secret) return Msg(401, "Chu ky khong hop le");
+    }
+
+    string? paymentCode = null;
+    string? providerId = null;
+    decimal amount = 0;
+    try
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(raw);
+        var root = doc.RootElement;
+        if (root.TryGetProperty("order", out var order))
+        {
+            if (order.TryGetProperty("order_invoice_number", out var inv)) paymentCode = inv.GetString();
+            if (order.TryGetProperty("order_amount", out var amt)) amount = decimal.Parse(amt.GetString() ?? "0");
+        }
+        if (root.TryGetProperty("id", out var idEl)) providerId = idEl.ToString();
+    }
+    catch { return Msg(400, "Payload khong hop le"); }
+
+    if (string.IsNullOrWhiteSpace(paymentCode)) paymentCode = "unknown";
+    if (string.IsNullOrWhiteSpace(providerId)) providerId = Guid.NewGuid().ToString();
+
+    await orderRepository.MarkPaymentPaidAsync(paymentCode!, providerId!, amount, null, raw, ctx.RequestAborted);
+    return Results.Ok(new { success = true });
+});
+
 app.Run();
