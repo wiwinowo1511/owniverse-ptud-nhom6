@@ -1,312 +1,837 @@
-/* OWNIVERSE | Three REAL sections in admin.html.
- * Integrates with teammates' existing hash navigation and light Admin CSS.
- * No iframe, no nested header/sidebar, no extra Admin HTML pages.
- * Local interface-only preview; NEVER use localStorage as an admin permission boundary.
- * Backend integration / RBAC remains a separate production task.
- */
+/* OWNIVERSE admin overview, product and category pages. */
 (() => {
   'use strict';
-  const onLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-  if (!onLocal) return; // This bundle is only an interface preview for a local development server.
+
   const $ = id => document.getElementById(id);
-  const ownKeys = new Set(['dashboard','products','categories']);
-  const otherKeys = ['artists','users','orders','promotions'];
-  const PRODUCT_KEY = 'owniverse_admin_products_demo_v1';
-  const CATEGORY_KEY = 'owniverse_admin_categories_demo_v1';
-  const seedProducts = [
-    {id:1,code:'SP-001',name:'Hoodie Kairo – Signature',artist:'Kairo',category:'ao-khoac',price:499000,stock:18,status:'active',image:'',collection:'Signature',featured:true,description:'Hoodie merchandise của Kairo.'},
-    {id:2,code:'SP-002',name:'Album Mira – Orbit',artist:'Mira',category:'album',price:249000,stock:35,status:'active',image:'',collection:'Orbit',featured:false,description:'Album chính thức của Mira.'},
-    {id:3,code:'SP-003',name:'Photobook Rhea',artist:'Rhea',category:'photobook',price:549000,stock:12,status:'active',image:'',collection:'',featured:false,description:'Ấn phẩm hình ảnh nghệ sĩ.'},
-    {id:4,code:'SP-004',name:'Tote Bag Kairo',artist:'Kairo',category:'phu-kien',price:199000,stock:3,status:'coming_soon',image:'',collection:'',featured:false,description:''},
-    {id:5,code:'SP-005',name:'Sticker Set Mira',artist:'Mira',category:'phu-kien',price:99000,stock:0,status:'sold_out',image:'',collection:'',featured:false,description:''},
-    {id:6,code:'SP-006',name:'T-shirt Rhea',artist:'Rhea',category:'ao-thun',price:349000,stock:20,status:'active',image:'',collection:'',featured:false,description:''}
-  ];
-  const seedCategories = [
-    {id:1,code:'DM-01',name:'Áo thun',slug:'ao-thun',description:'Merchandise thời trang',status:'visible'},
-    {id:2,code:'DM-02',name:'Áo hoodie',slug:'ao-khoac',description:'Áo khoác / hoodie nghệ sĩ',status:'visible'},
-    {id:3,code:'DM-03',name:'Album',slug:'album',description:'Sản phẩm âm nhạc chính thức',status:'visible'},
-    {id:4,code:'DM-04',name:'Phụ kiện',slug:'phu-kien',description:'Túi, móc khóa, sticker...',status:'visible'},
-    {id:5,code:'DM-05',name:'Photobook',slug:'photobook',description:'Ấn phẩm hình ảnh nghệ sĩ',status:'hidden'}
-  ];
-  const prices = new Intl.NumberFormat('vi-VN');
-  const statusProducts = {active:'Đang bán',coming_soon:'Sắp phát hành',sold_out:'Hết hàng',hidden:'Đã ẩn'};
-  const statusCategories = {visible:'Hiển thị',hidden:'Tạm ẩn'};
-  const state = {products:[],categories:[],pPage:1,cPage:1,productMode:'create',productId:null,deleteProductId:null,categoryMode:'create',categoryId:null,deleteCategoryId:null,categorySlugEdited:false};
-  const removeDiacritic = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
-  const slugify = value => removeDiacritic(value).trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60).replace(/-$/,'');
-  const money = value => Number.isFinite(Number(value)) ? prices.format(value)+'đ' : '—';
-  const clone = rows => rows.map(row=>({...row}));
-  const safeRead = (key,seed) => {
-    try {const raw=localStorage.getItem(key); if(raw===null)return clone(seed); const value=JSON.parse(raw);return Array.isArray(value) ? value : clone(seed);} catch (_) {return clone(seed);}
+  const API = {
+    products: '/api/admin/products',
+    categories: '/api/admin/categories',
+    artists: '/api/admin/artists',
+    orders: '/api/admin/orders',
+    users: '/api/admin/users',
+    promotions: '/api/admin/promotions'
   };
-  function save(key,rows) {localStorage.setItem(key,JSON.stringify(rows));}
-  const el = (tag,value,className) => {const node=document.createElement(tag);if(value!==undefined)node.textContent=String(value);if(className)node.className=className;return node;};
-  function td(text) {return el('td',text);}
-  function rowCells(values) {const tr=document.createElement('tr');values.forEach(v=>tr.appendChild(td(v)));return tr;}
-  function actionButton(action,label,id) {const btn=el('button',label);btn.type='button';btn.dataset.action=action;btn.dataset.id=String(id);if(action==='delete')btn.className='ow-danger-text';return btn;}
-  function actionsCell(id) {const cell=el('td');cell.className='actions';[['view','Xem'],['edit','Sửa'],['delete','Xóa']].forEach(([action,label])=>cell.appendChild(actionButton(action,label,id)));return cell;}
-  function emptyRow(columns,message) {const tr=el('tr');const cell=td(message);cell.className='empty';cell.colSpan=columns;tr.appendChild(cell);return tr;}
-  function pager(target,all,page,size) {
-    const count=Math.max(1,Math.ceil(all/size));const current=Math.min(page,count);target.replaceChildren();
-    const make=(number,label)=>{const button=el('button',label);button.type='button';button.dataset.page=String(number);button.disabled=number<1||number>count;if(number===current)button.setAttribute('aria-current','page');target.appendChild(button);};
-    make(current-1,'‹');for(let i=1;i<=count;i++)make(i,String(i));make(current+1,'›');
+  const ownKeys = new Set(['dashboard', 'products', 'categories']);
+  const otherKeys = ['artists', 'users', 'orders', 'promotions'];
+  const state = {
+    products: [], categories: [], artists: [], orders: [], users: [], promotions: [],
+    errors: {}, pPage: 1, cPage: 1, productMode: 'create', productId: null,
+    deleteProductId: null, categoryMode: 'create', categoryId: null,
+    deleteCategoryId: null, categorySlugEdited: false
+  };
+  const numberFormat = new Intl.NumberFormat('vi-VN');
+  const statusProducts = { active: 'Đang bán', sold_out: 'Hết hàng', hidden: 'Đã ẩn' };
+  const statusOrders = {
+    pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', processing: 'Đang xử lý',
+    shipping: 'Đang giao', delivered: 'Đã giao', cancelled: 'Đã hủy'
+  };
+  const removeDiacritic = value => String(value ?? '').normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  const slugify = value => removeDiacritic(value).trim()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-$/g, '');
+  const money = value => Number.isFinite(Number(value)) ? numberFormat.format(value) + 'đ' : '—';
+  const productCode = id => 'SP-' + String(id).padStart(3, '0');
+  const categoryCode = id => 'DM-' + String(id).padStart(2, '0');
+  const el = (tag, text, className) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = String(text);
+    if (className) node.className = className;
+    return node;
+  };
+
+  function notify(message) {
+    let toast = $('ow-onepage-toast');
+    if (!toast) {
+      toast = el('div');
+      toast.id = 'ow-onepage-toast';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.add('ow-toast-visible');
+    clearTimeout(notify.timer);
+    notify.timer = setTimeout(() => toast.classList.remove('ow-toast-visible'), 4000);
+  }
+
+  async function fetchList(path) {
+    const rows = await apiRequest(path, { auth: true });
+    if (!Array.isArray(rows)) throw new Error('Dữ liệu máy chủ trả về không đúng định dạng.');
+    return rows;
+  }
+
+  async function loadData() {
+    const resources = Object.entries(API);
+    const results = await Promise.allSettled(resources.map(([, path]) => fetchList(path)));
+    state.errors = {};
+    results.forEach((result, index) => {
+      const key = resources[index][0];
+      if (result.status === 'fulfilled') state[key] = result.value;
+      else {
+        state[key] = [];
+        state.errors[key] = result.reason?.message || 'Không tải được dữ liệu.';
+      }
+    });
+    populateArtistOptions();
+    renderProducts();
+    renderCategories();
+    updateDashboard();
+    const failed = Object.entries(state.errors);
+    if (failed.length) notify('Không tải được ' + failed.map(([key]) => resourceName(key)).join(', ') +
+      ': ' + failed[0][1]);
+    return failed.length === 0;
+  }
+
+  function resourceName(key) {
+    return {
+      products: 'sản phẩm', categories: 'danh mục', artists: 'nghệ sĩ',
+      orders: 'đơn hàng', users: 'người dùng', promotions: 'khuyến mãi'
+    }[key] || key;
+  }
+
+  function errorRow(columns, message) {
+    const tr = el('tr');
+    const cell = el('td', message, 'empty');
+    cell.colSpan = columns;
+    tr.appendChild(cell);
+    return tr;
+  }
+
+  function pageButtons(target, total, page, size) {
+    const count = Math.max(1, Math.ceil(total / size));
+    const current = Math.min(page, count);
+    target.replaceChildren();
+    const add = (number, label) => {
+      const button = el('button', label);
+      button.type = 'button';
+      button.dataset.page = String(number);
+      button.disabled = number < 1 || number > count;
+      if (number === current) button.setAttribute('aria-current', 'page');
+      target.appendChild(button);
+    };
+    add(current - 1, '‹');
+    for (let index = 1; index <= count; index++) add(index, String(index));
+    add(current + 1, '›');
     return current;
   }
-  function notify(text){
-    let toast=$('ow-onepage-toast');if(!toast){toast=el('div');toast.id='ow-onepage-toast';toast.setAttribute('role','status');document.body.appendChild(toast);}
-    toast.textContent=text;toast.classList.add('ow-toast-visible');clearTimeout(notify.timer);notify.timer=setTimeout(()=>toast.classList.remove('ow-toast-visible'),2800);
+
+  function totalStock(product) {
+    return Number(product.totalStock) || (product.variants || [])
+      .reduce((total, variant) => total + (Number(variant.stock) || 0), 0);
   }
-  function countSlug(category){
-    const code=slugify(category);
-    if(['sticker','tui-tote','moc-khoa','phu-kien-khac'].includes(code))return 'phu-kien';
-    if(['ao-hoodie','ao-hoodie-ao-khoac'].includes(code))return 'ao-khoac';
-    return code;
+
+  function productStatus(product) {
+    if (product.status === 'hidden') return 'hidden';
+    return totalStock(product) === 0 ? 'sold_out' : 'active';
   }
-  function categoryOf(product){return state.categories.find(c=>c.slug===countSlug(product.category))?.name||product.category||'—';}
-  function linked(category){return state.products.filter(p=>countSlug(p.category)===category.slug).length;}
-  function productLabel(p){return p.code||'SP-'+String(p.id).padStart(3,'0');}
-  function categoryLabel(c){return c.code||'DM-'+String(c.id).padStart(2,'0');}
-  function updateDashboard(){
-    $('ow-db-products').textContent=prices.format(state.products.length);
-    $('ow-db-low-stock').textContent=prices.format(state.products.filter(p=>Number(p.stock)<=5).length);
-    const days=$('ow-db-range').value;
-    $('ow-db-chart-period').textContent='Trong '+days+' ngày gần nhất';
-    // We deliberately do not fabricate order, revenue or user figures when SQL/API is offline.
-    ['ow-db-revenue','ow-db-orders','ow-db-users','ow-db-order-total','ow-dbs-pending','ow-dbs-processing','ow-dbs-shipping','ow-dbs-delivered','ow-dbs-cancelled','ow-db-pending','ow-db-vouchers','ow-db-locked'].forEach(id=>$(id).textContent='—');
-    $('ow-db-recent').replaceChildren(emptyRow(5,'Chưa có dữ liệu đơn hàng từ hệ thống.'));
+
+  function categoryName(product) {
+    return product.categoryName || state.categories.find(category => category.id === product.categoryId)?.name || '—';
   }
-  // Product list
-  function filteredProducts(){
-    const q=removeDiacritic($('ow-p-search').value.trim()),artist=$('ow-p-artist').value,status=$('ow-p-status').value;
-    return state.products.filter(p=>(!q||removeDiacritic([productLabel(p),p.name,p.artist,categoryOf(p)].join(' ')).includes(q))&&(!artist||p.artist===artist)&&(!status||p.status===status)).sort((a,b)=>Number(a.id)-Number(b.id));
+
+  function productSearchText(product) {
+    return [productCode(product.id), product.name, product.artistName, categoryName(product)].join(' ');
   }
-  function renderProducts(){
-    const items=filteredProducts(),size=6,totalPages=Math.max(1,Math.ceil(items.length/size));state.pPage=Math.min(state.pPage,totalPages);
-    const shown=items.slice((state.pPage-1)*size,state.pPage*size),body=$('ow-p-rows');body.replaceChildren();
-    for(const p of shown){
-      const tr=rowCells([productLabel(p),p.name,p.artist,categoryOf(p),money(p.price),p.stock]);
-      tr.children[0].classList.add('ow-code');
-      const status=el('td'),badge=el('span',statusProducts[p.status]||p.status,'ow-status '+(p.status||''));status.appendChild(badge);tr.appendChild(status);
-      tr.appendChild(actionsCell(p.id));body.appendChild(tr);
+
+  function linkedArtists() {
+    return state.artists.filter(artist => artist.userId !== null && artist.userId !== undefined);
+  }
+
+  function populateArtistOptions() {
+    const artists = linkedArtists();
+    const filter = $('ow-p-artist');
+    const selectedFilter = filter.value;
+    filter.replaceChildren(new Option('Nghệ sĩ: Tất cả', ''));
+    artists.forEach(artist => filter.add(new Option(artist.name, String(artist.id))));
+    filter.value = selectedFilter;
+
+    const formSelect = $('ow-pf-artist');
+    const selectedArtist = formSelect.value;
+    formSelect.replaceChildren(new Option('Chọn nghệ sĩ', ''));
+    artists.forEach(artist => formSelect.add(new Option(artist.name, String(artist.id))));
+    formSelect.value = selectedArtist;
+  }
+
+  function populateCategoryOptions(selected) {
+    const select = $('ow-pf-category');
+    select.replaceChildren(new Option('Chọn danh mục', ''));
+    state.categories.forEach(category => select.add(new Option(category.name, String(category.id))));
+    if (selected !== undefined) select.value = String(selected);
+  }
+
+  function filteredProducts() {
+    const query = removeDiacritic($('ow-p-search').value.trim());
+    const artistId = $('ow-p-artist').value;
+    const status = $('ow-p-status').value;
+    return state.products.filter(product =>
+      (!query || removeDiacritic(productSearchText(product)).includes(query)) &&
+      (!artistId || String(product.artistId) === artistId) &&
+      (!status || productStatus(product) === status)
+    ).sort((a, b) => Number(a.id) - Number(b.id));
+  }
+
+  function renderProducts() {
+    const items = filteredProducts();
+    const size = 6;
+    const pages = Math.max(1, Math.ceil(items.length / size));
+    state.pPage = Math.min(state.pPage, pages);
+    const shown = items.slice((state.pPage - 1) * size, state.pPage * size);
+    const body = $('ow-p-rows');
+    body.replaceChildren();
+
+    if (state.errors.products) {
+      body.appendChild(errorRow(8, 'Không thể tải sản phẩm: ' + state.errors.products));
+    } else {
+      shown.forEach(product => {
+        const row = el('tr');
+        [
+          productCode(product.id), product.name, product.artistName || '—',
+          categoryName(product), money(product.price), totalStock(product)
+        ].forEach((value, index) => {
+          const cell = el('td', value);
+          if (index === 0) cell.classList.add('ow-code');
+          row.appendChild(cell);
+        });
+        const statusCell = el('td');
+        const status = productStatus(product);
+        statusCell.appendChild(el('span', statusProducts[status], 'ow-status ' + status));
+        row.appendChild(statusCell);
+        row.appendChild(actionCell(product.id));
+        body.appendChild(row);
+      });
+      if (!shown.length) body.appendChild(errorRow(8, 'Không có sản phẩm phù hợp.'));
     }
-    if(!shown.length)body.appendChild(emptyRow(8,'Không có sản phẩm phù hợp.'));
-    $('ow-p-total').textContent='Hiển thị '+items.length+' sản phẩm';
-    $('ow-p-count').textContent=items.length ? `${(state.pPage-1)*size+1}–${(state.pPage-1)*size+shown.length} / ${items.length} sản phẩm`:'0 sản phẩm';
-    state.pPage=pager($('ow-p-pages'),items.length,state.pPage,size);
+    $('ow-p-total').textContent = state.errors.products ? 'Dữ liệu chưa khả dụng' : 'Hiển thị ' + items.length + ' sản phẩm';
+    $('ow-p-count').textContent = state.errors.products ? '' : (items.length
+      ? `${(state.pPage - 1) * size + 1}–${(state.pPage - 1) * size + shown.length} / ${items.length} sản phẩm`
+      : '0 sản phẩm');
+    state.pPage = pageButtons($('ow-p-pages'), items.length, state.pPage, size);
     updateDashboard();
   }
-  function populateCategoryOptions(){
-    const select=$('ow-pf-category'),chosen=select.value;
-    select.replaceChildren(new Option('Chọn danh mục',''));
-    state.categories.forEach(c=>select.add(new Option(c.name,c.slug)));
-    if(chosen&&[...select.options].some(o=>o.value===chosen))select.value=chosen;
+
+  function actionCell(id) {
+    const cell = el('td');
+    cell.className = 'actions';
+    [['view', 'Xem'], ['edit', 'Sửa'], ['delete', 'Xóa']].forEach(([action, label]) => {
+      const button = el('button', label);
+      button.type = 'button';
+      button.dataset.action = action;
+      button.dataset.id = String(id);
+      if (action === 'delete') button.className = 'ow-danger-text';
+      cell.appendChild(button);
+    });
+    return cell;
   }
-  function safeImageUrl(value){
-    if(!value||/^(?:javascript|data|vbscript|file):/i.test(value)||/^\/\//.test(value))return '';
-    try{const u=new URL(value,location.href);return ['http:','https:'].includes(u.protocol)?u.href:'';}catch(_){return '';}
+
+  function filteredCategories() {
+    const query = removeDiacritic($('ow-c-search').value.trim());
+    return state.categories.filter(category =>
+      !query || removeDiacritic([categoryCode(category.id), category.name, category.slug].join(' ')).includes(query)
+    ).sort((a, b) => Number(a.id) - Number(b.id));
   }
-  function imagePreview(){
-    const box=$('ow-p-image-preview');box.replaceChildren();
-    const url=safeImageUrl($('ow-pf-image').value.trim());if(!url){box.textContent='+ ẢNH SẢN PHẨM';return;}
-    const img=el('img');img.src=url;img.alt='Xem trước ảnh sản phẩm';img.onerror=()=>{box.replaceChildren();box.textContent='Không tải được ảnh';};box.appendChild(img);
+
+  function productCount(category) {
+    if (Number.isFinite(Number(category.productCount))) return Number(category.productCount);
+    return state.products.filter(product => product.categoryId === category.id).length;
   }
-  function showProductList(){
-    $('ow-p-editor').hidden=true;$('ow-p-list').hidden=false;
-    $('ow-p-form-error').hidden=true;state.productId=null;
+
+  function renderCategories() {
+    const all = filteredCategories();
+    const size = 6;
+    const pages = Math.max(1, Math.ceil(all.length / size));
+    state.cPage = Math.min(state.cPage, pages);
+    const shown = all.slice((state.cPage - 1) * size, state.cPage * size);
+    const body = $('ow-c-rows');
+    body.replaceChildren();
+
+    if (state.errors.categories) {
+      body.appendChild(errorRow(5, 'Không thể tải danh mục: ' + state.errors.categories));
+    } else {
+      shown.forEach(category => {
+        const row = document.createElement('tr');
+        [
+          categoryCode(category.id), category.name, category.slug || '—', productCount(category)
+        ].forEach((value, index) => {
+          const cell = el('td', value);
+          if (index === 0) cell.classList.add('ow-code');
+          row.appendChild(cell);
+        });
+        row.appendChild(actionCell(category.id));
+        body.appendChild(row);
+      });
+      if (!shown.length) body.appendChild(errorRow(5, 'Không có danh mục phù hợp.'));
+    }
+    $('ow-c-total').textContent = state.errors.categories ? 'Dữ liệu chưa khả dụng' : 'Hiển thị ' + all.length + ' danh mục';
+    $('ow-c-count').textContent = state.errors.categories ? '' : (all.length
+      ? `${(state.cPage - 1) * size + 1}–${(state.cPage - 1) * size + shown.length} / ${all.length} danh mục`
+      : '0 danh mục');
+    state.cPage = pageButtons($('ow-c-pages'), all.length, state.cPage, size);
+    updateDashboard();
+  }
+
+  function dateInRange(value, days) {
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return false;
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - days + 1);
+    return date >= start && date <= new Date();
+  }
+
+  function drawRevenueChart(orders, days) {
+    const chart = $('ow-db-chart');
+    chart.replaceChildren();
+    const width = 700, height = 220, left = 20, right = 12, top = 14, bottom = 35;
+    const plotHeight = height - top - bottom;
+    const count = 7;
+    const bucketWidth = (width - left - right) / count;
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - days + 1);
+    const buckets = Array.from({ length: count }, () => 0);
+    orders.forEach(order => {
+      if (String(order.paymentStatus).toLowerCase() !== 'paid') return;
+      const created = new Date(order.createdAt);
+      const elapsed = created.getTime() - start.getTime();
+      const index = Math.floor(elapsed / (days * 86400000 / count));
+      if (index >= 0 && index < count) buckets[index] += Number(order.total) || 0;
+    });
+    const max = Math.max(1, ...buckets);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Doanh thu đã thanh toán theo 7 giai đoạn trong kỳ');
+    for (let line = 0; line < 4; line++) {
+      const y = top + plotHeight * line / 3;
+      const grid = document.createElementNS(svg.namespaceURI, 'line');
+      grid.setAttribute('x1', left);
+      grid.setAttribute('x2', width - right);
+      grid.setAttribute('y1', y);
+      grid.setAttribute('y2', y);
+      grid.setAttribute('class', 'ow-db-gridline');
+      svg.appendChild(grid);
+    }
+    buckets.forEach((value, index) => {
+      const barHeight = value ? Math.max(2, plotHeight * value / max) : 0;
+      const x = left + index * bucketWidth + bucketWidth * 0.26;
+      const rect = document.createElementNS(svg.namespaceURI, 'rect');
+      rect.setAttribute('x', x);
+      rect.setAttribute('y', top + plotHeight - barHeight);
+      rect.setAttribute('width', bucketWidth * 0.48);
+      rect.setAttribute('height', barHeight);
+      rect.setAttribute('rx', '2');
+      rect.setAttribute('class', 'ow-db-bar');
+      const title = document.createElementNS(svg.namespaceURI, 'title');
+      title.textContent = money(value);
+      rect.appendChild(title);
+      svg.appendChild(rect);
+
+      const label = document.createElementNS(svg.namespaceURI, 'text');
+      label.setAttribute('x', left + index * bucketWidth + bucketWidth / 2);
+      label.setAttribute('y', height - 8);
+      label.setAttribute('text-anchor', 'middle');
+      label.setAttribute('class', 'ow-db-axis-label');
+      const bucketDate = new Date(start.getTime() + days * 86400000 * index / count);
+      label.textContent = bucketDate.getDate() + '/' + (bucketDate.getMonth() + 1);
+      svg.appendChild(label);
+    });
+    chart.appendChild(svg);
+  }
+
+  function updateDashboard() {
+    const days = Number($('ow-db-range').value) || 30;
+    $('ow-db-chart-period').textContent = 'Trong ' + days + ' ngày gần nhất';
+    const periodOrders = state.orders.filter(order => dateInRange(order.createdAt, days));
+    const paidOrders = periodOrders.filter(order => String(order.paymentStatus).toLowerCase() === 'paid');
+    const revenue = paidOrders.reduce((sum, order) => sum + (Number(order.total) || 0), 0);
+    $('ow-db-revenue').textContent = state.errors.orders ? '—' : money(revenue);
+    $('ow-db-orders').textContent = state.errors.orders ? '—' : numberFormat.format(periodOrders.length);
+    $('ow-db-users').textContent = state.errors.users ? '—' : numberFormat.format(state.users.length);
+    $('ow-db-products').textContent = state.errors.products ? '—' : numberFormat.format(state.products.length);
+    $('ow-db-order-total').textContent = state.errors.orders ? '—' : periodOrders.length + ' đơn';
+    const counts = status => periodOrders.filter(order => String(order.status).toLowerCase() === status).length;
+    $('ow-dbs-pending').textContent = state.errors.orders ? '—' : counts('pending');
+    $('ow-dbs-processing').textContent = state.errors.orders ? '—' : counts('processing') + counts('confirmed');
+    $('ow-dbs-shipping').textContent = state.errors.orders ? '—' : counts('shipping');
+    $('ow-dbs-delivered').textContent = state.errors.orders ? '—' : counts('delivered');
+    $('ow-dbs-cancelled').textContent = state.errors.orders ? '—' : counts('cancelled');
+    $('ow-db-low-stock').textContent = state.errors.products ? '—' :
+      numberFormat.format(state.products.filter(product => productStatus(product) === 'sold_out' ||
+        (product.status !== 'hidden' && totalStock(product) <= 5)).length);
+    $('ow-db-pending').textContent = state.errors.orders ? '—' : numberFormat.format(counts('pending'));
+    $('ow-db-vouchers').textContent = state.errors.promotions ? '—' : numberFormat.format(
+      state.promotions.filter(promotion => String(promotion.status).toLowerCase() === 'running').length
+    );
+    $('ow-db-locked').textContent = state.errors.users ? '—' : numberFormat.format(
+      state.users.filter(user => String(user.status).toLowerCase() === 'locked').length
+    );
+
+    const recent = $('ow-db-recent');
+    recent.replaceChildren();
+    if (state.errors.orders) recent.appendChild(errorRow(5, 'Không thể tải đơn hàng: ' + state.errors.orders));
+    else {
+      const latest = [...state.orders].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5);
+      if (!latest.length) recent.appendChild(errorRow(5, 'Chưa có đơn hàng.'));
+      latest.forEach(order => {
+        const row = document.createElement('tr');
+        [
+          order.code || '—', order.customer || '—',
+          new Date(order.createdAt).toLocaleDateString('vi-VN'),
+          money(order.total), statusOrders[String(order.status).toLowerCase()] || order.status || '—'
+        ].forEach(value => row.appendChild(el('td', value)));
+        recent.appendChild(row);
+      });
+    }
+    if (state.errors.orders) {
+      const chart = $('ow-db-chart');
+      chart.replaceChildren(el('div', 'Không thể tải dữ liệu doanh thu: ' + state.errors.orders, 'ow-db-chart-placeholder'));
+    } else drawRevenueChart(state.orders, days);
+  }
+
+  function selectedProduct() {
+    return state.products.find(product => String(product.id) === String(state.productId));
+  }
+
+  function setProductVariants(product) {
+    const select = $('ow-pf-variant');
+    select.replaceChildren();
+    if (!product) {
+      select.add(new Option('Biến thể mặc định', ''));
+      select.disabled = true;
+      $('ow-pf-stock').value = '';
+      return;
+    }
+    const variants = product.variants || [];
+    variants.forEach(variant => {
+      const label = [variant.name || 'Biến thể', variant.sku].filter(Boolean).join(' · ');
+      select.add(new Option(label, String(variant.id)));
+    });
+    select.disabled = variants.length < 2;
+    if (variants.length) {
+      select.value = String(variants[0].id);
+      $('ow-pf-stock').value = variants[0].stock;
+    } else $('ow-pf-stock').value = 0;
+  }
+
+  function setProductFormDisabled(disabled) {
+    $('ow-p-form').querySelectorAll('input:not([readonly]),select,textarea')
+      .forEach(field => { field.disabled = disabled; });
+  }
+
+  function openProduct(mode, id) {
+    const product = id === null ? null : state.products.find(row => String(row.id) === String(id));
+    if (id !== null && !product) return notify('Không tìm thấy sản phẩm.');
+    if (state.errors.products) return notify('Chưa tải được dữ liệu sản phẩm để tiếp tục.');
+    if (mode !== 'view' && state.errors.artists)
+      return notify('Chưa tải được dữ liệu nghệ sĩ để nhập sản phẩm.');
+    if (mode === 'create' && !linkedArtists().length)
+      return notify('Hãy liên kết tài khoản cho ít nhất một nghệ sĩ trước khi tạo sản phẩm.');
+    if (mode !== 'view' && state.errors.categories)
+      return notify('Chưa tải được dữ liệu danh mục để nhập sản phẩm.');
+    if (mode !== 'view' && !state.categories.length)
+      return notify('Cần tải được danh mục trước khi nhập sản phẩm.');
+    if (mode !== 'view' && product && !linkedArtists().some(artist => artist.id === product.artistId))
+      return notify('Không thể sửa sản phẩm vì nghệ sĩ chưa liên kết tài khoản.');
+
+    state.productMode = mode;
+    state.productId = product?.id ?? null;
+    $('ow-p-list').hidden = true;
+    $('ow-p-editor').hidden = false;
+    $('ow-p-form-error').hidden = true;
+    $('ow-p-form-title').textContent = mode === 'create' ? 'THÊM SẢN PHẨM' :
+      mode === 'view' ? 'CHI TIẾT SẢN PHẨM' : 'CHỈNH SỬA SẢN PHẨM';
+    populateCategoryOptions(product?.categoryId ?? '');
+    populateArtistOptions();
+    $('ow-pf-code').value = product ? productCode(product.id) : 'Tự động cấp';
+    $('ow-pf-name').value = product?.name || '';
+    $('ow-pf-artist').value = product ? String(product.artistId) : '';
+    $('ow-pf-category').value = product ? String(product.categoryId) : '';
+    $('ow-pf-price').value = product?.price ?? '';
+    $('ow-pf-description').value = product?.description || '';
+    $('ow-pf-image').value = product?.image || '';
+    $('ow-pf-status').value = product?.status === 'hidden' ? 'hidden' : 'active';
+    setProductVariants(product);
+    $('ow-p-save').hidden = mode === 'view';
+    setProductFormDisabled(mode === 'view');
+    imagePreview();
+    $('ow-p-editor').scrollIntoView({ block: 'start' });
+  }
+
+  function showProductList() {
+    $('ow-p-editor').hidden = true;
+    $('ow-p-list').hidden = false;
+    $('ow-p-form-error').hidden = true;
+    state.productId = null;
     renderProducts();
   }
-  function openProduct(mode,id){
-    const p=id===null ? null :state.products.find(row=>String(row.id)===String(id));if(id!==null&&!p){notify('Không tìm thấy sản phẩm.');return;}
-    state.productMode=mode;state.productId=p?.id??null;
-    $('ow-p-list').hidden=true;$('ow-p-editor').hidden=false;
-    $('ow-p-form-error').hidden=true;
-    $('ow-p-form-title').textContent=mode==='create'?'THÊM SẢN PHẨM':mode==='view'?'CHI TIẾT SẢN PHẨM':'CHỈNH SỬA SẢN PHẨM';
-    populateCategoryOptions();
-    $('ow-pf-code').value=p?productLabel(p):'Tự động cấp';
-    $('ow-pf-name').value=p?.name||'';
-    $('ow-pf-artist').value=p?.artist||'';
-    $('ow-pf-category').value=p?.category||'';
-    $('ow-pf-price').value=p?.price??'';
-    $('ow-pf-stock').value=p?.stock??'';
-    $('ow-pf-description').value=p?.description||'';
-    $('ow-pf-image').value=p?.image||'';
-    $('ow-pf-status').value=p?.status||'active';
-    $('ow-pf-collection').value=p?.collection||'';
-    $('ow-pf-featured').checked=Boolean(p?.featured);
-    $('ow-p-save').hidden=mode==='view';
-    $('ow-p-form').querySelectorAll('input:not([readonly]),select,textarea').forEach(f=>{f.disabled=mode==='view';});
-    imagePreview();$('ow-p-title')?.scrollIntoView({block:'start'});
-  }
-  function submitProduct(event){
-    event.preventDefault();if(state.productMode==='view')return;
-    const name=$('ow-pf-name').value.trim(),artist=$('ow-pf-artist').value,category=$('ow-pf-category').value;
-    const price=Number($('ow-pf-price').value),stock=Number($('ow-pf-stock').value);
-    const problems=[];
-    if(name.length<2)problems.push('Tên sản phẩm phải có ít nhất 2 ký tự.');
-    if(!artist)problems.push('Vui lòng chọn nghệ sĩ.');
-    if(!state.categories.some(c=>c.slug===category))problems.push('Vui lòng chọn danh mục hợp lệ.');
-    if($('ow-pf-price').value===''||!Number.isSafeInteger(price)||price<0)problems.push('Giá bán phải là số nguyên không âm.');
-    if($('ow-pf-stock').value===''||!Number.isSafeInteger(stock)||stock<0)problems.push('Tồn kho phải là số nguyên không âm.');
-    if(problems.length){$('ow-p-form-error').hidden=false;$('ow-p-form-error').textContent=problems[0];return;}
-    const data={name,artist,category,price,stock,status:$('ow-pf-status').value,description:$('ow-pf-description').value.trim(),image:$('ow-pf-image').value.trim(),collection:$('ow-pf-collection').value.trim(),featured:$('ow-pf-featured').checked};
-    if(state.productMode==='create'){
-      const next=Math.max(0,...state.products.map(p=>Number(p.id)||0))+1;
-      state.products.push({...data,id:next,code:'SP-'+String(next).padStart(3,'0')});
-    }else{
-      const index=state.products.findIndex(p=>String(p.id)===String(state.productId));
-      if(index<0)return notify('Không tìm thấy sản phẩm cần cập nhật.');
-      state.products[index]={...state.products[index],...data};
+
+  function safeImageUrl(value) {
+    if (!value || /^(?:javascript|data|vbscript|file):/i.test(value) || /^\/\//.test(value)) return '';
+    try {
+      const url = new URL(value, location.href);
+      return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+    } catch (error) {
+      return '';
     }
-    try{save(PRODUCT_KEY,state.products);}catch(_){$('ow-p-form-error').hidden=false;$('ow-p-form-error').textContent='Trình duyệt không lưu được thay đổi.';return;}
-    showProductList();renderCategories();notify('Đã lưu sản phẩm.');
   }
-  function openProductDelete(id){
-    const p=state.products.find(row=>String(row.id)===String(id));if(!p)return;
-    state.deleteProductId=p.id;
-    $('ow-p-delete-target').replaceChildren(el('strong',productLabel(p)+' · '+p.name),el('span','Nghệ sĩ: '+p.artist+' · Danh mục: '+categoryOf(p)+' · Giá: '+money(p.price)));
+
+  function imagePreview() {
+    const box = $('ow-p-image-preview');
+    box.replaceChildren();
+    const url = safeImageUrl($('ow-pf-image').value.trim());
+    if (!url) {
+      box.textContent = '+ ẢNH SẢN PHẨM';
+      return;
+    }
+    const image = el('img');
+    image.src = url;
+    image.alt = 'Xem trước ảnh sản phẩm';
+    image.onerror = () => {
+      box.replaceChildren();
+      box.textContent = 'Không tải được ảnh';
+    };
+    box.appendChild(image);
+  }
+
+  async function submitProduct(event) {
+    event.preventDefault();
+    if (state.productMode === 'view') return;
+    const form = $('ow-p-form');
+    const submit = $('ow-p-save');
+    const error = $('ow-p-form-error');
+    const artistId = Number($('ow-pf-artist').value);
+    const categoryId = Number($('ow-pf-category').value);
+    const price = Number($('ow-pf-price').value);
+    const stock = Number($('ow-pf-stock').value);
+    const name = $('ow-pf-name').value.trim();
+    const problems = [];
+    if (name.length < 2) problems.push('Tên sản phẩm phải có ít nhất 2 ký tự.');
+    if (!linkedArtists().some(artist => artist.id === artistId))
+      problems.push('Chọn nghệ sĩ đã liên kết tài khoản hợp lệ.');
+    if (!state.categories.some(category => category.id === categoryId)) problems.push('Vui lòng chọn danh mục hợp lệ.');
+    if ($('ow-pf-price').value === '' || !Number.isSafeInteger(price) || price <= 0 || price > 2147483647)
+      problems.push('Giá bán phải là số nguyên từ 1 đến 2.147.483.647.');
+    if ($('ow-pf-stock').value === '' || !Number.isSafeInteger(stock) || stock < 0 || stock > 2147483647)
+      problems.push('Tồn kho phải là số nguyên từ 0 đến 2.147.483.647.');
+    const current = selectedProduct();
+    if (current && !(current.variants || []).some(variant =>
+      String(variant.id) === $('ow-pf-variant').value))
+      problems.push('Sản phẩm chưa có biến thể tồn kho hợp lệ để cập nhật.');
+    if (problems.length) {
+      error.hidden = false;
+      error.textContent = problems[0];
+      return;
+    }
+
+    const body = {
+      name, artistId, categoryId, price,
+      description: $('ow-pf-description').value.trim(),
+      image: $('ow-pf-image').value.trim(),
+      status: $('ow-pf-status').value
+    };
+    error.hidden = true;
+    submit.disabled = true;
+    let productSaved = false;
+    try {
+      if (state.productMode === 'create') {
+        await apiRequest(API.products, {
+          method: 'POST', auth: true,
+          body: { ...body, variants: [{ name: 'Mặc định', stock }] }
+        });
+      } else {
+        await apiRequest(API.products + '/' + current.id, { method: 'PUT', auth: true, body });
+        productSaved = true;
+        const variantId = $('ow-pf-variant').value;
+        const variant = current.variants.find(item => String(item.id) === variantId);
+        if (variant && Number(variant.stock) !== stock) {
+          await apiRequest(`${API.products}/${current.id}/variants/${variant.id}`, {
+            method: 'PUT', auth: true, body: { stock }
+          });
+        }
+      }
+      const loaded = await loadData();
+      showProductList();
+      notify(loaded ? 'Đã lưu sản phẩm.' : 'Đã lưu sản phẩm. Bấm ↻ để tải lại dữ liệu chưa đồng bộ.');
+    } catch (requestError) {
+      error.hidden = false;
+      error.textContent = productSaved
+        ? 'Thông tin sản phẩm đã được lưu nhưng tồn kho chưa được xác nhận: ' + requestError.message
+        : requestError.message || 'Không thể lưu sản phẩm.';
+      if (productSaved) await loadData();
+    } finally {
+      submit.disabled = false;
+      if (!form.isConnected) return;
+    }
+  }
+
+  function openProductDelete(id) {
+    const product = state.products.find(row => String(row.id) === String(id));
+    if (!product) return;
+    state.deleteProductId = product.id;
+    $('ow-p-delete-target').replaceChildren(
+      el('strong', productCode(product.id) + ' · ' + product.name),
+      el('span', 'Nghệ sĩ: ' + (product.artistName || '—') + ' · Danh mục: ' +
+        categoryName(product) + ' · Giá: ' + money(product.price))
+    );
     $('ow-p-delete').showModal();
   }
-  function deleteProduct(){
-    const id=state.deleteProductId;if(id===null)return;
-    state.products=state.products.filter(p=>String(p.id)!==String(id));
-    try{save(PRODUCT_KEY,state.products);}catch(_){return notify('Không thể lưu thao tác xóa.');}
-    $('ow-p-delete').close();state.deleteProductId=null;renderProducts();renderCategories();notify('Đã xóa sản phẩm.');
-  }
-  // Category list and editor
-  function filteredCategories(){
-    const q=removeDiacritic($('ow-c-search').value.trim()),status=$('ow-c-status').value;
-    return state.categories.filter(c=>(!q||removeDiacritic([categoryLabel(c),c.name,c.slug,c.description].join(' ')).includes(q))&&(!status||c.status===status)).sort((a,b)=>Number(a.id)-Number(b.id));
-  }
-  function renderCategories(){
-    const all=filteredCategories(),size=6,pages=Math.max(1,Math.ceil(all.length/size));state.cPage=Math.min(state.cPage,pages);
-    const shown=all.slice((state.cPage-1)*size,state.cPage*size),body=$('ow-c-rows');body.replaceChildren();
-    for(const c of shown){
-      const tr=rowCells([categoryLabel(c),c.name,c.description||'—',linked(c)]);tr.children[0].classList.add('ow-code');
-      const status=el('td');status.appendChild(el('span',statusCategories[c.status]||c.status,'ow-status '+c.status));tr.appendChild(status);
-      tr.appendChild(actionsCell(c.id));body.appendChild(tr);
+
+  async function deleteProduct() {
+    const id = state.deleteProductId;
+    if (id === null) return;
+    const button = $('ow-p-delete-confirm');
+    button.disabled = true;
+    try {
+      await apiRequest(API.products + '/' + id, { method: 'DELETE', auth: true });
+      $('ow-p-delete').close();
+      state.deleteProductId = null;
+      const loaded = await loadData();
+      notify(loaded ? 'Đã xóa sản phẩm.' : 'Đã xóa sản phẩm. Bấm ↻ để tải lại dữ liệu chưa đồng bộ.');
+    } catch (error) {
+      notify(error.message || 'Không thể xóa sản phẩm.');
+    } finally {
+      button.disabled = false;
     }
-    if(!shown.length)body.appendChild(emptyRow(6,'Không có danh mục phù hợp.'));
-    $('ow-c-total').textContent='Hiển thị '+all.length+' danh mục';
-    $('ow-c-count').textContent=all.length?`${(state.cPage-1)*size+1}–${(state.cPage-1)*size+shown.length} / ${all.length} danh mục`:'0 danh mục';
-    state.cPage=pager($('ow-c-pages'),all.length,state.cPage,size);updateDashboard();
   }
-  function openCategory(mode,id){
-    const c=id===null?null:state.categories.find(row=>String(row.id)===String(id));if(id!==null&&!c)return;
-    state.categoryMode=mode;state.categoryId=c?.id??null;state.categorySlugEdited=false;
-    $('ow-c-form-error').hidden=true;
-    $('ow-c-modal-title').textContent=mode==='create'?'THÊM DANH MỤC':mode==='view'?'CHI TIẾT DANH MỤC':'CHỈNH SỬA DANH MỤC';
-    $('ow-cf-code').value=c?categoryLabel(c):'Tự động cấp';
-    $('ow-cf-name').value=c?.name||'';$('ow-cf-slug').value=c?.slug||'';
-    $('ow-cf-description').value=c?.description||'';$('ow-cf-status').value=c?.status||'visible';
-    $('ow-cf-name').readOnly=mode==='view';$('ow-cf-description').readOnly=mode==='view';
-    $('ow-cf-slug').readOnly=mode!=='create';$('ow-cf-status').disabled=mode==='view';
-    $('ow-c-save').hidden=mode==='view';$('ow-c-editor').showModal();
+
+  function openCategory(mode, id) {
+    const category = id === null ? null : state.categories.find(row => String(row.id) === String(id));
+    if (id !== null && !category) return;
+    if (state.errors.categories) return notify('Chưa tải được dữ liệu danh mục để tiếp tục.');
+    state.categoryMode = mode;
+    state.categoryId = category?.id ?? null;
+    state.categorySlugEdited = false;
+    $('ow-c-form-error').hidden = true;
+    $('ow-c-modal-title').textContent = mode === 'create' ? 'THÊM DANH MỤC' :
+      mode === 'view' ? 'CHI TIẾT DANH MỤC' : 'CHỈNH SỬA DANH MỤC';
+    $('ow-cf-code').value = category ? categoryCode(category.id) : 'Tự động cấp';
+    $('ow-cf-name').value = category?.name || '';
+    $('ow-cf-slug').value = category?.slug || '';
+    $('ow-cf-name').readOnly = mode === 'view';
+    $('ow-cf-slug').readOnly = mode === 'view';
+    $('ow-c-save').hidden = mode === 'view';
+    $('ow-c-editor').showModal();
   }
-  function submitCategory(event){
-    event.preventDefault();if(state.categoryMode==='view')return;
-    const name=$('ow-cf-name').value.trim(),slug=$('ow-cf-slug').value.trim().toLowerCase(),description=$('ow-cf-description').value.trim(),status=$('ow-cf-status').value;
-    let error='';
-    if(name.length<2||name.length>80)error='Tên danh mục phải từ 2 đến 80 ký tự.';
-    else if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||slug.length>60)error='Đường dẫn chỉ gồm chữ thường, số và dấu gạch ngang.';
-    else if(state.categories.some(c=>String(c.id)!==String(state.categoryId)&&(removeDiacritic(c.name)===removeDiacritic(name)||c.slug===slug)))error='Tên hoặc đường dẫn danh mục đã tồn tại.';
-    if(error){$('ow-c-form-error').textContent=error;$('ow-c-form-error').hidden=false;return;}
-    if(state.categoryMode==='create'){
-      const next=Math.max(0,...state.categories.map(c=>Number(c.id)||0))+1;
-      state.categories.push({id:next,code:'DM-'+String(next).padStart(2,'0'),name,slug,description,status});
-    }else{
-      const index=state.categories.findIndex(c=>String(c.id)===String(state.categoryId));if(index<0)return;
-      state.categories[index]={...state.categories[index],name,description,status};
+
+  async function submitCategory(event) {
+    event.preventDefault();
+    if (state.categoryMode === 'view') return;
+    const name = $('ow-cf-name').value.trim();
+    const slug = $('ow-cf-slug').value.trim().toLowerCase();
+    let message = '';
+    if (name.length < 2 || name.length > 80) message = 'Tên danh mục phải từ 2 đến 80 ký tự.';
+    else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 60)
+      message = 'Đường dẫn chỉ gồm chữ thường, số và dấu gạch ngang.';
+    else if (state.categories.some(category =>
+      String(category.id) !== String(state.categoryId) &&
+      (removeDiacritic(category.name) === removeDiacritic(name) || category.slug === slug)))
+      message = 'Tên hoặc đường dẫn danh mục đã tồn tại.';
+    if (message) {
+      $('ow-c-form-error').textContent = message;
+      $('ow-c-form-error').hidden = false;
+      return;
     }
-    try{save(CATEGORY_KEY,state.categories);}catch(_){$('ow-c-form-error').textContent='Trình duyệt không lưu được danh mục.';$('ow-c-form-error').hidden=false;return;}
-    $('ow-c-editor').close();renderCategories();renderProducts();notify('Đã lưu danh mục.');
+
+    const button = $('ow-c-save');
+    button.disabled = true;
+    $('ow-c-form-error').hidden = true;
+    try {
+      const body = { name, slug };
+      if (state.categoryMode === 'create') {
+        await apiRequest(API.categories, { method: 'POST', auth: true, body });
+      } else {
+        await apiRequest(API.categories + '/' + state.categoryId, { method: 'PUT', auth: true, body });
+      }
+      $('ow-c-editor').close();
+      const loaded = await loadData();
+      notify(loaded ? 'Đã lưu danh mục.' : 'Đã lưu danh mục. Bấm ↻ để tải lại dữ liệu chưa đồng bộ.');
+    } catch (error) {
+      $('ow-c-form-error').textContent = error.message || 'Không thể lưu danh mục.';
+      $('ow-c-form-error').hidden = false;
+    } finally {
+      button.disabled = false;
+    }
   }
-  function openCategoryDelete(id){
-    const c=state.categories.find(row=>String(row.id)===String(id));if(!c)return;
-    const n=linked(c);state.deleteCategoryId=c.id;
-    $('ow-c-delete-target').replaceChildren(el('strong',categoryLabel(c)+' · '+c.name),el('span','Số sản phẩm liên kết: '+n));
-    $('ow-c-delete-warning').textContent=n>0?'Danh mục đang có '+n+' sản phẩm. Hãy chuyển sản phẩm sang danh mục khác trước khi xóa.':'';
-    $('ow-c-delete-confirm').disabled=n>0;
+
+  function openCategoryDelete(id) {
+    const category = state.categories.find(row => String(row.id) === String(id));
+    if (!category) return;
+    const count = productCount(category);
+    state.deleteCategoryId = category.id;
+    $('ow-c-delete-target').replaceChildren(
+      el('strong', categoryCode(category.id) + ' · ' + category.name),
+      el('span', 'Số sản phẩm liên kết: ' + count)
+    );
+    $('ow-c-delete-warning').textContent = count > 0
+      ? 'Danh mục còn sản phẩm. Hãy chuyển sản phẩm sang danh mục khác trước khi xóa.'
+      : '';
+    $('ow-c-delete-confirm').disabled = count > 0;
     $('ow-c-delete').showModal();
   }
-  function deleteCategory(){
-    const id=state.deleteCategoryId,c=state.categories.find(x=>String(x.id)===String(id));if(!c||linked(c)>0)return;
-    state.categories=state.categories.filter(x=>String(x.id)!==String(id));
-    try{save(CATEGORY_KEY,state.categories);}catch(_){return notify('Không thể lưu thao tác xóa.');}
-    $('ow-c-delete').close();renderCategories();renderProducts();notify('Đã xóa danh mục.');
+
+  async function deleteCategory() {
+    const id = state.deleteCategoryId;
+    const category = state.categories.find(item => String(item.id) === String(id));
+    if (!category || productCount(category) > 0) return;
+    const button = $('ow-c-delete-confirm');
+    button.disabled = true;
+    try {
+      await apiRequest(API.categories + '/' + id, { method: 'DELETE', auth: true });
+      $('ow-c-delete').close();
+      state.deleteCategoryId = null;
+      const loaded = await loadData();
+      notify(loaded ? 'Đã xóa danh mục.' : 'Đã xóa danh mục. Bấm ↻ để tải lại dữ liệu chưa đồng bộ.');
+    } catch (error) {
+      notify(error.message || 'Không thể xóa danh mục.');
+    } finally {
+      button.disabled = false;
+    }
   }
-  function hideOpenDialogs(){['ow-p-delete','ow-c-editor','ow-c-delete'].forEach(id=>{const d=$(id);if(d?.open)d.close();});}
-  function current(){const hash=location.hash.slice(1).toLowerCase().trim();return hash==='overview'?'dashboard':hash;}
-  function sync(){
-    const route=current(),ours=ownKeys.has(route);
-    for(const view of ownKeys)$( 'view-'+view ).hidden=route!==view;
-    if(!ours)return; // Existing admin.js owns Artists / Users / Orders / Promotions.
+
+  function hideOpenDialogs() {
+    ['ow-p-delete', 'ow-c-editor', 'ow-c-delete'].forEach(id => {
+      const dialog = $(id);
+      if (dialog.open) dialog.close();
+    });
+  }
+
+  function currentRoute() {
+    const hash = location.hash.slice(1).toLowerCase().trim();
+    return hash === 'overview' ? 'dashboard' : hash;
+  }
+
+  function sync() {
+    const route = currentRoute();
+    const ours = ownKeys.has(route);
+    ownKeys.forEach(view => { $('view-' + view).hidden = route !== view; });
+    if (!ours) return;
     hideOpenDialogs();
-    otherKeys.forEach(view=>{const target=$('view-'+view);if(target)target.hidden=true;});
-    document.querySelectorAll('.sidebar a[data-view]').forEach(link=>{
-      const active=link.dataset.view===route;link.classList.toggle('is-active',active);
-      if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
-      if(ownKeys.has(link.dataset.view))link.removeAttribute('data-soon');
+    otherKeys.forEach(view => {
+      const section = $('view-' + view);
+      if (section) section.hidden = true;
     });
-    const quick=$('quick-search');if(quick)quick.value=route==='products' ? $('ow-p-search').value : route==='categories' ? $('ow-c-search').value : '';
-    if(route==='dashboard')updateDashboard();
-    if(route==='products')renderProducts();
-    if(route==='categories')renderCategories();
-  }
-  function bind(){
-    $('ow-db-range').addEventListener('change',updateDashboard);
-    $('ow-p-search').addEventListener('input',()=>{state.pPage=1;renderProducts();});
-    $('ow-p-artist').addEventListener('change',()=>{state.pPage=1;renderProducts();});
-    $('ow-p-status').addEventListener('change',()=>{state.pPage=1;renderProducts();});
-    $('ow-p-pages').addEventListener('click',e=>{const button=e.target.closest('button[data-page]');if(!button||button.disabled)return;state.pPage=Number(button.dataset.page);renderProducts();});
-    $('ow-p-rows').addEventListener('click',e=>{
-      const b=e.target.closest('button[data-action]');if(!b)return;
-      if(b.dataset.action==='delete')openProductDelete(b.dataset.id);
-      else openProduct(b.dataset.action,b.dataset.id);
+    document.querySelectorAll('.sidebar a[data-view]').forEach(link => {
+      const active = link.dataset.view === route;
+      link.classList.toggle('is-active', active);
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+      if (ownKeys.has(link.dataset.view)) link.removeAttribute('data-soon');
     });
-    $('ow-p-add').addEventListener('click',()=>openProduct('create',null));
-    $('ow-p-back').addEventListener('click',showProductList);
-    $('ow-p-cancel').addEventListener('click',showProductList);
-    $('ow-p-form').addEventListener('submit',submitProduct);
-    $('ow-pf-image').addEventListener('input',imagePreview);
-    $('ow-p-delete-confirm').addEventListener('click',deleteProduct);
-    $('ow-c-search').addEventListener('input',()=>{state.cPage=1;renderCategories();});
-    $('ow-c-status').addEventListener('change',()=>{state.cPage=1;renderCategories();});
-    $('ow-c-pages').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(!b||b.disabled)return;state.cPage=Number(b.dataset.page);renderCategories();});
-    $('ow-c-rows').addEventListener('click',e=>{
-      const b=e.target.closest('button[data-action]');if(!b)return;
-      if(b.dataset.action==='delete')openCategoryDelete(b.dataset.id);
-      else openCategory(b.dataset.action,b.dataset.id);
+    const search = $('quick-search');
+    if (search) search.value = route === 'products' ? $('ow-p-search').value :
+      route === 'categories' ? $('ow-c-search').value : '';
+    if (route === 'dashboard') updateDashboard();
+    if (route === 'products') renderProducts();
+    if (route === 'categories') renderCategories();
+  }
+
+  function bind() {
+    $('ow-refresh-data').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        await loadData();
+        sync();
+      } finally {
+        button.disabled = false;
+      }
     });
-    $('ow-c-add').addEventListener('click',()=>openCategory('create',null));
-    $('ow-cf-name').addEventListener('input',()=>{if(state.categoryMode==='create'&&!state.categorySlugEdited)$('ow-cf-slug').value=slugify($('ow-cf-name').value);});
-    $('ow-cf-slug').addEventListener('input',()=>{state.categorySlugEdited=true;});
-    $('ow-c-form').addEventListener('submit',submitCategory);
-    $('ow-c-delete-confirm').addEventListener('click',deleteCategory);
-    document.querySelectorAll('[data-ow-close]').forEach(button=>button.addEventListener('click',()=>{$(button.dataset.owClose)?.close();}));
-    document.querySelectorAll('#view-products dialog,#view-categories dialog').forEach(dialog=>dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();}));
-    // Stop the legacy `data-soon` handler for our three links and use the same #hash router.
-    document.addEventListener('click',e=>{
-      const link=e.target.closest?.('a[data-view], a[href^="#"]');if(!link)return;
-      let route=link.dataset?.view||'';
-      if(!ownKeys.has(route))route=(link.getAttribute('href')||'').replace(/^#/, '').toLowerCase();
-      if(!ownKeys.has(route))return;
-      e.preventDefault();e.stopImmediatePropagation();
-      if(location.hash!=='#'+route)location.hash=route;else sync();
-    },true);
-    // Prevent the legacy quick-search from filtering Artist data while viewing our tabs.
-    document.addEventListener('input',e=>{
-      if(e.target?.id!=='quick-search'||!ownKeys.has(current()))return;
-      e.stopImmediatePropagation();
-      const input=$(current()==='products'?'ow-p-search':current()==='categories'?'ow-c-search':'');
-      if(input){input.value=e.target.value;input.dispatchEvent(new Event('input',{bubbles:true}));}
-    },true);
-    window.addEventListener('hashchange',()=>{if(current()!=='products')showProductList();sync();});
+    $('ow-db-range').addEventListener('change', updateDashboard);
+    $('ow-p-search').addEventListener('input', () => { state.pPage = 1; renderProducts(); });
+    $('ow-p-artist').addEventListener('change', () => { state.pPage = 1; renderProducts(); });
+    $('ow-p-status').addEventListener('change', () => { state.pPage = 1; renderProducts(); });
+    $('ow-p-pages').addEventListener('click', event => {
+      const button = event.target.closest('button[data-page]');
+      if (!button || button.disabled) return;
+      state.pPage = Number(button.dataset.page);
+      renderProducts();
+    });
+    $('ow-p-rows').addEventListener('click', event => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+      if (button.dataset.action === 'delete') openProductDelete(button.dataset.id);
+      else openProduct(button.dataset.action, button.dataset.id);
+    });
+    $('ow-p-add').addEventListener('click', () => openProduct('create', null));
+    $('ow-p-back').addEventListener('click', showProductList);
+    $('ow-p-cancel').addEventListener('click', showProductList);
+    $('ow-p-form').addEventListener('submit', submitProduct);
+    $('ow-pf-image').addEventListener('input', imagePreview);
+    $('ow-pf-variant').addEventListener('change', () => {
+      const product = selectedProduct();
+      const variant = product?.variants?.find(item => String(item.id) === $('ow-pf-variant').value);
+      if (variant) $('ow-pf-stock').value = variant.stock;
+    });
+    $('ow-p-delete-confirm').addEventListener('click', deleteProduct);
+
+    $('ow-c-search').addEventListener('input', () => { state.cPage = 1; renderCategories(); });
+    $('ow-c-pages').addEventListener('click', event => {
+      const button = event.target.closest('button[data-page]');
+      if (!button || button.disabled) return;
+      state.cPage = Number(button.dataset.page);
+      renderCategories();
+    });
+    $('ow-c-rows').addEventListener('click', event => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+      if (button.dataset.action === 'delete') openCategoryDelete(button.dataset.id);
+      else openCategory(button.dataset.action, button.dataset.id);
+    });
+    $('ow-c-add').addEventListener('click', () => openCategory('create', null));
+    $('ow-cf-name').addEventListener('input', () => {
+      if (state.categoryMode === 'create' && !state.categorySlugEdited)
+        $('ow-cf-slug').value = slugify($('ow-cf-name').value);
+    });
+    $('ow-cf-slug').addEventListener('input', () => { state.categorySlugEdited = true; });
+    $('ow-c-form').addEventListener('submit', submitCategory);
+    $('ow-c-delete-confirm').addEventListener('click', deleteCategory);
+    document.querySelectorAll('[data-ow-close]').forEach(button => {
+      button.addEventListener('click', () => $(button.dataset.owClose).close());
+    });
+    document.querySelectorAll('#view-products dialog,#view-categories dialog').forEach(dialog => {
+      dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    });
+
+    document.addEventListener('click', event => {
+      const link = event.target.closest?.('a[data-view], a[href^="#"]');
+      if (!link) return;
+      let route = link.dataset?.view || '';
+      if (!ownKeys.has(route)) route = (link.getAttribute('href') || '').replace(/^#/, '').toLowerCase();
+      if (!ownKeys.has(route)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (location.hash !== '#' + route) location.hash = route;
+      else sync();
+    }, true);
+
+    document.addEventListener('input', event => {
+      if (event.target?.id !== 'quick-search' || !ownKeys.has(currentRoute())) return;
+      event.stopImmediatePropagation();
+      const input = $(currentRoute() === 'products' ? 'ow-p-search' :
+        currentRoute() === 'categories' ? 'ow-c-search' : '');
+      if (input) {
+        input.value = event.target.value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }, true);
+    window.addEventListener('hashchange', () => {
+      if (currentRoute() !== 'products') showProductList();
+      sync();
+    });
   }
-  function boot(){
-    if(!['view-dashboard','view-products','view-categories','view-artists','view-users'].every(id=>$(id)))return;
-    state.products=safeRead(PRODUCT_KEY,seedProducts);
-    state.categories=safeRead(CATEGORY_KEY,seedCategories);
-    bind();renderProducts();renderCategories();sync();
+
+  async function boot() {
+    if (!['view-dashboard', 'view-products', 'view-categories', 'view-artists', 'view-users'].every(id => $(id))) return;
+    bind();
+    renderProducts();
+    renderCategories();
+    sync();
+    if (!localStorage.getItem('owniverse_token')) return;
+    await loadData();
+    sync();
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
 })();

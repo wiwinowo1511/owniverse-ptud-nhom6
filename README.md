@@ -32,8 +32,8 @@ Website sử dụng dữ liệu minh họa về ba nghệ sĩ **KAIRO, MIRA và 
 |---|---|
 | **HTML5** | Cấu trúc các trang và thành phần nội dung. |
 | **CSS3** | Thiết kế giao diện; sử dụng **Flexbox**, **CSS Grid** và **Media Queries** để bố trí, điều chỉnh responsive. |
-| **JavaScript (Vanilla JS)** | Quản lý dữ liệu sản phẩm, thao tác DOM, tìm kiếm/lọc/sắp xếp, điều hướng chi tiết và logic giỏ hàng. |
-| **Web Storage API (`localStorage`)** | Lưu trạng thái giỏ hàng trong trình duyệt với khóa `owniverse_cart`. |
+| **JavaScript (Vanilla JS)** | Tương tác giao diện, thao tác DOM và gọi backend API qua `apiRequest` ở các luồng đã tích hợp. |
+| **Web Storage API (`localStorage`)** | Lưu phiên đăng nhập và một số trạng thái phía trình duyệt. |
 | **ASP.NET Core Minimal API (.NET 10)** | Cung cấp API tài khoản, sản phẩm, giỏ hàng, đơn hàng và quản trị. |
 | **PostgreSQL / Neon** | Lưu dữ liệu backend và tin tức. |
 | **Git và GitHub** | Lưu trữ mã nguồn, theo dõi thay đổi và phối hợp nhóm. |
@@ -106,7 +106,7 @@ Hoặc chọn **Code → Download ZIP** trên GitHub, sau đó giải nén.
 3. Nhấp phải `index.html` → **Open with Live Server**.
 4. Truy cập địa chỉ localhost do Live Server cung cấp; các trang chính có thể được mở qua menu điều hướng.
 
-Website frontend không yêu cầu cài đặt Node.js hay cơ sở dữ liệu để chạy các chức năng đã nêu. Cổng localhost có thể thay đổi tùy môi trường.
+Các trang frontend tĩnh không yêu cầu cài đặt Node.js. Những luồng gọi API, đặc biệt là quản trị, cần backend và database đang hoạt động. Cổng localhost có thể thay đổi tùy môi trường.
 
 **Khởi tạo PostgreSQL:** cấu hình `ConnectionStrings__Owniverse` cho database PostgreSQL, sau đó chạy các schema/seed tương ứng trong thư mục `database` trên chính database đó. Để bật tin tức, chạy lần lượt `news-postgresql.sql` và `seed-news-articles-postgresql.sql` bằng `psql` hoặc SQL Editor của Neon. Các bài viết mẫu được thêm ở trạng thái `draft`; cần tải ảnh lên, cập nhật URL và xuất bản sau khi duyệt.
 

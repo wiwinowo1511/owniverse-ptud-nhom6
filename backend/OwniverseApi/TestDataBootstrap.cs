@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using System.Net;
 
 namespace OwniverseApi;
 
@@ -13,6 +14,21 @@ public static class TestDataBootstrap
         ("mira@owniverse.com", "mira@owniverse.vn", "Artist123", "MIRA", Roles.Artist, "Active", UserStatus.Active),
         ("rhea@owniverse.com", "rhea@owniverse.vn", "Artist123", "RHEA", Roles.Artist, "Active", UserStatus.Active)
     ];
+
+    public static bool IsLocalDatabase(string connectionString)
+    {
+        var configuredHost = new NpgsqlConnectionStringBuilder(connectionString).Host;
+        if (string.IsNullOrWhiteSpace(configuredHost)) return false;
+
+        var hosts = configuredHost
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return hosts.Length > 0 && hosts.All(host =>
+        {
+            var normalizedHost = host.Trim('[', ']');
+            return string.Equals(normalizedHost, "localhost", StringComparison.OrdinalIgnoreCase) ||
+                (IPAddress.TryParse(normalizedHost, out var address) && IPAddress.IsLoopback(address));
+        });
+    }
 
     public static async Task EnsureTestUsersAsync(
         IConfiguration configuration,

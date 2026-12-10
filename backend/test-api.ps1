@@ -7,7 +7,12 @@
 # Dong [PASS] mau xanh = dat, dong [FAIL] mau do = loi.
 # =====================================================
 
-$base = "http://localhost:3000"
+$base = if ($env:OWNIVERSE_API_BASE) {
+    $env:OWNIVERSE_API_BASE.TrimEnd("/")
+}
+else {
+    "http://localhost:5055"
+}
 $script:pass = 0
 $script:fail = 0
 
@@ -395,6 +400,21 @@ Check "Doi sang vai tro khong hop le -> 400" ($r.Status -eq 400)
 $linkArtist = Invoke-Api POST "/api/artists" @{ name = "Link Artist $rand"; genre = "Indie"; photo = "images/avatar/default.jpg"; summary = "Ho so nghe si lien ket duoc tao boi kiem thu API." } -Token $adminToken
 $linkId = $linkArtist.Data.id
 Check "Nghe si moi tao chua co tai khoan lien ket" ($linkArtist.Status -eq 201 -and $null -eq $linkArtist.Data.userId)
+
+$categoriesForLinkedArtist = Invoke-Api GET "/api/admin/categories" -Token $adminToken
+$categoryForUnlinkedArtistId = (@($categoriesForLinkedArtist.Data) | Select-Object -First 1).id
+if ($null -eq $categoryForUnlinkedArtistId) {
+    Check "Can category co san de kiem thu nghe si chua lien ket" $false
+}
+else {
+    $r = Invoke-Api POST "/api/admin/products" @{
+        name = "San pham artist chua lien ket $rand"
+        price = 100000
+        artistId = $linkId
+        categoryId = $categoryForUnlinkedArtistId
+    } -Token $adminToken
+    Check "Khong tao san pham voi nghe si chua lien ket tai khoan -> 400" ($r.Status -eq 400)
+}
 
 $r = Invoke-Api PUT "/api/admin/artists/$linkId/account" @{ userId = $newUserId } -Token $token
 Check "Khach hang gan tai khoan cho nghe si -> 403" ($r.Status -eq 403)

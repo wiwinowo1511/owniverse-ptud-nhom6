@@ -27,7 +27,24 @@ dotnet user-secrets set "ArtistBootstrap:Password" "<mat-khau-demo-tu-chon>"
 
 Backend chỉ mở tài khoản seed `kairo@owniverse.vn` khi có cấu hình này; mật khẩu được lưu dưới dạng hash. Không commit mật khẩu. Sau đó có thể đăng nhập tại `artist-login.html`.
 
-## Sản phẩm
+## Quản trị sản phẩm và danh mục
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| `GET` | `/api/admin/products` | Danh sách sản phẩm kèm nghệ sĩ, danh mục, biến thể và tổng tồn kho |
+| `GET` | `/api/admin/products/{id}` | Chi tiết sản phẩm |
+| `POST` | `/api/admin/products` | Tạo sản phẩm và biến thể tồn kho đầu tiên |
+| `PUT` | `/api/admin/products/{id}` | Cập nhật các trường sản phẩm được gửi |
+| `DELETE` | `/api/admin/products/{id}` | Xóa nếu sản phẩm không nằm trong giỏ/đơn |
+| `PUT` | `/api/admin/products/{id}/variants/{variantId}` | Cập nhật SKU/tên/tồn kho biến thể |
+| `GET` | `/api/admin/categories` | Danh sách danh mục kèm số sản phẩm |
+| `POST` | `/api/admin/categories` | Tạo danh mục `{ "name": "...", "slug": "..." }` |
+| `PUT` | `/api/admin/categories/{id}` | Cập nhật tên hoặc slug |
+| `DELETE` | `/api/admin/categories/{id}` | Xóa danh mục khi không còn sản phẩm |
+
+Sản phẩm cần tham chiếu nghệ sĩ đã liên kết với tài khoản và một danh mục hợp lệ. Tồn kho được lưu theo biến thể. Danh mục trong schema hiện chỉ có tên, slug và cờ hoạt động; API quản trị chưa hỗ trợ mô tả/trạng thái riêng cho danh mục.
+
+## Sản phẩm công khai
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
@@ -98,11 +115,13 @@ Backend kiểm tra người nhận, sản phẩm và tồn kho trong cùng một
 
 ## Kiểm thử
 
-Khi backend đang chạy, thực thi:
+Khi backend đang chạy trên database local/kiểm thử dùng riêng, thực thi:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\backend\test-api.ps1
 ```
+
+Bài kiểm thử tạo và thay đổi dữ liệu. Mặc định gọi `http://localhost:5055`; có thể đổi bằng biến môi trường `OWNIVERSE_API_BASE`. Không chạy với production database.
 
 ## Giới hạn hiện tại
 

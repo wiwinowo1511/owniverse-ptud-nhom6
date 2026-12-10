@@ -516,6 +516,76 @@
   window.addEventListener('hashchange', () => show(location.hash.slice(1)));
   show(location.hash.slice(1));
 
+  function initSidebarToggle() {
+    const sidebar = $('#admin-sidebar');
+    const toggle = $('#sidebar-toggle');
+    const backdrop = $('#sidebar-backdrop');
+    if (!sidebar || !toggle || !backdrop) return;
+
+    const mobile = window.matchMedia('(max-width: 900px)');
+    let desktopExpanded = true;
+    let mobileOpen = false;
+    let wasMobile = mobile.matches;
+
+    function syncSidebar() {
+      const isMobile = mobile.matches;
+      const expanded = isMobile ? mobileOpen : desktopExpanded;
+      document.body.classList.toggle('sidebar-open', isMobile && mobileOpen);
+      document.body.classList.toggle('sidebar-collapsed', !isMobile && !desktopExpanded);
+      backdrop.hidden = !(isMobile && mobileOpen);
+      toggle.setAttribute('aria-expanded', String(expanded));
+
+      const action = isMobile
+        ? (mobileOpen ? 'Đóng' : 'Mở')
+        : (desktopExpanded ? 'Thu gọn' : 'Mở rộng');
+      const label = action + ' thanh điều hướng';
+      toggle.setAttribute('aria-label', label);
+      toggle.title = label;
+    }
+
+    toggle.addEventListener('click', () => {
+      if (mobile.matches) {
+        mobileOpen = !mobileOpen;
+        syncSidebar();
+        if (mobileOpen) requestAnimationFrame(() => sidebar.querySelector('a[data-view]')?.focus());
+      } else {
+        desktopExpanded = !desktopExpanded;
+        syncSidebar();
+      }
+    });
+
+    function closeMobileSidebar(restoreFocus) {
+      if (!mobile.matches || !mobileOpen) return;
+      mobileOpen = false;
+      syncSidebar();
+      if (restoreFocus) toggle.focus();
+    }
+
+    backdrop.addEventListener('click', () => closeMobileSidebar(true));
+    window.addEventListener('click', event => {
+      if (!mobileOpen || !event.target.closest?.('#admin-sidebar a')) return;
+      closeMobileSidebar(false);
+    }, true);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeMobileSidebar(true);
+    });
+
+    const onBreakpointChange = () => {
+      const isMobile = mobile.matches;
+      if (isMobile !== wasMobile) {
+        mobileOpen = false;
+        wasMobile = isMobile;
+      }
+      syncSidebar();
+    };
+    if (mobile.addEventListener) mobile.addEventListener('change', onBreakpointChange);
+    else mobile.addListener(onBreakpointChange);
+    window.addEventListener('resize', onBreakpointChange);
+    syncSidebar();
+  }
+
+  initSidebarToggle();
+
   document.addEventListener('click', event => {
     const logoutLink = event.target.closest('[data-logout]');
     if (logoutLink) {

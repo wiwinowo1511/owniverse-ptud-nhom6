@@ -440,8 +440,9 @@ IResult? ApplyProduct(Product p, ProductRequest req, bool isCreate)
         return Msg(400, "Vui lòng nhập tên sản phẩm");
     if ((isCreate || req.Price is not null) && (req.Price is null || req.Price <= 0))
         return Msg(400, "Giá sản phẩm phải lớn hơn 0");
-    if ((isCreate || req.ArtistId is not null) && !artists.Any(a => a.Id == req.ArtistId))
-        return Msg(400, "Nghệ sĩ không tồn tại");
+    if ((isCreate || req.ArtistId is not null) &&
+        !artists.Any(a => a.Id == req.ArtistId && a.UserId is not null))
+        return Msg(400, "Nghệ sĩ không tồn tại hoặc chưa liên kết tài khoản");
     if ((isCreate || req.CategoryId is not null) && !categories.Any(c => c.Id == req.CategoryId))
         return Msg(400, "Danh mục không tồn tại");
     if (req.Status is not null && req.Status != "active" && req.Status != "hidden")
