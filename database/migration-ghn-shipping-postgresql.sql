@@ -1,4 +1,6 @@
 BEGIN;
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
 
 -- ==========================================
 -- OWNIVERSE - GHN SHIPPING MODULE
@@ -69,7 +71,7 @@ VALUES (
     'GHN',
     'Giao Hàng Nhanh',
     'Giao hàng thông qua GHN API',
-    TRUE
+    FALSE
 )
 ON CONFLICT (code) DO NOTHING;
 
