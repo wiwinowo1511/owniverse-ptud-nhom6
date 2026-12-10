@@ -237,3 +237,85 @@
 @media (prefers-reduced-motion: reduce) {
   .ow-place-order, .ow-field input, .ow-field select, .ow-field textarea { transition: none; }
 }
+
+/* =====================================
+   GHN SHIPPING & FREE SHIPPING
+   ===================================== */
+
+.ow-shipping-provider {
+    border: 1px solid rgba(128, 128, 128, 0.4);
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 8px;
+}
+
+.ow-shipping-provider strong {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.ow-shipping-provider p {
+    font-size: 13px;
+    line-height: 1.6;
+    margin-top: 6px;
+}
+
+.ow-freeship-box {
+    border: 1px solid rgba(128, 128, 128, 0.4);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+}
+
+.ow-freeship-box strong {
+    color: #22a06b;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+}
+
+.ow-freeship-box p {
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 10px 0;
+}
+
+#shipping-freeship-progress {
+    width: 100%;
+    height: 8px;
+    border: none;
+    border-radius: 10px;
+    overflow: hidden;
+    appearance: none;
+}
+
+#shipping-freeship-progress::-webkit-progress-bar {
+    background: #b5b5b5;
+    border-radius: 10px;
+}
+
+#shipping-freeship-progress::-webkit-progress-value {
+    background: #22a06b;
+    border-radius: 10px;
+}
+
+#shipping-freeship-progress::-moz-progress-bar {
+    background: #22a06b;
+}
+
+#shipping-quote-button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 8px;
+    border: 1px solid currentColor;
+    border-radius: 5px;
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#shipping-quote-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

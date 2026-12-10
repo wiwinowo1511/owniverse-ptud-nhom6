@@ -114,12 +114,66 @@ public sealed class AdminRepository(string connectionString)
         {
             var current = await connection.QuerySingleOrDefaultAsync<string>(
                 new CommandDefinition(
-                    "SELECT \"orderstatus\" FROM public.orders WHERE \"orderid\"=@Id",
+                    "SELECT \"orderstatus\" FROM public.orders WHERE \"orderid\"=@Id FOR UPDATE;",
                     new { Id = id }, transaction, cancellationToken: cancellationToken));
             if (current is null)
             {
                 await transaction.RollbackAsync(cancellationToken);
                 return false;
+            }
+
+            var isGhnOrder =
+                await connection.ExecuteScalarAsync<bool>(
+                    new CommandDefinition(
+                        """
+                        SELECT EXISTS (
+                            SELECT 1
+                            FROM public.orders o
+                            JOIN public.shippingmethods sm
+                              ON sm.shippingmethodid =
+                                 o.shippingmethodid
+                            WHERE o.orderid = @Id
+                              AND sm.code = 'GHN'
+                        );
+                        """,
+                        new { Id = id },
+                        transaction,
+                        cancellationToken: cancellationToken));
+
+            if (isGhnOrder && current != status)
+            {
+                var hasShipment =
+                    await connection.ExecuteScalarAsync<bool>(
+                        new CommandDefinition(
+                            """
+                            SELECT EXISTS (
+                                SELECT 1
+                                FROM public.shipments
+                                WHERE orderid = @Id
+                            );
+                            """,
+                            new { Id = id },
+                            transaction,
+                            cancellationToken:
+                                cancellationToken));
+
+                var allowed = !hasShipment &&
+                    (
+                        (current == "Pending"
+                            && status == "Confirmed")
+                        ||
+                        (current == "Confirmed"
+                            && status == "Processing")
+                    );
+
+                if (!allowed)
+                {
+                    throw new ShippingStatusConflictException(
+                        "Không thể thay đổi trạng thái này "
+                        + "đối với đơn hàng GHN. "
+                        + "Hãy kiểm tra vận đơn."
+                    );
+                }
             }
 
             if (!string.Equals(current, status, StringComparison.OrdinalIgnoreCase))
@@ -279,4 +333,8 @@ public sealed class AdminPromotionWrite
     public DateTime StartsAt { get; init; }
     public DateTime? ExpiresAt { get; init; }
     public bool IsActive { get; init; }
+}
+public sealed class ShippingStatusConflictException(
+    string message) : Exception(message)
+{
 }

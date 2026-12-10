@@ -773,6 +773,19 @@ async function openAccountOrderDetail(orderId) {
       order.paymentLoadError = true;
     }
 
+    // Tải thông tin vận chuyển GHN
+    try {
+      order.shippingTracking = await apiRequest(
+        `/api/orders/${orderId}/tracking`,
+        {
+          auth: true
+        }
+      );
+
+    } catch (error) {
+      order.trackingLoadError = true;
+    }
+
     if (dialog.dataset.requestId !== requestId) {
       return;
     }
@@ -793,6 +806,60 @@ async function openAccountOrderDetail(orderId) {
       error.message ||
       "Không thể tải thông tin đơn hàng.";
   }
+}
+
+function ghnTrackingStatusLabel(status) {
+  const key = String(status || "").toLowerCase();
+
+  const labels = {
+    ready_to_pick: "Chờ lấy hàng",
+    picking: "Nhân viên GHN đang đến lấy hàng",
+    money_collect_picking: "Đang thu tiền khi lấy hàng",
+    picked: "GHN đã lấy hàng",
+    storing: "Đang lưu tại kho GHN",
+    sorting: "Đang phân loại hàng",
+    transporting: "Đang vận chuyển",
+    delivering: "Đang giao đến người nhận",
+    money_collect_delivering: "Đang thu tiền giao hàng",
+    delivered: "Giao hàng thành công",
+    delivery_fail: "Giao hàng chưa thành công",
+    waiting_to_return: "Chờ hoàn hàng",
+    return: "Đã yêu cầu hoàn hàng",
+    return_transporting: "Đang vận chuyển hoàn hàng",
+    return_sorting: "Đang phân loại hàng hoàn",
+    returning: "Đang hoàn hàng",
+    return_fail: "Hoàn hàng chưa thành công",
+    returned: "Đã hoàn hàng",
+    cancel: "Vận đơn đã bị hủy",
+    exception: "Đơn hàng gặp sự cố",
+    damage: "Hàng hóa bị hư hỏng",
+    lost: "Hàng hóa bị thất lạc",
+    scrap: "Hàng hóa đã bị tiêu hủy",
+
+    // Trạng thái nội bộ Owniverse
+    preparing: "Đang chuẩn bị giao hàng",
+    pickedup: "Đã lấy hàng",
+    intransit: "Đang vận chuyển",
+    failed: "Vận chuyển gặp sự cố"
+  };
+
+  return Object.prototype.hasOwnProperty.call(
+    labels, key
+  )
+    ? labels[key]
+    : (key || "Chưa xác định");
+}
+
+function formatTrackingTime(value) {
+  if (!value) return "Chưa có thông tin";
+
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime())
+    ? "Chưa có thông tin"
+    : date.toLocaleString("vi-VN", {
+        timeZone: "Asia/Ho_Chi_Minh"
+      });
 }
 
 function renderAccountOrderDetail(order) {
@@ -900,8 +967,8 @@ function renderAccountOrderDetail(order) {
   /* THEO DÕI TRẠNG THÁI */
 
   const tracking = createSection(
-    "Theo dõi đơn hàng"
-  );
+  "Trạng thái xử lý đơn hàng"
+);
 
   const status = String(
     order.status || ""
@@ -1008,6 +1075,190 @@ function renderAccountOrderDetail(order) {
       });
 
       tracking.appendChild(timeline);
+    }
+  }
+
+  /* =====================================
+     TRACKING VẬN ĐƠN GHN
+     ===================================== */
+
+  const carrierTracking = createSection(
+    "Theo dõi vận chuyển"
+  );
+
+  const shipment = order.shippingTracking;
+
+  if (order.trackingLoadError) {
+
+    carrierTracking.appendChild(
+      element(
+        "p",
+        "Chưa tải được thông tin vận chuyển. "
+        + "Vui lòng cập nhật lại trạng thái."
+      )
+    );
+
+  } else if (!shipment || !shipment.hasShipment) {
+
+    carrierTracking.appendChild(
+      element(
+        "p",
+        "Đơn hàng chưa có vận đơn. "
+        + "Thông tin sẽ xuất hiện sau khi "
+        + "cửa hàng bàn giao xử lý vận chuyển."
+      )
+    );
+
+  } else {
+
+    addRow(
+      carrierTracking,
+      "Đơn vị vận chuyển",
+      shipment.carrier === "GHN"
+        ? "Giao Hàng Nhanh (GHN)"
+        : shipment.carrier
+    );
+
+    addRow(
+      carrierTracking,
+      "Mã vận đơn",
+      shipment.trackingCode || "Chưa có"
+    );
+
+    if (shipment.trackingCode) {
+      const copyButton = element(
+        "button",
+        "Sao chép mã vận đơn",
+        "account-button account-button--outline"
+      );
+
+      copyButton.type = "button";
+
+      copyButton.addEventListener(
+        "click",
+        async () => {
+          try {
+            await navigator.clipboard.writeText(
+              shipment.trackingCode
+            );
+
+            copyButton.textContent =
+              "Đã sao chép mã vận đơn";
+
+          } catch {
+            copyButton.textContent =
+              "Vui lòng sao chép mã thủ công";
+          }
+        }
+      );
+
+      carrierTracking.appendChild(copyButton);
+    }
+
+    // Trạng thái vận chuyển hiện tại
+    const currentStatus = ghnTrackingStatusLabel(
+      shipment.providerStatus ||
+      shipment.shipmentStatus
+    );
+
+    const statusBox = element(
+      "div",
+      undefined,
+      "ghn-tracking-status"
+    );
+
+    statusBox.append(
+      element("p", "TRẠNG THÁI VẬN CHUYỂN"),
+      element("strong", currentStatus),
+      element(
+        "small",
+        shipment.source === "ghn"
+          ? "Đã tra cứu trực tiếp từ GHN"
+          : "Dữ liệu đã lưu, chưa cập nhật từ GHN"
+      )
+    );
+
+    carrierTracking.appendChild(statusBox);
+
+    addRow(
+      carrierTracking,
+      "Thời gian giao dự kiến",
+      formatTrackingTime(
+        shipment.estimatedDeliveryAt
+      )
+    );
+
+    if (shipment.source === "ghn") {
+      addRow(
+        carrierTracking,
+        "GHN cập nhật lần cuối",
+        formatTrackingTime(
+          shipment.providerUpdatedAt
+        )
+      );
+    } else {
+      addRow(
+        carrierTracking,
+        "Lần đồng bộ gần nhất",
+        formatTrackingTime(
+          shipment.lastSyncedAt
+        )
+      );
+    }
+
+    // Lịch sử vận chuyển đã lưu
+    carrierTracking.appendChild(
+      element("h4", "Lịch sử vận chuyển")
+    );
+
+    const events = Array.isArray(shipment.events)
+      ? shipment.events
+      : [];
+
+    if (events.length === 0) {
+
+      carrierTracking.appendChild(
+        element(
+          "p",
+          "Chưa có lịch sử vận chuyển."
+        )
+      );
+
+    } else {
+
+      const timeline = element(
+        "ol",
+        undefined,
+        "ghn-tracking-timeline"
+      );
+
+      events.forEach(event => {
+
+        const item = element(
+          "li",
+          undefined,
+          "ghn-tracking-event"
+        );
+
+        item.append(
+          element(
+            "strong",
+            ghnTrackingStatusLabel(
+              event.providerStatus ||
+              event.status
+            )
+          ),
+
+          element(
+            "small",
+            formatTrackingTime(event.eventAt)
+          )
+        );
+
+        timeline.appendChild(item);
+      });
+
+      carrierTracking.appendChild(timeline);
     }
   }
 

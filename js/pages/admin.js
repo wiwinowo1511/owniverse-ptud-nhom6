@@ -199,6 +199,26 @@
 
     orders: {
       noun: 'đơn hàng', pk: 'id', noCreate: true, noDelete: true,
+
+      rowActions: id => `
+        <button type="button"
+                data-act="view"
+                data-id="${esc(id)}">
+          Xem
+        </button>
+
+        <button type="button"
+                data-act="edit"
+                data-id="${esc(id)}">
+          Sửa
+        </button>
+
+        <button type="button"
+                data-act="create-shipment"
+                data-id="${esc(id)}">
+          Tạo vận đơn
+        </button>
+      `,
       titles: { create: 'Tạo đơn hàng', edit: 'Cập nhật trạng thái đơn', view: 'Chi tiết đơn hàng' },
       fields: [
         { name: 'code', label: 'Mã đơn', ro: 'always' },
@@ -431,6 +451,70 @@
     }
   }
 
+  // Tạo vận đơn GHN từ trang quản trị
+  async function createGhnShipment(item, button) {
+    const apiHost = new URL(
+      API_BASE_URL, location.href
+    ).hostname;
+
+    if (apiHost === "owniverse-api.onrender.com") {
+      toast(
+        "Vui lòng sử dụng backend Shipping thử nghiệm."
+      );
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Tạo hoặc kiểm tra vận đơn GHN thử nghiệm cho đơn "
+      + item.code + "?"
+    );
+
+    if (!confirmed) return;
+
+    button.disabled = true;
+    const originalText = button.textContent;
+
+    button.textContent = "Đang xử lý...";
+
+    try {
+      const result = await apiRequest(
+        `/api/admin/orders/${item.id}/shipment`,
+        {
+          method: "POST",
+          auth: true
+        }
+      );
+
+      if (!result || !result.trackingCode) {
+        throw new Error(
+          "Chưa nhận được mã vận đơn."
+        );
+      }
+
+      toast(
+        "Mã vận đơn GHN: " +
+        result.trackingCode
+      );
+
+      window.alert(
+        "Thông tin vận đơn\n\n" +
+        "Mã đơn: " + item.code + "\n" +
+        "Đơn vị: GHN\n" +
+        "Mã vận đơn: " +
+        result.trackingCode
+      );
+
+    } catch (error) {
+      toast(
+        error.message ||
+        "Không thể tạo vận đơn GHN."
+      );
+
+    } finally {
+      button.disabled = false;
+      button.textContent = originalText;
+    }
+  }
   function wireModule(name, module) {
     module.root = $(`#view-${name}`);
     module.page = 1;
@@ -453,8 +537,16 @@
       if (!item) return;
       module.sel = item[module.pk];
       if (module.afterRender) render(module);
-      if (button.dataset.act === 'delete') askDelete(module, item);
-      else openForm(module, button.dataset.act, item);
+      
+      if (button.dataset.act === 'create-shipment') {
+        return createGhnShipment(item, button);
+      }
+
+      if (button.dataset.act === 'delete') {
+        askDelete(module, item);
+      } else {
+        openForm(module, button.dataset.act, item);
+      }
     });
     module.root.addEventListener('input', event => {
       if (event.target.matches('[data-search]')) { module.page = 1; render(module); }

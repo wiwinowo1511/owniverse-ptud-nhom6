@@ -9,9 +9,155 @@
     accountName: ""
   };
 
-  document.addEventListener("DOMContentLoaded", function () {
+  document.addEventListener("DOMContentLoaded", async function () {
     const panel = document.getElementById("preview-details");
     if (!panel) return;
+
+    // ============================================
+    // HIỂN THỊ ĐƠN HÀNG THẬT TỪ BACKEND
+    // ============================================
+
+    const orderId = new URLSearchParams(
+      window.location.search
+    ).get("orderId");
+
+    if (orderId !== null) {
+      const setText = (id, text) => {
+        document.getElementById(id).textContent =
+          String(text ?? "");
+      };
+
+      const formatMoney = amount =>
+        new Intl.NumberFormat("vi-VN")
+          .format(Number(amount)) + "đ";
+
+      if (!/^[1-9]\d*$/.test(orderId)) {
+        setText(
+          "preview-intro",
+          "Mã đơn hàng không hợp lệ."
+        );
+        return;
+      }
+
+      if (!isLoggedIn()) {
+        setText(
+          "preview-intro",
+          "Vui lòng đăng nhập để xem đơn hàng."
+        );
+        return;
+      }
+
+      try {
+        // Backend kiểm tra quyền sở hữu đơn hàng
+        const order = await apiRequest(
+          "/api/orders/" +
+          encodeURIComponent(orderId),
+          {
+            auth: true
+          }
+        );
+
+        if (!order || !Array.isArray(order.items)) {
+          throw new Error(
+            "Dữ liệu đơn hàng không hợp lệ."
+          );
+        }
+
+        setText(
+          "preview-status",
+          order.statusLabel || order.status
+        );
+
+        setText(
+          "preview-title",
+          "Thông tin đơn hàng"
+        );
+
+        setText(
+          "preview-intro",
+          "Đơn hàng đã được ghi nhận. " +
+          "Bạn có thể theo dõi trong tài khoản."
+        );
+
+        setText(
+          "confirmed-order-code",
+          order.code
+        );
+
+        setText(
+          "preview-recipient",
+          order.receiverName
+        );
+
+        setText(
+          "preview-phone",
+          order.receiverPhone
+        );
+
+        setText(
+          "preview-address",
+          order.shippingAddress
+        );
+
+        setText(
+          "preview-items",
+          order.items.map(item =>
+            item.productName +
+            " × " +
+            item.quantity
+          ).join("; ")
+        );
+
+        // Phạm vi bản kiểm thử Shipping: COD
+        setText(
+          "preview-payment",
+          "Thanh toán khi nhận hàng (COD)"
+        );
+
+        setText(
+          "preview-voucher",
+          Number(order.discountAmount) > 0
+            ? "−" + formatMoney(
+                order.discountAmount
+              )
+            : "Không áp dụng"
+        );
+
+        setText(
+          "confirmed-carrier",
+          "Giao Hàng Nhanh (GHN)"
+        );
+
+        setText(
+          "confirmed-shipping-fee",
+          formatMoney(order.shippingFee)
+        );
+
+        setText(
+          "preview-total",
+          formatMoney(order.totalAmount)
+        );
+
+        document.getElementById(
+          "preview-warning"
+        ).hidden = true;
+
+        document.getElementById(
+          "bank-transfer-panel"
+        ).hidden = true;
+
+        panel.hidden = false;
+
+      } catch (error) {
+        setText(
+          "preview-intro",
+          error.message ||
+          "Không thể tải thông tin đơn hàng."
+        );
+      }
+
+      return;
+    }
     let order = null;
     try { order = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (_) { /* no preview */ }
     if (!order || order.mode !== "preview" || !order.recipient || !order.shippingAddress || !order.totals || !Array.isArray(order.items)) {
