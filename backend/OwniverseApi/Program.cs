@@ -139,6 +139,82 @@ var sessionIdleTimeout = TimeSpan.FromMinutes(30);
 
 IResult Msg(int status, string message) => Results.Json(new { message }, statusCode: status);
 
+async Task<NewsArticleWriteDto?> BuildAdminNewsArticleAsync(
+    AdminNewsArticleRequest req,
+    AdminNewsArticleDto? existing,
+    NewsRepository repository,
+    HttpContext ctx)
+{
+    var categories = await repository.GetAdminCategoriesAsync(ctx.RequestAborted);
+    var categoryId = req.CategoryId ?? existing?.CategoryId;
+    if (categoryId is null || !categories.Any(category => category.Id == categoryId.Value))
+        return null;
+
+    var title = req.Title?.Trim() ?? existing?.Title?.Trim();
+    var excerpt = req.Excerpt?.Trim() ?? existing?.Excerpt?.Trim();
+    var content = req.Content?.Trim() ?? existing?.Content?.Trim();
+    var status = req.Status?.Trim().ToLowerInvariant() ?? existing?.Status ?? "draft";
+    if (string.IsNullOrWhiteSpace(title) || title.Length > 255 ||
+        string.IsNullOrWhiteSpace(excerpt) || excerpt.Length > 500 ||
+        string.IsNullOrWhiteSpace(content) ||
+        status is not ("draft" or "published" or "archived"))
+        return null;
+
+    var slugSource = req.Slug?.Trim();
+    var slug = string.IsNullOrWhiteSpace(slugSource)
+        ? Slugify(title)
+        : Slugify(slugSource);
+    if (string.IsNullOrWhiteSpace(slug) || slug.Length > 255)
+        return null;
+
+    var authorName = req.AuthorName?.Trim();
+    if (string.IsNullOrWhiteSpace(authorName))
+        authorName = existing?.AuthorName?.Trim();
+    if (string.IsNullOrWhiteSpace(authorName))
+        authorName = "Owniverse";
+    if (authorName.Length > 100)
+        return null;
+
+    var readingMinutes = req.ReadingMinutes ?? existing?.ReadingMinutes;
+    if (readingMinutes is <= 0)
+        readingMinutes = null;
+
+    var publishedAt = req.PublishedAt;
+    if (status == "published")
+    {
+        publishedAt ??= existing?.PublishedAt ?? DateTime.UtcNow;
+        if (publishedAt.Value.Kind == DateTimeKind.Unspecified)
+            publishedAt = DateTime.SpecifyKind(publishedAt.Value, DateTimeKind.Utc);
+    }
+    else
+    {
+        publishedAt = null;
+    }
+
+    string? nullIfBlank(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    var thumbnailUrl = req.ThumbnailUrl is null ? existing?.ThumbnailUrl : req.ThumbnailUrl;
+    var thumbnailAlt = req.ThumbnailAlt is null ? existing?.ThumbnailAlt : req.ThumbnailAlt;
+    var coverUrl = req.CoverUrl is null ? existing?.CoverUrl : req.CoverUrl;
+    var coverAlt = req.CoverAlt is null ? existing?.CoverAlt : req.CoverAlt;
+
+    return new NewsArticleWriteDto(
+        (short)categoryId.Value,
+        title,
+        slug,
+        excerpt,
+        content,
+        nullIfBlank(thumbnailUrl),
+        nullIfBlank(thumbnailAlt),
+        nullIfBlank(coverUrl),
+        nullIfBlank(coverAlt),
+        authorName,
+        readingMinutes,
+        status,
+        publishedAt);
+}
+
 string NormalizeEmail(string? email) => (email ?? "").Trim().ToLowerInvariant();
 
 bool IsValidEmail(string email) =>
@@ -2376,6 +2452,87 @@ app.MapGet("/api/news/{id:long}/related", async Task<IResult> (
     var result = await newsRepository.GetRelatedAsync(
         id, Math.Clamp(limit ?? 3, 0, 3), ctx.RequestAborted);
     return Results.Ok(result);
+});
+
+// Quản trị tin tức: danh sách đầy đủ, xem draft/archived và thay đổi bài viết.
+app.MapGet("/api/admin/news/categories", async Task<IResult> (HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    var categories = await newsRepository.GetAdminCategoriesAsync(ctx.RequestAborted);
+    return Results.Ok(categories);
+});
+
+app.MapGet("/api/admin/news", async Task<IResult> (
+    HttpContext ctx, string? q, string? category, string? status) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    if (!string.IsNullOrWhiteSpace(status) &&
+        status.Trim().ToLowerInvariant() is not ("draft" or "published" or "archived"))
+        return Msg(400, "Trạng thái bài viết không hợp lệ");
+    var articles = await newsRepository.GetAdminArticlesAsync(
+        q, category, status, ctx.RequestAborted);
+    return Results.Ok(articles);
+});
+
+app.MapGet("/api/admin/news/{id:long}", async Task<IResult> (long id, HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    if (id < 1) return Msg(404, "Không tìm thấy bài viết");
+    var article = await newsRepository.GetAdminArticleAsync(id, ctx.RequestAborted);
+    return article is null
+        ? Msg(404, "Không tìm thấy bài viết")
+        : Results.Ok(article);
+});
+
+app.MapPost("/api/admin/news", async Task<IResult> (
+    HttpContext ctx, AdminNewsArticleRequest req) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    var write = await BuildAdminNewsArticleAsync(req, null, newsRepository, ctx);
+    if (write is not { } article) return Msg(400, "Dữ liệu bài viết không hợp lệ");
+    try
+    {
+        var id = await newsRepository.CreateAsync(article, ctx.RequestAborted);
+        var created = await newsRepository.GetAdminArticleAsync(id, ctx.RequestAborted);
+        ctx.Items["SkipApiStateSave"] = true;
+        return Results.Json(created, statusCode: StatusCodes.Status201Created);
+    }
+    catch (PostgresException ex) when (ex.SqlState == "23505")
+    {
+        return Msg(409, "Slug bài viết đã tồn tại");
+    }
+});
+
+app.MapPut("/api/admin/news/{id:long}", async Task<IResult> (
+    long id, HttpContext ctx, AdminNewsArticleRequest req) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    if (id < 1) return Msg(404, "Không tìm thấy bài viết");
+    var existing = await newsRepository.GetAdminArticleAsync(id, ctx.RequestAborted);
+    if (existing is null) return Msg(404, "Không tìm thấy bài viết");
+    var write = await BuildAdminNewsArticleAsync(req, existing, newsRepository, ctx);
+    if (write is not { } article) return Msg(400, "Dữ liệu bài viết không hợp lệ");
+    try
+    {
+        await newsRepository.UpdateAsync(id, article, ctx.RequestAborted);
+        var updated = await newsRepository.GetAdminArticleAsync(id, ctx.RequestAborted);
+        ctx.Items["SkipApiStateSave"] = true;
+        return Results.Ok(updated);
+    }
+    catch (PostgresException ex) when (ex.SqlState == "23505")
+    {
+        return Msg(409, "Slug bài viết đã tồn tại");
+    }
+});
+
+app.MapDelete("/api/admin/news/{id:long}", async Task<IResult> (
+    long id, HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    if (!await newsRepository.DeleteAsync(id, ctx.RequestAborted))
+        return Msg(404, "Không tìm thấy bài viết");
+    ctx.Items["SkipApiStateSave"] = true;
+    return Results.Ok(new { message = "Đã xóa bài viết" });
 });
 
 // Danh sách sản phẩm công khai. Sản phẩm ẩn không được hiển thị hoặc đặt mua.

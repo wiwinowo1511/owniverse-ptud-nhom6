@@ -27,6 +27,7 @@
   };
   const PAYMENT = { pending: 'Chưa thanh toán', paid: 'Đã thanh toán', failed: 'Thất bại', refunded: 'Đã hoàn tiền' };
   const VOUCHER_STATUS = { running: 'Đang chạy', upcoming: 'Sắp diễn ra', expired: 'Hết hạn', draft: 'Bản nháp' };
+  const NEWS_STATUS = { draft: 'Bản nháp', published: 'Đã xuất bản', archived: 'Đã lưu trữ' };
 
   const apiArtist = raw => ({
     id: raw.id,
@@ -59,6 +60,25 @@
     limit: raw.usageLimit == null ? '' : Number(raw.usageLimit), used: Number(raw.used || 0),
     start: dateOnly(raw.startDate), end: dateOnly(raw.endDate),
     release: raw.release || 'draft', status: raw.status || 'draft', raw
+  });
+  const apiNewsArticle = raw => ({
+    id: raw.id,
+    code: `NEWS-${String(raw.id).padStart(3, '0')}`,
+    title: raw.title || '',
+    slug: raw.slug || '',
+    categoryId: raw.categoryId,
+    categoryName: raw.categoryName || '',
+    excerpt: raw.excerpt || '',
+    content: raw.content || '',
+    thumbnailUrl: raw.thumbnailUrl || '',
+    thumbnailAlt: raw.thumbnailAlt || '',
+    coverUrl: raw.coverUrl || '',
+    coverAlt: raw.coverAlt || '',
+    authorName: raw.authorName || 'Owniverse',
+    readingMinutes: raw.readingMinutes == null ? '' : Number(raw.readingMinutes),
+    status: raw.status || 'draft',
+    publishedAt: raw.publishedAt ? dateOnly(raw.publishedAt) : '',
+    raw
   });
 
   const M = {
@@ -274,6 +294,112 @@
         return { id: saved.id ?? item?.id };
       },
       remove: async item => apiRequest(`/api/admin/promotions/${item.id}`, { method: 'DELETE', auth: true })
+    },
+
+    news: {
+      noun: 'bài viết', pk: 'id',
+      titles: { create: 'Thêm bài viết', edit: 'Sửa bài viết', view: 'Chi tiết bài viết' },
+      fields: [
+        { name: 'code', label: 'Mã bài viết', ro: 'always' },
+        { name: 'title', label: 'Tiêu đề', required: true },
+        { name: 'slug', label: 'Slug bài viết', required: true },
+        { name: 'categoryId', label: 'Danh mục', options: () => Object.fromEntries((M.news.categories || []).map(category => [String(category.id), category.name])), required: true },
+        { name: 'excerpt', label: 'Mô tả ngắn', type: 'textarea', required: true, full: true },
+        { name: 'content', label: 'Nội dung bài viết', type: 'textarea', required: true, full: true },
+        { name: 'thumbnailUrl', label: 'Đường dẫn ảnh thumbnail', full: true },
+        { name: 'thumbnailAlt', label: 'Alt ảnh thumbnail', full: true },
+        { name: 'coverUrl', label: 'Đường dẫn ảnh bìa', full: true },
+        { name: 'coverAlt', label: 'Alt ảnh bìa', full: true },
+        { name: 'authorName', label: 'Tác giả', required: true },
+        { name: 'readingMinutes', label: 'Thời gian đọc (phút)', type: 'number', min: 1 },
+        { name: 'status', label: 'Trạng thái hiển thị', options: NEWS_STATUS, required: true },
+        { name: 'publishedAt', label: 'Ngày xuất bản', type: 'date' }
+      ],
+      categories: [],
+      defaults: () => ({
+        id: null, code: '', title: '', slug: '', categoryId: '',
+        excerpt: '', content: '', thumbnailUrl: '', thumbnailAlt: '',
+        coverUrl: '', coverAlt: '', authorName: 'Owniverse',
+        readingMinutes: '', status: 'draft', publishedAt: ''
+      }),
+      filterOptions: {
+        category: {},
+        status: NEWS_STATUS
+      },
+      filters: {
+        category: article => article.categoryName,
+        status: article => article.status
+      },
+      haystack: article => `${article.code} ${article.title} ${article.slug} ${article.categoryName}`,
+      sort: (a, b) => b.id - a.id,
+      row: article => [
+        `<b>${esc(article.code)}</b>`,
+        esc(article.title),
+        esc(article.categoryName),
+        esc(article.authorName),
+        article.publishedAt ? dmy(article.publishedAt) : 'Chưa xuất bản',
+        badge(NEWS_STATUS, article.status)
+      ],
+      normalize: data => {
+        data.slug = data.slug.toLowerCase()
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      },
+      validate: (data, mode, items) => {
+        const errors = {};
+        if (!data.categoryId) errors.categoryId = 'Vui lòng chọn danh mục.';
+        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(data.slug)) errors.slug = 'Slug chỉ gồm chữ thường, số và dấu gạch ngang.';
+        else if (items.some(article => article.id !== data.id && article.slug === data.slug))
+          errors.slug = 'Slug bài viết đã tồn tại.';
+        if (data.status === 'published' && !data.publishedAt) errors.publishedAt = 'Bài đã xuất bản cần có ngày xuất bản.';
+        return errors;
+      },
+      async load() {
+        const [categories, articles] = await Promise.all([
+          apiRequest('/api/admin/news/categories', { auth: true }),
+          apiRequest('/api/admin/news', { auth: true })
+        ]);
+        M.news.categories = categories;
+        M.news.filterOptions.category = Object.fromEntries(categories.map(category => [category.slug, category.name]));
+        M.news.filters.category = article => article.categorySlug || '';
+        const categorySelect = $('[data-filter="category"]', M.news.root);
+        if (categorySelect) {
+          const current = categorySelect.value;
+          categorySelect.innerHTML = '<option value="">Danh mục: Tất cả</option>' +
+            categories.map(category => `<option value="${esc(category.slug)}">${esc(category.name)}</option>`).join('');
+          categorySelect.value = categories.some(category => category.slug === current) ? current : '';
+        }
+        return articles.map(raw => ({
+          ...apiNewsArticle(raw),
+          categorySlug: raw.categorySlug || ''
+        }));
+      },
+      async save(mode, data, item) {
+        const body = {
+          categoryId: Number(data.categoryId),
+          title: data.title,
+          slug: data.slug,
+          excerpt: data.excerpt,
+          content: data.content,
+          thumbnailUrl: data.thumbnailUrl || null,
+          thumbnailAlt: data.thumbnailAlt || null,
+          coverUrl: data.coverUrl || null,
+          coverAlt: data.coverAlt || null,
+          authorName: data.authorName,
+          readingMinutes: data.readingMinutes === '' ? null : Number(data.readingMinutes),
+          status: data.status,
+          publishedAt: data.status === 'published' && data.publishedAt
+            ? new Date(`${data.publishedAt}T00:00:00`).toISOString()
+            : null
+        };
+        const saved = await apiRequest(mode === 'create' ? '/api/admin/news' : `/api/admin/news/${item.id}`, {
+          method: mode === 'create' ? 'POST' : 'PUT',
+          auth: true,
+          body
+        });
+        return { id: saved.id ?? item?.id };
+      },
+      remove: async item => apiRequest(`/api/admin/news/${item.id}`, { method: 'DELETE', auth: true })
     }
   };
 
@@ -340,8 +466,9 @@
         const id = `f-${field.name}`;
         const value = data[field.name] ?? '';
         const required = field.required && mode !== 'view' ? ' required' : '';
-        const control = field.options
-          ? `<select id="${id}" name="${field.name}"${readonly && mode !== 'view' ? ' disabled' : ''}${required}>${Object.entries(field.options).map(([key, label]) => `<option value="${esc(key)}"${String(key) === String(value) ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>`
+        const options = typeof field.options === 'function' ? field.options(data) : field.options;
+        const control = options
+          ? `<select id="${id}" name="${field.name}"${readonly && mode !== 'view' ? ' disabled' : ''}${required}>${Object.entries(options).map(([key, label]) => `<option value="${esc(key)}"${String(key) === String(value) ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>`
           : field.type === 'textarea'
             ? `<textarea id="${id}" name="${field.name}" rows="3"${readonly ? ' readonly' : ''}${required}>${esc(value)}</textarea>`
             : `<input id="${id}" name="${field.name}" type="${field.type || 'text'}" value="${esc(value)}"${field.min != null ? ` min="${field.min}"` : ''}${field.minLength ? ` minlength="${field.minLength}"` : ''}${readonly ? ' readonly' : ''}${required}>`;

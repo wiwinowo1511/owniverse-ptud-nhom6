@@ -210,6 +210,20 @@ record CreateOrderRequest(
     string? ReceiverName, string? ReceiverPhone, string? ShippingAddress, string? Note,
     string? CouponCode);
 record CouponValidationRequest(string? CouponCode, List<CouponValidationItem>? Items);
+record AdminNewsArticleRequest(
+    int? CategoryId,
+    string? Title,
+    string? Slug,
+    string? Excerpt,
+    string? Content,
+    string? ThumbnailUrl,
+    string? ThumbnailAlt,
+    string? CoverUrl,
+    string? CoverAlt,
+    string? AuthorName,
+    int? ReadingMinutes,
+    string? Status,
+    DateTime? PublishedAt);
 public sealed record CouponValidationItem(int? VariantId, int? Quantity);
 // Thêm các kiểu này vào dự án cùng Models.cs. Không tạo trùng tên class.
 record ForgotPasswordRequest(string? Email);
