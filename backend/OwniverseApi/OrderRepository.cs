@@ -686,6 +686,62 @@ public sealed class OrderRepository(string connectionString)
                 cancellationToken: cancellationToken));
     }
 
+    public async Task<bool> MarkPaymentPaidAsync(string paymentCode, string providerTransactionId, decimal transferAmount, DateTime? transactionDate, string rawPayload, CancellationToken cancellationToken = default)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var exists = await connection.QuerySingleOrDefaultAsync<int?>(
+                new CommandDefinition(
+                    "SELECT 1 FROM public.paymenttransactions WHERE \"providertxnid\" = @Id LIMIT 1;",
+                    new { Id = providerTransactionId },
+                    transaction,
+                    cancellationToken: cancellationToken));
+            if (exists is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return false;
+            }
+
+            var payment = await connection.QuerySingleOrDefaultAsync<(int PaymentId, decimal Amount)>(
+                new CommandDefinition(
+                    "SELECT \"paymentid\" AS \"PaymentId\", \"amount\" AS \"Amount\" FROM public.payments WHERE \"paymentcode\" = @Code FOR UPDATE;",
+                    new { Code = paymentCode },
+                    transaction,
+                    cancellationToken: cancellationToken));
+            if (payment.PaymentId == 0)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return false;
+            }
+
+            await connection.ExecuteAsync(
+                new CommandDefinition(
+                    "INSERT INTO public.paymenttransactions (\"paymentid\",\"providertxnid\",\"transferamount\",\"transfertype\",\"transactiondate\",\"rawpayload\",\"createdat\") VALUES (@PaymentId,@ProviderId,@Amount,'in',@TxDate,@Raw,CURRENT_TIMESTAMP);",
+                    new { PaymentId = payment.PaymentId, ProviderId = providerTransactionId, Amount = transferAmount, TxDate = transactionDate, Raw = rawPayload },
+                    transaction,
+                    cancellationToken: cancellationToken));
+
+            var newStatus = transferAmount >= payment.Amount ? "Paid" : "PartiallyPaid";
+            await connection.ExecuteAsync(
+                new CommandDefinition(
+                    "UPDATE public.payments SET \"paymentstatus\" = @Status, \"paidat\" = CASE WHEN @Status='Paid' THEN CURRENT_TIMESTAMP ELSE \"paidat\" END, \"transactioncode\" = @ProviderId, \"updatedat\" = CURRENT_TIMESTAMP WHERE \"paymentid\" = @PaymentId;",
+                    new { Status = newStatus, ProviderId = providerTransactionId, PaymentId = payment.PaymentId },
+                    transaction,
+                    cancellationToken: cancellationToken));
+
+            await transaction.CommitAsync(cancellationToken);
+            return true;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+    }
+
 }
 
 public sealed record CouponValidationResult(

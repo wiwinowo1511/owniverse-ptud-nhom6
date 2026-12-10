@@ -2641,6 +2641,47 @@ app.MapGet("/api/orders/{id:int}/payment-status",
     return Results.Ok(status);
 });
 
+app.MapPost("/api/webhooks/sepay",
+    async Task<IResult> (HttpContext ctx) =>
+{
+    using var reader = new StreamReader(ctx.Request.Body);
+    var raw = await reader.ReadToEndAsync(ctx.RequestAborted);
+
+    var secret = Environment.GetEnvironmentVariable("SePay__WebhookSecret");
+    if (!string.IsNullOrWhiteSpace(secret))
+    {
+        var sig = ctx.Request.Headers["X-SePay-Signature"].ToString();
+        using var hmac = new System.Security.Cryptography.HMACSHA256(System.Text.Encoding.UTF8.GetBytes(secret));
+        var hash = Convert.ToHexString(hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(raw))).ToLowerInvariant();
+        if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            System.Text.Encoding.UTF8.GetBytes(hash), System.Text.Encoding.UTF8.GetBytes(sig ?? "")))
+            return Msg(401, "Chu ky khong hop le");
+    }
+
+    string? paymentCode = null;
+    string? providerId = null;
+    decimal amount = 0;
+    DateTime? txDate = null;
+    try
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(raw);
+        var root = doc.RootElement;
+        if (root.TryGetProperty("content", out var c)) paymentCode = c.GetString();
+        if (root.TryGetProperty("id", out var idEl)) providerId = idEl.ToString();
+        if (root.TryGetProperty("transferAmount", out var amt)) amount = amt.GetDecimal();
+        if (root.TryGetProperty("transactionDate", out var td) && DateTime.TryParse(td.GetString(), out var d)) txDate = d;
+    }
+    catch { return Msg(400, "Payload khong hop le"); }
+
+    if (string.IsNullOrWhiteSpace(paymentCode) || string.IsNullOrWhiteSpace(providerId))
+        return Msg(400, "Thieu payment code hoac transaction id");
+
+    var code = paymentCode!.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? paymentCode;
+
+    await orderRepository.MarkPaymentPaidAsync(code, providerId!, amount, txDate, raw, ctx.RequestAborted);
+    return Results.Ok(new { success = true });
+});
+
 // Ghi mọi thay đổi thành công vào SQL trước khi trả phản hồi thành công cho client.
 app.Use(async (ctx, next) =>
 {
