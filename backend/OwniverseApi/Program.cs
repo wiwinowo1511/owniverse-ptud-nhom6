@@ -2729,6 +2729,7 @@ app.MapPost("/api/webhooks/sepay",
 
     string providerId;
     string? paymentCode;
+    string transactionContent;
     string accountNumber;
     string transferType;
     decimal amount;
@@ -2751,6 +2752,8 @@ app.MapPost("/api/webhooks/sepay",
             amountElement.ValueKind != System.Text.Json.JsonValueKind.Number ||
             !amountElement.TryGetDecimal(out amount) ||
             amount <= 0 ||
+            !root.TryGetProperty("content", out var contentElement) ||
+            contentElement.ValueKind != System.Text.Json.JsonValueKind.String ||
             !root.TryGetProperty("transactionDate", out var transactionDateElement) ||
             transactionDateElement.ValueKind != System.Text.Json.JsonValueKind.String ||
             !DateTime.TryParse(
@@ -2766,6 +2769,7 @@ app.MapPost("/api/webhooks/sepay",
         providerId = transactionId.ToString(CultureInfo.InvariantCulture);
         accountNumber = accountNumberElement.GetString()!;
         transferType = transferTypeElement.GetString()!.Trim();
+        transactionContent = contentElement.GetString()!;
         paymentCode = paymentCodeElement.ValueKind == System.Text.Json.JsonValueKind.String
             ? paymentCodeElement.GetString()?.Trim()
             : null;
@@ -2795,17 +2799,36 @@ app.MapPost("/api/webhooks/sepay",
         return Results.Ok(new { success = true });
     }
 
-    if (string.IsNullOrWhiteSpace(paymentCode))
+    var paymentCodes = new List<string>();
+    if (!string.IsNullOrWhiteSpace(paymentCode))
     {
+        if (paymentCode.StartsWith("SP", StringComparison.OrdinalIgnoreCase))
+            paymentCodes.Add("SEVQR " + paymentCode);
+        paymentCodes.Add(paymentCode);
+    }
+
+    var contentCodeMatch = System.Text.RegularExpressions.Regex.Match(
+        transactionContent,
+        @"(?<![A-Z0-9])SEVQR[0-9]{5,14}(?![A-Z0-9])",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase |
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    if (contentCodeMatch.Success &&
+        !paymentCodes.Contains(contentCodeMatch.Value, StringComparer.OrdinalIgnoreCase))
+    {
+        paymentCodes.Add(contentCodeMatch.Value);
         app.Logger.LogInformation(
-            "Acknowledging SePay transaction {TransactionId} with no extracted payment code.",
+            "Using payment code found in SePay transaction content for transaction {TransactionId}.",
+            providerId);
+    }
+
+    if (paymentCodes.Count == 0)
+    {
+        app.Logger.LogWarning(
+            "Acknowledging SePay transaction {TransactionId} with no recognized payment code.",
             providerId);
         return Results.Ok(new { success = true });
     }
 
-    var paymentCodes = paymentCode.StartsWith("SP", StringComparison.OrdinalIgnoreCase)
-        ? new[] { "SEVQR " + paymentCode, paymentCode }
-        : new[] { paymentCode };
     var paymentUpdated = false;
     foreach (var code in paymentCodes)
     {
