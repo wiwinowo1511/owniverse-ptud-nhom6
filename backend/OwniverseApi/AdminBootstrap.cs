@@ -27,7 +27,7 @@ static class AdminBootstrap
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(
-            System.Data.IsolationLevel.Serializable, cancellationToken);
+            System.Data.IsolationLevel.ReadCommitted, cancellationToken);
 
         try
         {
