@@ -155,7 +155,7 @@ function renderArtistTimeline(information) {
    3. HIỂN THỊ HOẠT ĐỘNG ĐANG VÀ SẮP DIỄN RA
    ===================================================== */
 
-function renderActivities(activities) {
+function renderActivities(activities, artistId) {
     const container = document.getElementById("artist-activities");
     if (!container) return;
     container.replaceChildren();
@@ -169,9 +169,10 @@ function renderActivities(activities) {
         return;
     }
     // Tạo từng thẻ hoạt động
-    activities.forEach(activity => {
+    activities.forEach((activity, index) => {
         const card = document.createElement("article");
         card.className = "artist-activity-card";
+        card.id = "artist-event-" + artistId + "-" + index;
         // Hình ảnh
         const imageWrap = document.createElement("div");
         imageWrap.className = "artist-activity-image-wrap";
@@ -358,7 +359,7 @@ function renderArtist(artist) {
     /* Dấu ấn nghệ thuật */
     renderArtistTimeline(artist.information);
     /* Hoạt động đang diễn ra và sắp diễn ra */
-    renderActivities(artist.activities);
+    renderActivities(artist.activities, artist.id);
     /* Video âm nhạc */
     renderMusicVideos(artist.musicVideos);
     /* Ảnh bìa */
@@ -438,6 +439,20 @@ async function initArtistDetail() {
     }
     /* Hiển thị hồ sơ nghệ sĩ */
     renderArtist(artist);
+    const eventId = params.get("event");
+    if (eventId && artist.id) {
+        try {
+            await apiRequest("/api/artists/" + encodeURIComponent(artist.id) + "/events/" + encodeURIComponent(eventId));
+            const eventCard = document.getElementById("artist-event-" + eventId);
+            if (eventCard) {
+                eventCard.scrollIntoView({ behavior: "smooth", block: "center" });
+                eventCard.classList.add("is-event-target");
+                window.setTimeout(() => eventCard.classList.remove("is-event-target"), 2500);
+            }
+        } catch (error) {
+            showArtistError(error.message || "Không tìm thấy sự kiện.");
+        }
+    }
 }
 
 /* =====================================================

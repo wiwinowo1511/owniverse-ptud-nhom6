@@ -16,7 +16,9 @@ const LOGIN_PAGE = "login.html";
 // Frontend deploy and local preview can run on a different origin from .NET API.
 // Set window.OWNIVERSE_API_BASE before auth.js to override the API URL.
 const API_BASE_URL = (() => {
-    if (window.OWNIVERSE_API_BASE) return String(window.OWNIVERSE_API_BASE).replace(/\/$/, "");
+    if (Object.prototype.hasOwnProperty.call(window, "OWNIVERSE_API_BASE")) {
+        return String(window.OWNIVERSE_API_BASE || "").replace(/\/$/, "");
+    }
     const configured = localStorage.getItem("owniverse_api_base");
     if (configured) return configured.replace(/\/$/, "");
     const meta = document.querySelector('meta[name="owniverse-api-base"]');
@@ -45,8 +47,9 @@ function normalizeEmail(email) {
    apiRequest("/api/users/me", { auth: true })          -> GET, có gửi token
    apiRequest("/api/x", { method: "POST", body: {...}, auth: true })
    Lỗi sẽ được throw ra với đúng thông báo từ backend (error.message). */
-async function apiRequest(path, { method = "GET", body, auth = false } = {}) {
-    const headers = { "Content-Type": "application/json" };
+async function apiRequest(path, { method = "GET", body, auth = false, signal } = {}) {
+    const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+    const headers = isFormData ? {} : { "Content-Type": "application/json" };
     if (auth) {
         const token = localStorage.getItem(TOKEN_KEY);
         if (token) headers.Authorization = "Bearer " + token;
@@ -57,9 +60,11 @@ async function apiRequest(path, { method = "GET", body, auth = false } = {}) {
         res = await fetch(`${API_BASE_URL}${path}`, {
             method,
             headers,
-            body: body !== undefined ? JSON.stringify(body) : undefined
+            body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined,
+            signal
         });
     } catch (e) {
+        if (e.name === "AbortError") throw e;
         throw new Error("Không kết nối được máy chủ. Hãy kiểm tra backend đã chạy chưa.");
     }
 
@@ -76,9 +81,17 @@ async function apiRequest(path, { method = "GET", body, auth = false } = {}) {
             clearSession();
             throw new Error("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại");
         }
-        throw new Error((data && data.message) || "Có lỗi xảy ra, vui lòng thử lại");
+        const error = new Error((data && data.message) || "Có lỗi xảy ra, vui lòng thử lại");
+        error.status = res.status;
+        throw error;
     }
     return data;
+}
+
+async function uploadArtistImage(file) {
+    const formData = new FormData();
+    formData.append("file", file);
+    return apiRequest("/api/uploads/images", { method: "POST", body: formData, auth: true });
 }
 
 /* ---------- Phiên đăng nhập ---------- */
@@ -144,7 +157,8 @@ async function register(userData) {
             fullName: userData.fullName,
             email: normalizeEmail(userData.email),
             phone: userData.phone,
-            password: userData.password
+            password: userData.password,
+            username: userData.username
         }
     });
     return data.user;
@@ -172,21 +186,24 @@ async function refreshCurrentUser() {
 }
 
 /* ---------- Cập nhật hồ sơ ---------- */
-async function updateProfile({ fullName, email, phone }) {
+async function updateProfile({ fullName, username, email, phone }) {
     const current = getCurrentUser();
     if (!current) throw new Error("Bạn chưa đăng nhập");
 
     const normalizedEmail = normalizeEmail(email ?? current.email);
     if (!normalizedEmail) throw new Error("Email không hợp lệ");
 
+    const body = {
+        fullName: String(fullName || "").trim(),
+        email: normalizedEmail,
+        phone: String(phone || "").trim()
+    };
+    if (username !== undefined) body.username = String(username || "").trim();
+
     const data = await apiRequest("/api/users/me", {
         method: "PUT",
         auth: true,
-        body: {
-            fullName: String(fullName || "").trim(),
-            email: normalizedEmail,
-            phone: String(phone || "").trim()
-        }
+        body
     });
 
     setCurrentUser(data.user);
@@ -224,9 +241,12 @@ function safeRedirectTarget(target) {
 function goToLogin(redirectTo, loginPage) {
     const target = safeRedirectTarget(redirectTo);
     const destination = loginPage === "login.html" ? loginPage : LOGIN_PAGE;
+    const destinationUrl = window.location.pathname.includes("/artist-panel/")
+        ? new URL("../" + destination, window.location.href).href
+        : new URL(destination, window.location.href).href;
     window.location.href = target
-        ? `${destination}?redirect=${encodeURIComponent(target)}`
-        : destination;
+        ? `${destinationUrl}?redirect=${encodeURIComponent(target)}`
+        : destinationUrl;
 }
 
 // Icon tài khoản dùng hai luồng: đã đăng nhập -> trang tài khoản,
@@ -236,13 +256,13 @@ function initAccountAvatarLink() {
         link.addEventListener("click", function (event) {
             event.preventDefault();
             if (typeof window.isArtistDemoSession === "function" && window.isArtistDemoSession()) {
-                window.location.href = "artist-account.html";
+                window.location.href = "artist-panel/dashboard.html";
             } else if (isLoggedIn()) {
                 const user = getCurrentUser();
                 window.location.href = String(user && user.role).toLowerCase() === "admin"
                     ? "admin.html"
                     : String(user && user.role).toLowerCase() === "artist"
-                        ? "artist-account.html"
+                        ? "artist-panel/dashboard.html"
                         : "account.html";
             } else {
                 goToLogin("account.html");

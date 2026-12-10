@@ -84,3 +84,27 @@
     }, true);
 
 })();
+/* =====================================================
+   OWNIVERSE - LOAD QUICK ACCOUNT MENU
+   ===================================================== */
+
+(function () {
+    const currentScript = document.currentScript;
+
+    if (!currentScript) return;
+
+    if (document.querySelector(
+        'script[data-owniverse-account-menu]'
+    )) return;
+
+    const script = document.createElement("script");
+
+    script.src = new URL(
+        "account-menu.js",
+        currentScript.src
+    ).href;
+
+    script.dataset.owniverseAccountMenu = "true";
+
+    document.head.appendChild(script);
+})();

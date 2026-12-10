@@ -38,7 +38,7 @@
   <!-- ================= HEADER ================= -->
   <header class="site-header">
     <div class="container site-header__inner">
-      
+
       <!-- Logo chính (ngang) chuẩn Brand Identity -->
       <a href="index.html" class="site-header__brand" aria-label="Trang chủ Owniverse">
         <svg class="site-header__logo-mark" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -139,11 +139,11 @@
     <section class="search-section" aria-label="Tìm kiếm nghệ sĩ">
       <form class="search-bar" action="artist.html" method="GET">
         <label for="artist-search" class="search-label">Tìm kiếm nghệ sĩ</label>
-        <input 
-          type="search" 
-          id="artist-search" 
-          name="keyword" 
-          class="site-header__search-input" 
+        <input
+          type="search"
+          id="artist-search"
+          name="keyword"
+          class="site-header__search-input"
           placeholder="Nhập tên nghệ sĩ hoặc từ khóa..."
         >
         <!-- Nút chính chuẩn Brand Identity (#A78BFA, bo tròn) -->
@@ -223,37 +223,39 @@
         <h3>MUA SẮM</h3>
         <ul>
           <li><a href="products.html">Tất cả sản phẩm</a></li>
-          <li><a href="products.html">Sản phẩm mới</a></li>
+          <li><a href="cart.html">Giỏ hàng</a></li>
+          <li><a href="account.html">Đơn hàng</a></li>
+          <li><a href="#" onclick="window.scrollTo(0,0); document.getElementById('site-header__search-toggle')?.click(); return false;">Tìm kiếm</a></li>
         </ul>
       </div>
 
-      <!-- Cột 3: Chăm sóc khách hàng -->
+      <!-- Cột 3: Khám phá -->
+      <div class="site-footer__column">
+        <h3>KHÁM PHÁ</h3>
+        <ul>
+          <li><a href="about.html">Giới thiệu</a></li>
+          <li><a href="artist.html">Nghệ sĩ</a></li>
+          <li><a href="community.html">Cộng đồng</a></li>
+          <li><a href="news.html">Tin tức</a></li>
+        </ul>
+      </div>
+
+      <!-- Cột 4: CSKH -->
       <div class="site-footer__column">
         <h3>CSKH</h3>
         <ul>
-          <li><a href="#">Liên hệ</a></li>
-          <li><a href="#">Chính sách vận chuyển &amp; đổi trả</a></li>
-          <li><a href="#">Câu hỏi thường gặp</a></li>
+          <li><a href="contact.html">Liên hệ hỗ trợ</a></li>
+          <li><a href="faq.html">Câu hỏi thường gặp</a></li>
         </ul>
       </div>
 
-      <!-- Cột 4: Về Owniverse -->
+      <!-- Cột 5: Chính sách -->
       <div class="site-footer__column">
-        <h3>VỀ CHÚNG TÔI</h3>
+        <h3>CHÍNH SÁCH</h3>
         <ul>
-          <li><a href="artist.html">Nghệ sĩ</a></li>
-          <li><a href="#">Giới thiệu</a></li>
-          <li><a href="#">Tin tức</a></li>
-        </ul>
-      </div>
-
-      <!-- Cột 5: Hỗ trợ -->
-      <div class="site-footer__column">
-        <h3>HỖ TRỢ</h3>
-        <ul>
-          <li><a href="#">Chính sách bảo mật</a></li>
-          <li><a href="#">Điều khoản dịch vụ</a></li>
-          <li><a href="#">Quyền truy cập</a></li>
+          <li><a href="shipping-returns.html">Chính sách vận chuyển &amp; đổi trả</a></li>
+          <li><a href="privacy-policy.html">Chính sách bảo mật</a></li>
+          <li><a href="terms-of-service.html">Điều khoản dịch vụ</a></li>
         </ul>
       </div>
 

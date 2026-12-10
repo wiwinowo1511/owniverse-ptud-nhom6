@@ -129,20 +129,44 @@
           <div class="ow-field-grid ow-field-grid--location">
             <div class="ow-field">
               <label for="checkout-city">Tỉnh / Thành phố <abbr title="Bắt buộc">*</abbr></label>
-              <input id="checkout-city" name="city" list="checkout-cities" autocomplete="address-level1" placeholder="Nhập hoặc chọn Tỉnh / TP" maxlength="100" required>
-              <datalist id="checkout-cities">
-                <option value="Thành phố Hồ Chí Minh"></option>
-                <option value="Hà Nội"></option>
-                <option value="Đà Nẵng"></option>
-                <option value="Hải Phòng"></option>
-                <option value="Cần Thơ"></option>
-              </datalist>
+              <select id="checkout-city" name="city" autocomplete="address-level1" required>
+                <option value="">Chọn Tỉnh / Thành phố</option>
+                <option>An Giang</option>
+                <option>Bắc Ninh</option>
+                <option>Cà Mau</option>
+                <option value="Cần Thơ">Thành phố Cần Thơ</option>
+                <option>Cao Bằng</option>
+                <option value="Đà Nẵng">Thành phố Đà Nẵng</option>
+                <option>Đắk Lắk</option>
+                <option>Điện Biên</option>
+                <option>Đồng Nai</option>
+                <option>Đồng Tháp</option>
+                <option>Gia Lai</option>
+                <option value="Hà Nội">Thành phố Hà Nội</option>
+                <option>Hà Tĩnh</option>
+                <option value="Hải Phòng">Thành phố Hải Phòng</option>
+                <option value="Hồ Chí Minh">Thành phố Hồ Chí Minh</option>
+                <option value="Huế">Thành phố Huế</option>
+                <option>Hưng Yên</option>
+                <option>Khánh Hòa</option>
+                <option>Lai Châu</option>
+                <option>Lâm Đồng</option>
+                <option>Lạng Sơn</option>
+                <option>Lào Cai</option>
+                <option>Nghệ An</option>
+                <option>Ninh Bình</option>
+                <option>Phú Thọ</option>
+                <option>Quảng Ngãi</option>
+                <option>Quảng Ninh</option>
+                <option>Quảng Trị</option>
+                <option>Sơn La</option>
+                <option>Tây Ninh</option>
+                <option>Thái Nguyên</option>
+                <option>Thanh Hóa</option>
+                <option>Tuyên Quang</option>
+                <option>Vĩnh Long</option>
+              </select>
               <small class="ow-field-error" data-error-for="city" aria-live="polite"></small>
-            </div>
-            <div class="ow-field">
-              <label for="checkout-district">Quận / Huyện <abbr title="Bắt buộc">*</abbr></label>
-              <input id="checkout-district" name="district" type="text" autocomplete="address-level2" placeholder="Nhập quận / huyện" maxlength="100" required>
-              <small class="ow-field-error" data-error-for="district" aria-live="polite"></small>
             </div>
             <div class="ow-field">
               <label for="checkout-ward">Phường / Xã <abbr title="Bắt buộc">*</abbr></label>
@@ -171,7 +195,7 @@
             </label>
             <label class="ow-payment-option">
               <input type="radio" name="paymentMethod" value="bank_transfer">
-              <span class="ow-payment-content"><strong>Chuyển khoản ngân hàng</strong><small>Thông tin chuyển khoản sẽ được cung cấp khi hệ thống hỗ trợ xử lý đơn.</small></span>
+              <span class="ow-payment-content"><strong>Chuyển khoản ngân hàng</strong><small>Tiếp tục để xem thông tin đơn hàng và hướng dẫn chuyển khoản.</small></span>
             </label>
           </fieldset>
           <p class="ow-panel-footnote">* Các trường bắt buộc cần được điền đầy đủ trước khi đặt hàng.</p>
@@ -208,8 +232,8 @@
             <div><dt>Giảm giá</dt><dd id="checkout-discount">0đ</dd></div>
             <div class="ow-totals-final"><dt>TỔNG THANH TOÁN</dt><dd id="checkout-total">0đ</dd></div>
           </dl>
-          <button id="checkout-submit" class="ow-place-order" type="submit" form="checkout-form" disabled>XEM TRƯỚC ĐƠN HÀNG</button>
-          <p class="ow-demo-hint">Bạn sẽ được xem lại thông tin trước khi hoàn tất đơn hàng.</p>
+          <button id="checkout-submit" class="ow-place-order" type="submit" form="checkout-form" disabled>XÁC NHẬN ĐƠN HÀNG</button>
+          <p class="ow-demo-hint">Thông tin đơn hàng sẽ được xác nhận trước khi hoàn tất.</p>
           <a class="ow-back-link" href="cart.html">QUAY LẠI GIỎ HÀNG</a>
         </section>
 
@@ -281,37 +305,39 @@
         <h3>MUA SẮM</h3>
         <ul>
           <li><a href="products.html">Tất cả sản phẩm</a></li>
-          <li><a href="products.html">Sản phẩm mới</a></li>
+          <li><a href="cart.html">Giỏ hàng</a></li>
+          <li><a href="account.html">Đơn hàng</a></li>
+          <li><a href="#" onclick="window.scrollTo(0,0); document.getElementById('site-header__search-toggle')?.click(); return false;">Tìm kiếm</a></li>
         </ul>
       </div>
 
-      <!-- Cột 3: Chăm sóc khách hàng -->
+      <!-- Cột 3: Khám phá -->
+      <div class="site-footer__column">
+        <h3>KHÁM PHÁ</h3>
+        <ul>
+          <li><a href="about.html">Giới thiệu</a></li>
+          <li><a href="artist.html">Nghệ sĩ</a></li>
+          <li><a href="community.html">Cộng đồng</a></li>
+          <li><a href="news.html">Tin tức</a></li>
+        </ul>
+      </div>
+
+      <!-- Cột 4: CSKH -->
       <div class="site-footer__column">
         <h3>CSKH</h3>
         <ul>
-          <li><a href="#">Liên hệ</a></li>
-          <li><a href="#">Chính sách vận chuyển &amp; đổi trả</a></li>
-          <li><a href="#">Câu hỏi thường gặp</a></li>
+          <li><a href="contact.html">Liên hệ hỗ trợ</a></li>
+          <li><a href="faq.html">Câu hỏi thường gặp</a></li>
         </ul>
       </div>
 
-      <!-- Cột 4: Về Owniverse -->
+      <!-- Cột 5: Chính sách -->
       <div class="site-footer__column">
-        <h3>VỀ CHÚNG TÔI</h3>
+        <h3>CHÍNH SÁCH</h3>
         <ul>
-          <li><a href="artist.html">Nghệ sĩ</a></li>
-          <li><a href="#">Giới thiệu</a></li>
-          <li><a href="#">Tin tức</a></li>
-        </ul>
-      </div>
-
-      <!-- Cột 5: Hỗ trợ -->
-      <div class="site-footer__column">
-        <h3>HỖ TRỢ</h3>
-        <ul>
-          <li><a href="#">Chính sách bảo mật</a></li>
-          <li><a href="#">Điều khoản dịch vụ</a></li>
-          <li><a href="#">Quyền truy cập</a></li>
+          <li><a href="shipping-returns.html">Chính sách vận chuyển &amp; đổi trả</a></li>
+          <li><a href="privacy-policy.html">Chính sách bảo mật</a></li>
+          <li><a href="terms-of-service.html">Điều khoản dịch vụ</a></li>
         </ul>
       </div>
 

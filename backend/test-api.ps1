@@ -102,10 +102,10 @@ $r = Invoke-Api GET "/api/users/me" -Token $demoToken
 Check "Xem ho so khi da dang nhap -> 200, dung email" ($r.Status -eq 200 -and $r.Data.email -eq "customer@owniverse.com")
 Check "Ho so khong tra ve mat khau" ($null -eq $r.Data.password)
 
-$r = Invoke-Api POST "/api/auth/register" @{ fullName = "Nguyen Test"; email = $email; phone = "0912345678"; password = "matkhau123" }
+$r = Invoke-Api POST "/api/auth/register" @{ fullName = "Nguyen Test"; username = "test$rand"; email = $email; phone = "0912345678"; password = "matkhau123" }
 Check "Dang ky tai khoan moi -> 201" ($r.Status -eq 201)
 
-$r = Invoke-Api POST "/api/auth/register" @{ fullName = "Nguyen Test"; email = $email; phone = "0912345678"; password = "matkhau123" }
+$r = Invoke-Api POST "/api/auth/register" @{ fullName = "Nguyen Test"; username = "test$rand"; email = $email; phone = "0912345678"; password = "matkhau123" }
 Check "Dang ky trung email -> 409" ($r.Status -eq 409)
 
 $r = Invoke-Api POST "/api/auth/register" @{ fullName = ""; email = "a@b.com"; password = "" }

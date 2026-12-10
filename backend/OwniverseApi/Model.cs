@@ -28,6 +28,7 @@ public class User
     public int Id { get; set; }
     public string FullName { get; set; } = "";
     public string Email { get; set; } = "";
+    public string Username { get; set; } = "";
 
     // Không bao giờ được trả mật khẩu ra ngoài (thêm JsonIgnore để chắc chắn)
     [System.Text.Json.Serialization.JsonIgnore]
@@ -119,6 +120,7 @@ public class Category
 public class Product
 {
     public int Id { get; set; }
+    public int? CatalogId { get; set; }
     public string Name { get; set; } = "";
     public string Description { get; set; } = "";
     public int Price { get; set; }                  // đơn vị: đồng (VND)
@@ -179,14 +181,14 @@ public class OrderItem
 // =====================================================
 
 // ----- Tài khoản -----
-record RegisterRequest(string? FullName, string? Email, string? Phone, string? Password);
+record RegisterRequest(string? FullName, string? Email, string? Phone, string? Password, string? Username);
 record LoginRequest(string? Email, string? Password);
-record UpdateProfileRequest(string? FullName, string? Email, string? Phone, string? Address);
+record UpdateProfileRequest(string? FullName, string? Email, string? Phone, string? Address, string? Username);
 record ChangePasswordRequest(string? OldPassword, string? NewPassword);
 
 // ----- Nghệ sĩ tự sửa hồ sơ của mình -----
 record ArtistSelfUpdateRequest(
-    string? Name, string? Slug, string? Handle, string? Genre, string? Description, string? Summary,
+    string? Name, string? Handle, string? Genre, string? Description, string? Summary,
     string? Cover, string? Avatar, string? Photo,
     SocialLinks? Social, Promotion? Promotion,
     List<TimelineItem>? Information, List<ArtistActivity>? Activities, List<MusicVideo>? MusicVideos);
@@ -235,12 +237,17 @@ public class Community
     public string Description { get; set; } = "";
     public string Avatar { get; set; } = "";
     public string Cover { get; set; } = "";
+    public List<string> Rules { get; set; } = new();
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string RulesJson { get; set; } = "[]";
 }
 public record CommunityMember(int CommunityId, int UserId);
 
 record CommunityPostRequest(string? Section, string? Content, List<CommunityMediaRequest>? Media);
 public record CommunityMediaRequest(string? MediaType, string? MediaUrl);
 record CommunityCommentRequest(string? Content, int? ParentCommentId);
+record CommunityStatusRequest(string? Status);
+record CommunityUpdateRequest(string? Description, string? Cover, List<string>? Rules);
 
 public class CommunityPostView
 {
@@ -261,6 +268,36 @@ public class CommunityPostView
 }
 
 public record CommunityMediaView(int MediaId, string MediaType, string MediaUrl, int SortOrder);
+
+
 public record CommunityCommentView(
     int CommentId, int PostId, int UserId, string AuthorName, int? ParentCommentId,
     string Content, DateTime CreatedAt, DateTime? UpdatedAt);
+
+
+// ----- Thanh toan SePay -----
+public class Payment
+{
+    public int PaymentId { get; set; }
+    public int OrderId { get; set; }
+    public int MethodId { get; set; }
+    public decimal Amount { get; set; }
+    public string PaymentStatus { get; set; } = "Pending";
+    public string? PaymentCode { get; set; }
+    public string? TransactionCode { get; set; }
+    public DateTime? PaidAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? UpdatedAt { get; set; }
+}
+
+public class PaymentTransaction
+{
+    public int TransactionId { get; set; }
+    public int PaymentId { get; set; }
+    public string ProviderTransactionId { get; set; } = "";
+    public decimal TransferAmount { get; set; }
+    public string TransferType { get; set; } = "";
+    public DateTime? TransactionDate { get; set; }
+    public string? RawPayload { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}

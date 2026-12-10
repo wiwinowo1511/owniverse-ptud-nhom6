@@ -1,189 +1,675 @@
-﻿.artist-account-page {
-  max-width: 1200px;
-  padding-top: 20px;
-  padding-bottom: 54px;
+:root {
+  --artist-panel-accent: #6d28d9;
+  --artist-panel-accent-soft: #f0eaff;
+  --artist-panel-bg: #f7f8fb;
+  --artist-panel-border: #e2e5eb;
+  --artist-panel-muted: #667085;
+  --artist-panel-text: #263043;
 }
 
-.artist-account-page .account-page-heading { margin-bottom: 20px; }
-.artist-account-page .account-page-heading h1 { text-transform: none; }
-
-.artist-account-alert,
-.artist-form-status {
-  padding: 11px 14px;
-  border: 1px solid #d8c9fb;
-  border-radius: 9px;
-  background: #faf8ff;
-  color: #40315d;
-  font-size: 0.86rem;
-  line-height: 1.55;
+.artist-panel-page {
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--artist-panel-bg);
+  color: var(--artist-panel-text);
+  font-family: var(--font-body, "Inter", sans-serif);
 }
 
-.artist-account-alert[hidden],
-.artist-form-status[hidden] { display: none; }
-.artist-form-status--error { border-color: #f0b8b3; background: #fff7f6; color: #8d2b22; }
+.artist-panel-page *,
+.artist-panel-page *::before,
+.artist-panel-page *::after { box-sizing: border-box; }
+.artist-panel-page button,
+.artist-panel-page input { font: inherit; }
+.artist-panel-page [hidden] { display: none !important; }
+.artist-panel-page a:focus-visible,
+.artist-panel-page button:focus-visible,
+.artist-panel-page input:focus-visible { outline: 2px solid var(--artist-panel-accent); outline-offset: 3px; }
+.artist-panel-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+.artist-panel-denied body { visibility: hidden; }
 
-.artist-profile-hero {
-  overflow: hidden;
-  margin-bottom: 28px;
-  border: 1px solid var(--border-gray, #e5e7eb);
-  border-radius: 18px;
+.artist-panel-shell {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.artist-panel-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 520px;
+  padding: 18px 14px 14px;
   background: #fff;
-  box-shadow: 0 14px 40px rgba(20, 16, 32, 0.06);
+  border-right: 1px solid var(--artist-panel-border);
+  z-index: 20;
 }
 
-.artist-profile-cover {
-  position: relative;
-  height: clamp(150px, 23vw, 250px);
-  overflow: hidden;
-  background: linear-gradient(120deg, #20172f, #8f72c8 60%, #e4d9fb);
+.artist-panel-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 1px 5px 22px;
+  color: var(--artist-panel-text);
+  text-decoration: none;
 }
-
-.artist-profile-cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.artist-panel-brand strong { font: 800 17px/1.3 var(--font-heading, "Montserrat", sans-serif); letter-spacing: .02em; }
+.artist-panel-brand span { color: var(--artist-panel-muted); font-size: 12px; }
+.artist-panel-nav-group { padding: 17px 0 15px; border-top: 1px solid #eef0f4; }
+.artist-panel-nav-heading { display: block; padding: 0 8px 10px; color: #858da0; font-size: 12px; font-weight: 700; letter-spacing: .07em; }
+.artist-panel-nav { display: grid; gap: 4px; }
+.artist-panel-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 8px 10px;
+  border-left: 3px solid transparent;
+  border-radius: 0 8px 8px 0;
+  color: #465064;
+  font-size: 14px;
+  text-decoration: none;
 }
-
-.artist-profile-cover-shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(17, 12, 27, 0.38), transparent 72%);
+.artist-panel-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 8px 10px 8px 13px;
+  color: #788194;
+  font-size: 14px;
 }
+.artist-panel-nav-item > span { width: 18px; color: #9299a8; text-align: center; }
+.artist-panel-nav-item.is-upcoming { cursor: not-allowed; }
+.artist-panel-nav a > span { width: 18px; color: #6f7788; text-align: center; }
+.artist-panel-nav a:hover { background: #f8f6ff; color: var(--artist-panel-accent); }
+.artist-panel-nav a.is-active { border-left-color: var(--artist-panel-accent); background: var(--artist-panel-accent-soft); color: var(--artist-panel-accent); font-weight: 700; }
+.artist-panel-nav a.is-active > span { color: var(--artist-panel-accent); }
+.artist-panel-sidebar-bottom { margin-top: auto; padding: 12px 9px 5px; border: 1px solid var(--artist-panel-border); border-radius: 10px; background: #fff; }
+.artist-panel-user { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.artist-panel-user-avatar,
+.artist-panel-header-initials { display: grid; flex: 0 0 38px; width: 38px; height: 38px; place-items: center; border-radius: 9px; background: var(--artist-panel-accent-soft); color: var(--artist-panel-accent); font-size: 13px; font-weight: 700; }
+.artist-panel-user-copy { display: grid; min-width: 0; gap: 2px; }
+.artist-panel-user-copy strong { overflow: hidden; color: var(--artist-panel-text); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.artist-panel-user-copy small { color: var(--artist-panel-muted); font-size: 12px; }
+.artist-panel-logout { width: 100%; margin-top: 9px; padding: 9px 0 3px; border: 0; border-top: 1px solid #eef0f4; background: transparent; color: #596275; text-align: left; font-size: 12px; cursor: pointer; }
+.artist-panel-logout:hover { color: #b42318; }
 
-.artist-profile-summary {
+.artist-panel-main { display: flex; min-width: 0; min-height: 100vh; flex-direction: column; }
+.artist-panel-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
   gap: 18px;
-  min-width: 0;
-  padding: 0 24px 20px;
+  min-height: 68px;
+  padding: 10px clamp(18px, 3vw, 36px);
+  border-bottom: 1px solid var(--artist-panel-border);
+  background: rgba(255,255,255,.97);
 }
+.artist-panel-header h1 { flex: 0 0 auto; color: #313a4b; font: 700 16px/1.3 var(--font-heading, "Montserrat", sans-serif); }
+.artist-panel-search { display: flex; width: min(100%, 330px); min-width: 150px; height: 38px; margin-left: auto; }
+.artist-panel-search input { width: 100%; min-width: 0; padding: 0 12px; border: 1px solid var(--artist-panel-border); border-right: 0; border-radius: 7px 0 0 7px; color: var(--artist-panel-text); background: #fff; font-size: 12px; }
+.artist-panel-search button { width: 42px; border: 1px solid var(--artist-panel-border); border-radius: 0 7px 7px 0; background: #f1f2f5; color: #454e60; font-size: 20px; cursor: pointer; }
+.artist-panel-header-actions { display: flex; align-items: center; gap: 12px; }
+.artist-panel-header-name { max-width: 130px; overflow: hidden; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.artist-panel-header-initials { width: 34px; height: 34px; flex-basis: 34px; border-radius: 50%; }
+.artist-panel-menu-toggle { display: none; border: 0; background: transparent; color: var(--artist-panel-text); font-size: 20px; cursor: pointer; }
+.artist-panel-notification-wrap { position: relative; }
+.artist-panel-notification { width: 36px; height: 36px; border: 1px solid var(--artist-panel-border); border-radius: 7px; background: #f1f2f5; color: #596275; font-weight: 700; cursor: pointer; }
+.artist-panel-notification:hover,
+.artist-panel-notification[aria-expanded="true"] { border-color: #c4b5fd; background: var(--artist-panel-accent-soft); color: var(--artist-panel-accent); }
+.artist-panel-notification-popover { position: absolute; top: calc(100% + 10px); right: 0; z-index: 30; width: min(310px, calc(100vw - 32px)); padding: 16px; border: 1px solid var(--artist-panel-border); border-radius: 10px; background: #fff; box-shadow: 0 12px 30px rgba(16,24,40,.12); }
+.artist-panel-notification-popover h2 { margin-bottom: 8px; font-size: 16px; }
+.artist-panel-notification-popover p { margin-bottom: 10px; color: var(--artist-panel-muted); font-size: 13px; line-height: 1.5; }
 
-.artist-profile-avatar {
-  flex: 0 0 104px;
-  width: 104px;
-  height: 104px;
-  margin-top: -43px;
-  border: 4px solid #fff;
-  border-radius: 50%;
-  background: #ede8f8;
-  object-fit: cover;
-  box-shadow: 0 5px 18px rgba(16, 12, 24, 0.14);
-}
-
-.artist-profile-copy { min-width: 0; flex: 1; padding-top: 12px; }
-.artist-profile-kicker { color: #716384; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.12em; }
-.artist-profile-copy h2 { margin: 2px 0 3px; font: 700 clamp(1.15rem, 2.4vw, 1.55rem)/1.3 var(--font-heading, "Montserrat", sans-serif); }
-.artist-profile-copy p { margin: 0; color: var(--text-muted, #626273); font-size: 0.85rem; }
-.artist-community-preview-link { flex: 0 0 auto; margin-top: 12px; }
-
-.artist-account-layout { align-items: start; }
-.artist-account-content { display: grid; gap: 22px; min-width: 0; }
-.artist-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.artist-account-page .account-stat-card strong { font-size: clamp(1rem, 2vw, 1.3rem); }
-.artist-stat-genre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.artist-form-card { padding: 23px; }
-.artist-section-heading { margin-bottom: 18px; }
-.artist-section-heading h2 { margin: 0 0 4px; font: 700 1.05rem/1.35 var(--font-heading, "Montserrat", sans-serif); }
-.artist-section-heading p { margin: 0; color: var(--text-muted, #626273); font-size: 0.79rem; line-height: 1.55; }
-
-.artist-form-grid,
-.artist-community-form,
-.artist-repeatable-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 17px 18px;
-}
-
-.artist-field { display: grid; gap: 7px; color: #292633; font-size: 0.81rem; font-weight: 600; }
-.artist-field--wide { grid-column: 1 / -1; }
-.artist-field input,
-.artist-field textarea,
-.artist-field select {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid #dedce5;
-  border-radius: 8px;
-  background: #fff;
-  color: #17151d;
-  font: 400 0.88rem/1.5 var(--font-body, "Inter", sans-serif);
-}
-.artist-field textarea { min-height: 125px; resize: vertical; }
-.artist-field select { min-height: 44px; }
-.artist-field input:focus,
-.artist-field textarea:focus,
-.artist-field select:focus { border-color: #8b67d3; outline: 3px solid rgba(167, 139, 250, 0.24); }
-.artist-field-hint { color: #777383; font-size: 0.72rem; font-weight: 400; line-height: 1.5; }
-.artist-form-actions { display: flex; grid-column: 1 / -1; align-items: center; justify-content: flex-end; gap: 14px; margin-top: 2px; }
-.artist-form-status { flex: 1; margin: 0; }
-.artist-form-actions .account-button { min-width: 156px; }
-
-.artist-image-edit-grid { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.artist-image-edit { display: grid; align-content: start; gap: 10px; min-width: 0; }
-.artist-image-preview { overflow: hidden; border: 1px solid #e4e1eb; border-radius: 11px; background: #f4f1fa; }
-.artist-image-preview img { width: 100%; height: 100%; object-fit: cover; }
-.artist-image-preview--avatar { width: 116px; height: 116px; border-radius: 50%; }
-.artist-image-preview--cover { aspect-ratio: 16 / 7; }
-
-.artist-detail-editor-card > .account-card-heading { align-items: center; }
-.artist-detail-editor-note { margin: -5px 0 20px; padding: 11px 13px; border-radius: 8px; background: #f7f5fb; color: #625b70; font-size: 0.77rem; line-height: 1.55; }
-.artist-detail-form { display: grid; gap: 20px; }
-.artist-detail-editor-section { display: grid; gap: 14px; padding-top: 19px; border-top: 1px solid #ece9f1; }
-.artist-detail-editor-section > h3,
-.artist-detail-repeater-heading h3 { margin: 0; color: #272332; font: 700 0.94rem/1.4 var(--font-heading, "Montserrat", sans-serif); }
-.artist-detail-editor-section > .artist-form-grid { margin-top: 0; }
-.artist-detail-repeater-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-.artist-detail-repeater-heading p { margin: 4px 0 0; color: #777383; font-size: 0.73rem; line-height: 1.45; }
-.artist-detail-repeater-heading .account-button { min-height: 38px; padding: 8px 12px; font-size: 0.75rem; }
-.artist-repeatable-list { display: grid; gap: 12px; }
-.artist-repeatable-item { position: relative; min-width: 0; margin: 0; padding: 20px 15px 15px; border: 1px solid #e7e3ed; border-radius: 10px; }
-.artist-repeatable-item legend { padding: 0 7px; color: #65527f; font-size: 0.7rem; font-weight: 700; }
-.artist-repeatable-remove { position: absolute; top: 7px; right: 10px; padding: 3px 5px; border: 0; background: transparent; color: #8d3b4b; font: 600 0.7rem/1.3 var(--font-body, "Inter", sans-serif); cursor: pointer; }
-.artist-repeatable-remove:hover { text-decoration: underline; }
-
-.artist-security-card { padding: 22px 23px; }
-.artist-security-card h2 { margin: 0 0 6px; font: 700 1.05rem/1.35 var(--font-heading, "Montserrat", sans-serif); }
-.artist-security-card > p { margin: 0 0 9px; color: var(--text-muted, #626273); font-size: 0.82rem; }
-.artist-account-page a:focus-visible,
-.artist-account-page button:focus-visible,
-.artist-account-page input:focus-visible,
-.artist-account-page textarea:focus-visible { outline: 3px solid #a78bfa; outline-offset: 3px; }
-.artist-account-page select:focus-visible { outline: 3px solid #a78bfa; outline-offset: 3px; }
+.artist-panel-content { width: min(100%, 1440px); flex: 1; margin: 0 auto; padding: 28px clamp(18px, 3vw, 36px) 36px; }
+.artist-panel-page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.artist-panel-page-heading h2 { margin-bottom: 5px; color: #30394a; font: 700 20px/1.3 var(--font-heading, "Montserrat", sans-serif); }
+.artist-panel-page-heading p { color: var(--artist-panel-muted); font-size: 14px; }
+.artist-panel-status { margin: 0 0 12px; color: var(--artist-panel-muted); font-size: 13px; }
+.artist-panel-status:empty { display: none; }
+.artist-panel-status.is-error { color: #b42318; }
+.artist-panel-stats { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; margin-bottom: 18px; }
+.artist-panel-card { min-width: 0; border: 1px solid var(--artist-panel-border); border-radius: 11px; background: #fff; box-shadow: 0 2px 6px rgba(16,24,40,.025); }
+.artist-panel-stat { display: grid; gap: 7px; padding: 18px 20px; }
+.artist-panel-stat > span { color: #566074; font-size: 12px; font-weight: 700; }
+.artist-panel-stat strong { color: #242d3e; font: 700 28px/1.15 var(--font-heading, "Montserrat", sans-serif); }
+.artist-panel-stat small { color: #7d8798; font-size: 12px; }
+.artist-panel-section { margin-bottom: 18px; padding: 0 16px 16px; overflow: hidden; }
+.artist-panel-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 -16px 15px; padding: 12px 16px; background: #f0f1f4; }
+.artist-panel-section-heading h2 { color: #394255; font: 700 14px/1.4 var(--font-heading, "Montserrat", sans-serif); }
+.artist-panel-text-link { color: var(--artist-panel-accent); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.artist-panel-text-link:hover { text-decoration: underline; }
+.artist-panel-text-link.is-upcoming { color: #788194; cursor: default; }
+.artist-panel-todo { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; background: #f0eaff; color: #5b21b6; font-size: 12px; }
+.artist-panel-recent-posts { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.artist-panel-post-card { min-width: 0; padding: 9px; border: 1px solid #e8eaf0; border-radius: 9px; background: #fff; }
+.artist-panel-post-media { position: relative; display: grid; aspect-ratio: 16 / 10; overflow: hidden; place-items: center; border-radius: 6px; background: #d3d6df; color: #687184; }
+.artist-panel-post-media img,
+.artist-panel-post-media video { width: 100%; height: 100%; object-fit: cover; }
+.artist-panel-post-media span { font-size: 12px; }
+.artist-panel-like-badge { position: absolute; top: 8px; right: 8px; padding: 5px 9px; border-radius: 999px; background: rgba(255,255,255,.96); color: #344054; font-size: 12px; font-weight: 700; box-shadow: 0 1px 4px rgba(16,24,40,.1); }
+.artist-panel-post-title { display: -webkit-box; min-height: 40px; margin: 9px 1px 4px; overflow: hidden; color: #30394a; font-size: 14px; font-weight: 600; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.artist-panel-post-meta { display: flex; justify-content: space-between; gap: 8px; color: var(--artist-panel-muted); font-size: 12px; }
+.artist-panel-empty { padding: 18px 0 5px; color: var(--artist-panel-muted); text-align: center; font-size: 13px; }
+.artist-panel-activity-list { display: grid; }
+.artist-panel-activity-list li { display: flex; align-items: center; gap: 12px; min-height: 55px; border-bottom: 1px solid #edf0f4; color: #465064; font-size: 13px; }
+.artist-panel-activity-list li:last-child { border-bottom: 0; }
+.artist-panel-activity-icon { display: grid; flex: 0 0 30px; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: #f0f1f5; color: var(--artist-panel-accent); font-size: 15px; font-weight: 700; }
+.artist-panel-activity-copy { flex: 1; }
+.artist-panel-activity-time { color: #858da0; font-size: 12px; white-space: nowrap; }
+.artist-panel-events { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.artist-panel-event-card { min-width: 0; padding: 9px; border: 1px solid #e8eaf0; border-radius: 9px; background: #fff; }
+.artist-panel-event-poster { display: grid; aspect-ratio: 16 / 10; place-items: center; border-radius: 6px; background: #d3d6df; color: #687184; }
+.artist-panel-event-poster img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.artist-panel-event-poster span { font-size: 12px; }
+.artist-panel-event-card h3 { margin: 9px 1px 5px; color: #30394a; font-size: 14px; font-weight: 600; }
+.artist-panel-event-card time { display: block; margin: 0 1px 3px; color: var(--artist-panel-muted); font-size: 12px; }
+.artist-panel-footer { padding: 16px 24px; border-top: 1px solid var(--artist-panel-border); background: #fff; color: #667085; text-align: center; }
+.artist-panel-footer p { font-size: 12px; }
 
 @media (max-width: 900px) {
-  .artist-account-layout { grid-template-columns: 1fr; }
-  .artist-account-layout .account-sidebar { position: static; }
-  .artist-account-layout .account-navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .artist-panel-shell { grid-template-columns: 218px minmax(0,1fr); }
+  .artist-panel-header { gap: 12px; }
+  .artist-panel-header-name { display: none; }
 }
-
-@media (max-width: 640px) {
-  .artist-account-page { padding-top: 15px; padding-bottom: 35px; }
-  .artist-profile-summary { flex-wrap: wrap; gap: 10px 14px; padding: 0 16px 17px; }
-  .artist-profile-avatar { flex-basis: 82px; width: 82px; height: 82px; margin-top: -34px; }
-  .artist-profile-copy { padding-top: 6px; }
-  .artist-profile-copy p { font-size: 0.76rem; }
-  .artist-community-preview-link { width: 100%; margin: 3px 0 0; }
-  .artist-stat-grid { grid-template-columns: 1fr; gap: 9px; }
-  .artist-account-page .account-stat-card { padding: 13px 15px; }
-  .artist-account-page .account-stat-card strong { margin: 1px 0; }
-  .artist-account-page .account-stat-card p { margin: 0; }
-  .artist-form-card { padding: 18px 15px; }
-  .artist-form-grid,
-  .artist-community-form,
-  .artist-repeatable-fields,
-  .artist-image-edit-grid { grid-template-columns: 1fr; }
-  .artist-field--wide,
-  .artist-image-edit-grid { grid-column: auto; }
-  .artist-form-actions { align-items: stretch; flex-direction: column; }
-  .artist-form-actions .account-button { width: 100%; }
-  .artist-account-layout .account-navigation { grid-template-columns: 1fr; }
-  .artist-detail-repeater-heading { align-items: stretch; flex-direction: column; }
-  .artist-detail-repeater-heading .account-button { width: 100%; }
+@media (max-width: 700px) {
+  .artist-panel-shell { display: block; }
+  .artist-panel-sidebar { position: fixed; inset: 0 auto 0 0; width: min(280px, 84vw); height: 100dvh; min-height: 0; transform: translateX(-105%); transition: transform .2s ease; box-shadow: 8px 0 24px rgba(16,24,40,.12); }
+  .artist-panel-page.is-nav-open .artist-panel-sidebar { transform: translateX(0); }
+  .artist-panel-page.is-nav-open::after { position: fixed; inset: 0; z-index: 15; background: rgba(16,24,40,.38); content: ""; }
+  .artist-panel-header { min-height: 62px; padding-inline: 14px; gap: 10px; }
+  .artist-panel-menu-toggle { display: inline-grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; }
+  .artist-panel-header h1 { font-size: 14px; }
+  .artist-panel-search { min-width: 90px; height: 36px; }
+  .artist-panel-search input { padding-inline: 8px; font-size: 12px; }
+  .artist-panel-search button { width: 36px; }
+  .artist-panel-header-actions { gap: 8px; }
+  .artist-panel-notification { width: 34px; height: 34px; }
+  .artist-panel-header-initials { width: 32px; height: 32px; flex-basis: 32px; }
+  .artist-panel-content { padding: 22px 14px 28px; }
+  .artist-panel-stats { gap: 10px; }
+  .artist-panel-stat { padding: 14px 12px; }
+  .artist-panel-stat strong { font-size: 24px; }
+  .artist-panel-stat small { line-height: 1.45; }
+  .artist-panel-recent-posts { grid-template-columns: 1fr; }
+  .artist-panel-events { grid-template-columns: 1fr; }
+  .artist-panel-post-card { display: grid; grid-template-columns: minmax(100px, 38%) minmax(0,1fr); gap: 0 12px; align-items: center; }
+  .artist-panel-post-media { grid-row: span 2; aspect-ratio: 1; }
+  .artist-panel-event-card { display: grid; grid-template-columns: minmax(100px, 38%) minmax(0,1fr); gap: 0 12px; align-items: center; }
+  .artist-panel-event-poster { grid-row: span 2; aspect-ratio: 1; }
+  .artist-panel-event-card h3 { align-self: end; margin-top: 2px; }
+  .artist-panel-event-card time { align-self: start; }
+  .artist-panel-post-title { min-height: 0; margin-top: 2px; }
+  .artist-panel-post-meta { align-self: start; }
+  .artist-panel-section-heading { align-items: flex-start; }
 }
-
+@media (max-width: 420px) {
+  .artist-panel-header { flex-wrap: wrap; }
+  .artist-panel-header h1 { margin-right: auto; }
+  .artist-panel-search { order: 2; width: 100%; }
+  .artist-panel-header-actions { margin-left: auto; }
+  .artist-panel-page-heading h2 { font-size: 18px; }
+  .artist-panel-section { padding-inline: 12px; }
+  .artist-panel-section-heading { margin-inline: -12px; padding-inline: 12px; }
+  .artist-panel-activity-list li { align-items: flex-start; padding: 10px 0; }
+  .artist-panel-activity-time { max-width: 78px; white-space: normal; text-align: right; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .artist-account-page *,
-  .artist-account-page *::before,
-  .artist-account-page *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+  .artist-panel-sidebar { transition: none; }
+}
+.artist-panel-data-note {
+  margin: -4px 0 12px;
+  padding: 9px 11px;
+  border: 1px solid #e8ddff;
+  border-radius: 7px;
+  background: #faf8ff;
+  color: #67508e;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.artist-panel-demo-badge {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #f0eaff;
+  color: #5b21b6;
+  font-size: 10px;
+  font-weight: 700;
+}
+.artist-panel-event-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.artist-panel-event-card:hover {
+  transform: translateY(-2px);
+  border-color: #c4b5fd;
+  box-shadow: 0 8px 20px rgba(109,40,217,.09);
+}
+.artist-panel-event-type {
+  order: 0;
+  color: #7352b1;
+  font-size: 11px;
+  font-weight: 700;
+}
+.artist-panel-event-card .artist-panel-event-poster { order: 1; }
+.artist-panel-event-card h3 { order: 2; }
+.artist-panel-event-card time { order: 3; line-height: 1.5; }
+.artist-panel-event-description {
+  order: 4;
+  display: -webkit-box;
+  overflow: hidden;
+  color: #6b7485;
+  font-size: 12px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.artist-panel-event-status {
+  order: 5;
+  align-self: flex-start;
+  margin-top: 3px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.artist-panel-event-status.is-ongoing { background: #e8f7ef; color: #067647; }
+.artist-panel-event-status.is-upcoming { background: #f0eaff; color: #5b21b6; }
+.artist-panel-event-status.is-ended { background: #f2f4f7; color: #667085; }
+.artist-panel-event-card .artist-panel-event-poster { flex: 0 0 auto; width: 100%; }
+@media (max-width: 700px) {
+  .artist-panel-event-card {
+    display: grid;
+    grid-template-columns: minmax(100px, 38%) minmax(0,1fr);
+    gap: 3px 12px;
+  }
+  .artist-panel-event-type,
+  .artist-panel-event-card h3,
+  .artist-panel-event-card time,
+  .artist-panel-event-description,
+  .artist-panel-event-status { grid-column: 2; }
+  .artist-panel-event-card .artist-panel-event-poster { grid-column: 1; grid-row: 1 / span 5; }
+  .artist-panel-event-card h3 { align-self: end; }
+  .artist-panel-event-card time { align-self: start; text-align: left; }
+  .artist-panel-event-status { align-self: start; }
+}
+/* =========================================================
+   OWNIVERSE — ARTIST PANEL VISUAL REDESIGN
+   Purple Dream / Soft Lavender
+   Append this file AFTER the existing artist-panel.css.
+   CSS-only: keeps existing HTML, classes and functionality.
+   ========================================================= */
+
+.artist-panel-page {
+  --artist-panel-accent: #8b5cf6;
+  --artist-panel-accent-soft: #f1eaff;
+  --artist-panel-bg: #fbf9ff;
+  --artist-panel-border: #ebe4f5;
+  --artist-panel-muted: #81768f;
+  --artist-panel-text: #302440;
+  background:
+    radial-gradient(circle at 88% 4%, rgba(221, 199, 255, .24), transparent 26rem),
+    #fbf9ff;
+  color: var(--artist-panel-text);
+}
+
+/* Main layout */
+.artist-panel-shell {
+  grid-template-columns: 258px minmax(0, 1fr);
+}
+
+/* Sidebar */
+.artist-panel-sidebar {
+  padding: 23px 16px 16px;
+  border-right: 1px solid #eee7f7;
+  background: linear-gradient(180deg, #fff 0%, #fdfbff 100%);
+  box-shadow: 5px 0 24px rgba(87, 55, 133, .035);
+}
+
+.artist-panel-brand {
+  position: relative;
+  margin: 0 2px 7px;
+  padding: 12px 12px 23px;
+}
+
+.artist-panel-brand strong {
+  color: #38265b;
+  font-size: 19px;
+  letter-spacing: .045em;
+}
+
+.artist-panel-brand span {
+  color: #917eaa;
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+
+.artist-panel-nav-group {
+  padding: 19px 0 16px;
+  border-top-color: #f0eaf7;
+}
+
+.artist-panel-nav-heading {
+  padding: 0 11px 11px;
+  color: #9a8eaa;
+  font-size: 10px;
+  letter-spacing: .13em;
+}
+
+.artist-panel-nav {
+  gap: 6px;
+}
+
+.artist-panel-nav a,
+.artist-panel-nav-item {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  transition: color .22s ease, background .22s ease, border-color .22s ease,
+    transform .22s ease, box-shadow .22s ease;
+}
+
+.artist-panel-nav a {
+  padding: 9px 12px;
+  border-left: 0;
+  color: #625873;
+  font-size: 13px;
+}
+
+.artist-panel-nav a > span,
+.artist-panel-nav-item > span {
+  color: #9b8caf;
+  font-size: 16px;
+}
+
+.artist-panel-nav a:hover {
+  transform: translateX(2px);
+  border-color: #eee5ff;
+  background: #f8f4ff;
+  color: #7547c8;
+}
+
+.artist-panel-nav a.is-active {
+  border-color: #e7d9ff;
+  background: linear-gradient(105deg, #f0e7ff 0%, #e8d9ff 100%);
+  color: #7144bd;
+  box-shadow: 0 5px 14px rgba(123, 77, 194, .09);
+  font-weight: 700;
+}
+
+.artist-panel-nav a.is-active > span {
+  color: #8754d8;
+}
+
+.artist-panel-nav-item {
+  padding: 8px 12px;
+  color: #958ba2;
+}
+
+.artist-panel-sidebar-bottom {
+  padding: 13px 11px 9px;
+  border: 1px solid #eae2f4;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #fff 0%, #f8f3ff 100%);
+  box-shadow: 0 5px 18px rgba(87, 55, 133, .045);
+}
+
+.artist-panel-user-avatar,
+.artist-panel-header-initials {
+  background: linear-gradient(145deg, #c8a9ff, #9160df);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(126, 79, 197, .17);
+}
+
+/* ===== ARTIST STAT CARDS - STAR DECORATION ===== */
+
+.artist-panel-stat {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 19px;
+}
+
+/* Ngôi sao trang trí góc dưới bên phải */
+.artist-panel-stat::after {
+    content: "✦";
+    position: absolute;
+    z-index: -1;
+    right: 10px;
+    bottom: -30px;
+    color: rgba(177, 132, 235, 0.19);
+    font-size: 125px;
+    line-height: 1;
+    pointer-events: none;
+}
+
+/* Giữ nội dung phía trên họa tiết */
+.artist-panel-stat > span,
+.artist-panel-stat strong,
+.artist-panel-stat small {
+    position: relative;
+    z-index: 1;
+}
+
+
+/* ===== ICON THỐNG KÊ ARTIST ===== */
+
+/* Khung icon chung */
+.artist-panel-stat > span::before {
+    display: inline-flex;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    margin-right: 10px;
+    border-radius: 11px;
+    background-color: #f0e5ff;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 22px;
+    content: "";
+}
+
+/* Thành viên cộng đồng - Network */
+.artist-panel-stat:nth-child(1) > span::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239254dc' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='5' r='2.5'/%3E%3Ccircle cx='5' cy='18' r='2.5'/%3E%3Ccircle cx='19' cy='18' r='2.5'/%3E%3Cpath d='m10.5 7-4 8.5M13.5 7l4 8.5M7.5 18h9'/%3E%3C/svg%3E");
+}
+
+/* Bài viết đã đăng - Document */
+.artist-panel-stat:nth-child(2) > span::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239254dc' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M8 13h8M8 17h8'/%3E%3C/svg%3E");
+}
+  
+
+/* =========================================================
+   OWNIVERSE ARTIST — SECTION HEADERS / CONTENT HIGHLIGHT
+   Add after the existing artist-account.css and redesign CSS.
+   ========================================================= */
+
+.artist-panel-section {
+  overflow: hidden;
+  padding: 0 24px 26px;
+  border: 1px solid #e6d9f5;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #fff 0%, #fcfaff 100%);
+  box-shadow: 0 9px 28px rgba(55, 24, 87, .075);
+}
+
+.artist-panel-section-heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 126px;
+  margin: 0 -24px 22px;
+  padding: 23px 26px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 88% 15%, rgba(196, 143, 255, .24), transparent 150px),
+    linear-gradient(112deg, #170d24 0%, #32134d 52%, #65239a 100%);
+  color: #fff;
+}
+
+.artist-panel-section-heading::before {
+  top: 20px;
+  bottom: 20px;
+  left: 0;
+  width: 5px;
+  background: linear-gradient(180deg, #e0c4ff, #a45bea);
+  box-shadow: 0 0 18px rgba(197, 144, 255, .65);
+}
+
+.artist-panel-section-heading::after {
+  position: absolute;
+  right: 38px;
+  top: -45px;
+  width: 190px;
+  height: 190px;
+  border: 1px solid rgba(222, 190, 255, .15);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(177, 112, 235, .15), transparent 68%);
+  content: "";
+  pointer-events: none;
+}
+
+.artist-panel-section-title {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.artist-panel-section-eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  color: #d7b9f6;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .19em;
+  text-transform: uppercase;
+}
+
+.artist-panel-section-heading h2 {
+  margin: 0;
+  color: #fff;
+  font-family: "Montserrat", "Inter", sans-serif;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -.045em;
+  line-height: 1.2;
+}
+
+.artist-panel-section-description {
+  margin: 8px 0 0;
+  color: #dfd0ed;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.artist-panel-section-heading .artist-panel-text-link {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  position: relative;
+  z-index: 2;
+  margin-top: 9px;
+  color: #f1e6ff;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.artist-panel-notification-summary strong {
+  display: inline-grid;
+  min-width: 23px;
+  height: 23px;
+  margin: 0 3px;
+  padding: 0 6px;
+  place-items: center;
+  border-radius: 999px;
+  background: #e5c4ff;
+  color: #35134f;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.artist-panel-recent-posts {
+  min-height: 190px;
+  gap: 16px;
+}
+
+.artist-panel-post-card {
+  border-color: #e7daf6;
+  box-shadow: 0 5px 17px rgba(62, 30, 91, .055);
+}
+
+.artist-panel-activity-list {
+  padding: 0;
+}
+
+.artist-panel-activity-list li {
+  border-bottom: 1px solid #eee7f5;
+}
+
+.artist-panel-activity-list li:last-child {
+  border-bottom: 0;
+}
+
+.artist-panel-events {
+  padding-bottom: 3px;
+}
+
+@media (max-width: 700px) {
+  .artist-panel-section {
+    padding: 0 15px 18px;
+    border-radius: 17px;
+  }
+
+  .artist-panel-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0 -15px 17px;
+    padding: 20px 19px;
+  }
+
+  .artist-panel-section-heading h2 {
+    font-size: 20px;
+  }
+
+  .artist-panel-section-heading .artist-panel-text-link,
+  .artist-panel-section-heading .artist-panel-todo {
+    align-self: flex-start;
+  }
+
+  .artist-panel-section-heading::after {
+    right: -75px;
+  }
+
+  .artist-panel-recent-posts {
+    min-height: 150px;
+  }
+}
+
+@media (max-width: 420px) {
+  .artist-panel-section-heading h2 {
+    font-size: 18px;
+  }
+
+  .artist-panel-section-description,
+  .artist-panel-notification-summary {
+    font-size: 11px;
+  }
 }

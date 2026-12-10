@@ -1,5 +1,6 @@
 using Dapper;
 using Npgsql;
+using System.Text.Json;
 
 public sealed class CommunityRepository(string connectionString)
 {
@@ -8,6 +9,7 @@ public sealed class CommunityRepository(string connectionString)
         const string sql = """
             SELECT c."communityid" AS Id, c."artistid", c."name", c."description",
                    c."avatarurl" AS Avatar, c."coverurl" AS Cover,
+                   COALESCE(c."rulesjson"::text,'[]') AS "rulesJson",
                    COUNT(DISTINCT cm."userid") AS MemberCount,
                    CAST(CASE WHEN @UserId IS NOT NULL AND EXISTS
                        (SELECT 1 FROM public.communitymembers mine WHERE mine."communityid"=c."communityid" AND mine."userid"=@UserId)
@@ -15,18 +17,23 @@ public sealed class CommunityRepository(string connectionString)
             FROM public.communities c
             INNER JOIN public.artists a ON a."artistid"=c."artistid" AND a."status"='Active'
             LEFT JOIN public.communitymembers cm ON cm."communityid"=c."communityid"
-            GROUP BY c."communityid",c."artistid",c."name",c."description",c."avatarurl",c."coverurl"
+            GROUP BY c."communityid",c."artistid",c."name",c."description",c."avatarurl",c."coverurl",c."rulesjson"
             ORDER BY c."communityid";
             """;
         await using var db = new NpgsqlConnection(connectionString);
         var rows = await db.QueryAsync(sql, new { UserId = userId });
-        return rows.Select(row => (object)row).ToList();
+        return rows.Select(row => (object)new
+        {
+            row.Id, row.artistid, row.name, row.description, row.Avatar, row.Cover,
+            Rules = ParseRules((string?)row.rulesJson), row.MemberCount, row.IsMember
+        }).ToList();
     }
 
     public async Task<object?> GetCommunityAsync(int id, int? userId, CancellationToken ct)
     {
         const string sql = """
             SELECT c."communityid" AS Id,c."artistid",c."name",c."description",c."avatarurl" AS Avatar,c."coverurl" AS Cover,
+                   COALESCE(c."rulesjson"::text,'[]') AS "rulesJson",
                    (SELECT COUNT(1) FROM public.communitymembers cm WHERE cm."communityid"=c."communityid") AS MemberCount,
                    CAST(CASE WHEN @UserId IS NOT NULL AND EXISTS
                        (SELECT 1 FROM public.communitymembers mine WHERE mine."communityid"=c."communityid" AND mine."userid"=@UserId)
@@ -35,7 +42,12 @@ public sealed class CommunityRepository(string connectionString)
             WHERE c."communityid"=@Id;
             """;
         await using var db = new NpgsqlConnection(connectionString);
-        return await db.QuerySingleOrDefaultAsync(sql, new { Id = id, UserId = userId });
+        var row = await db.QuerySingleOrDefaultAsync(sql, new { Id = id, UserId = userId });
+        return row is null ? null : new
+        {
+            row.Id, row.artistid, row.name, row.description, row.Avatar, row.Cover,
+            Rules = ParseRules((string?)row.rulesJson), row.MemberCount, row.IsMember
+        };
     }
 
     public async Task<List<object>> GetMembersAsync(int communityId, CancellationToken ct)
@@ -49,7 +61,7 @@ public sealed class CommunityRepository(string connectionString)
         return (await db.QueryAsync(sql, new { CommunityId = communityId })).Select(row => (object)row).ToList();
     }
 
-    public async Task<List<CommunityPostView>> GetPostsAsync(int communityId, string? section, int? userId, CancellationToken ct)
+    public async Task<List<CommunityPostView>> GetPostsAsync(int communityId, string? section, int? userId, CancellationToken ct, int limit = 50, int offset = 0, bool includeHidden = false, int? postId = null)
     {
         const string sql = """
             SELECT p."postid",p."communityid",p."authorid",u."fullname" AS AuthorName,p."section",p."content",p."ispinned",p."status",
@@ -60,11 +72,14 @@ public sealed class CommunityRepository(string connectionString)
                        (SELECT 1 FROM public.postlikes mine WHERE mine."postid"=p."postid" AND mine."userid"=@UserId)
                        THEN 1 ELSE 0 END AS boolean) AS LikedByMe
             FROM public.posts p JOIN public.users u ON u."userid"=p."authorid"
-            WHERE p."communityid"=@CommunityId AND p."status"='Visible' AND (@Section IS NULL OR p."section"=@Section)
-            ORDER BY p."ispinned" DESC,p."createdat" DESC,p."postid" DESC;
+            WHERE p."communityid"=@CommunityId AND (p."status"='Visible' OR (@IncludeHidden AND p."status"='Hidden'))
+              AND (@Section IS NULL OR p."section"=@Section)
+              AND (@PostId IS NULL OR p."postid"=@PostId)
+            ORDER BY p."ispinned" DESC,p."createdat" DESC,p."postid" DESC
+            LIMIT @Limit OFFSET @Offset;
             """;
         await using var db = new NpgsqlConnection(connectionString);
-        var posts = (await db.QueryAsync<CommunityPostView>(sql, new { CommunityId = communityId, Section = section, UserId = userId })).ToList();
+        var posts = (await db.QueryAsync<CommunityPostView>(sql, new { CommunityId = communityId, Section = section, UserId = userId, Limit = limit, Offset = offset, IncludeHidden = includeHidden, PostId = postId })).ToList();
         if (posts.Count == 0) return posts;
         var mediaRows = await db.QueryAsync<dynamic>(
             "SELECT \"postid\",\"mediaid\",\"mediatype\",\"mediaurl\",\"sortorder\" FROM public.postmedia WHERE \"postid\" IN @PostIds ORDER BY \"sortorder\",\"mediaid\"",
@@ -122,6 +137,13 @@ public sealed class CommunityRepository(string connectionString)
             RETURNING "postid";
             """, new { CommunityId = communityId, AuthorId = authorId, Section = section, Content = content }, tx);
         await SaveMediaAsync(db, tx, postId, media);
+        if (section == "Artist")
+            await db.ExecuteAsync("""
+                INSERT INTO public.notifications("userid","actorid","type","postid")
+                SELECT cm."userid",@AuthorId,'ArtistPost',@PostId
+                FROM public.communitymembers cm
+                WHERE cm."communityid"=@CommunityId AND cm."userid"<>@AuthorId;
+                """, new { CommunityId = communityId, AuthorId = authorId, PostId = postId }, tx);
         await tx.CommitAsync(ct);
         return postId;
     }
@@ -138,7 +160,7 @@ public sealed class CommunityRepository(string connectionString)
         await using var db = new NpgsqlConnection(connectionString);
         await db.OpenAsync(ct);
         await using var tx = await db.BeginTransactionAsync(ct);
-        var changed = await db.ExecuteAsync("UPDATE public.posts SET \"content\"=@Content,\"updatedat\"=NOW() AT TIME ZONE 'UTC' WHERE \"postid\"=@PostId AND \"status\"='Visible'",
+        var changed = await db.ExecuteAsync("UPDATE public.posts SET \"content\"=@Content,\"updatedat\"=NOW() AT TIME ZONE 'UTC' WHERE \"postid\"=@PostId AND \"status\" IN ('Visible','Hidden')",
             new { PostId = postId, Content = content }, tx);
         if (changed == 0) return false;
         if (media is not null)
@@ -153,34 +175,142 @@ public sealed class CommunityRepository(string connectionString)
     public async Task<bool> DeletePostAsync(int postId, CancellationToken ct)
     {
         await using var db = new NpgsqlConnection(connectionString);
-        return await db.ExecuteAsync("UPDATE public.posts SET \"status\"='Deleted',\"updatedat\"=NOW() AT TIME ZONE 'UTC' WHERE \"postid\"=@PostId AND \"status\"<>'Deleted'",
-            new { PostId = postId }) == 1;
+        await db.OpenAsync(ct);
+        await using var tx = await db.BeginTransactionAsync(ct);
+        var changed = await db.ExecuteAsync("UPDATE public.posts SET \"status\"='Deleted',\"updatedat\"=NOW() AT TIME ZONE 'UTC' WHERE \"postid\"=@PostId AND \"status\" IN ('Visible','Hidden')",
+            new { PostId = postId }, tx);
+        if (changed == 1) await tx.CommitAsync(ct);
+        return changed == 1;
+    }
+
+    public async Task<bool> SetPostStatusAsync(int postId, string status, CancellationToken ct)
+    {
+        await using var db = new NpgsqlConnection(connectionString);
+        await db.OpenAsync(ct);
+        await using var tx = await db.BeginTransactionAsync(ct);
+        var changed = await db.ExecuteAsync("UPDATE public.posts SET \"status\"=@Status,\"updatedat\"=NOW() AT TIME ZONE 'UTC' WHERE \"postid\"=@PostId AND \"status\" IN ('Visible','Hidden')",
+            new { PostId = postId, Status = status }, tx);
+        if (changed == 1) await tx.CommitAsync(ct);
+        return changed == 1;
+    }
+
+    public async Task<bool> UpdateCommunityAsync(int id, string description, string? cover, IReadOnlyCollection<string> rules, CancellationToken ct)
+    {
+        await using var db = new NpgsqlConnection(connectionString);
+        await db.OpenAsync(ct);
+        await using var tx = await db.BeginTransactionAsync(ct);
+        var changed = await db.ExecuteAsync("UPDATE public.communities SET \"description\"=@Description,\"coverurl\"=@Cover,\"rulesjson\"=@RulesJson::jsonb WHERE \"communityid\"=@Id",
+            new { Id = id, Description = description, Cover = cover, RulesJson = JsonSerializer.Serialize(rules) }, tx);
+        if (changed == 1) await tx.CommitAsync(ct);
+        return changed == 1;
+    }
+
+    public async Task<bool> CreateShareAsync(int postId, int userId, CancellationToken ct)
+    {
+        await using var db = new NpgsqlConnection(connectionString);
+        await db.OpenAsync(ct);
+        await using var tx = await db.BeginTransactionAsync(ct);
+        var authorId = await db.QuerySingleOrDefaultAsync<int?>("SELECT \"authorid\" FROM public.posts WHERE \"postid\"=@PostId AND \"status\"='Visible'", new { PostId = postId }, tx);
+        if (authorId is null) return false;
+        await db.ExecuteAsync("INSERT INTO public.postshares(\"postid\",\"userid\") VALUES(@PostId,@UserId)", new { PostId = postId, UserId = userId }, tx);
+        if (authorId.Value != userId)
+            await db.ExecuteAsync("INSERT INTO public.notifications(\"userid\",\"actorid\",\"type\",\"postid\") VALUES(@UserId,@ActorId,'PostShare',@PostId)", new { UserId = authorId.Value, ActorId = userId, PostId = postId }, tx);
+        await tx.CommitAsync(ct);
+        return true;
+    }
+
+    public async Task<List<object>> GetNotificationsAsync(int userId, int limit, int offset, CancellationToken ct)
+    {
+        const string sql = """
+            SELECT n."notificationid" AS "notificationId",n."type",n."postid" AS "postId",
+                   n."commentid" AS "commentId",n."orderid" AS "orderId",n."isread" AS "isRead",
+                   n."createdat" AS "createdAt",n."actorid" AS "actorId",u."fullname" AS "actorName",
+                   CASE WHEN n."type"='ArtistPost' THEN 'Bài viết mới từ nghệ sĩ'
+                        WHEN n."type"='PostLike' THEN 'Bài viết được thích'
+                        WHEN n."type"='PostComment' THEN 'Bài viết có bình luận mới'
+                        WHEN n."type"='CommentReply' THEN 'Bình luận có phản hồi mới'
+                        WHEN n."type"='PostShare' THEN 'Bài viết được chia sẻ'
+                        ELSE 'Thông báo đơn hàng' END AS title,
+                   CASE WHEN n."type"='ArtistPost' THEN COALESCE(a."name",u."fullname") || ' vừa đăng bài viết mới'
+                        WHEN n."type"='PostLike' THEN COALESCE(u."fullname",'Ai đó') || ' đã thích bài viết của bạn'
+                        WHEN n."type"='PostComment' THEN COALESCE(u."fullname",'Ai đó') || ' đã bình luận bài viết của bạn'
+                        WHEN n."type"='CommentReply' THEN COALESCE(u."fullname",'Ai đó') || ' đã trả lời bình luận của bạn'
+                        WHEN n."type"='PostShare' THEN COALESCE(u."fullname",'Ai đó') || ' đã chia sẻ bài viết của bạn'
+                        ELSE 'Đơn hàng của bạn đã được giao' END AS message,
+                   CASE WHEN n."postid" IS NOT NULL THEN
+                        '/artist-panel/community.html?section=' || COALESCE(p."section",'Fan') || '&post=' || n."postid" ||
+                        CASE WHEN n."commentid" IS NOT NULL THEN '#comment-' || n."commentid" ELSE '' END
+                        WHEN n."orderid" IS NOT NULL THEN '/account.html#orders' ELSE NULL END AS "targetUrl"
+            FROM public.notifications n
+            LEFT JOIN public.users u ON u."userid"=n."actorid"
+            LEFT JOIN public.posts p ON p."postid"=n."postid"
+            LEFT JOIN public.communities c ON c."communityid"=p."communityid"
+            LEFT JOIN public.artists a ON a."artistid"=c."artistid"
+            WHERE n."userid"=@UserId ORDER BY n."createdat" DESC,n."notificationid" DESC
+            LIMIT @Limit OFFSET @Offset;
+            """;
+        await using var db = new NpgsqlConnection(connectionString);
+        var rows = await db.QueryAsync(sql, new { UserId = userId, Limit = limit, Offset = offset });
+        return rows.Select(row => (object)row).ToList();
+    }
+
+    public async Task<bool> MarkNotificationReadAsync(int userId, int notificationId, CancellationToken ct)
+    {
+        await using var db = new NpgsqlConnection(connectionString);
+        await db.OpenAsync(ct);
+        await using var tx = await db.BeginTransactionAsync(ct);
+        var changed = await db.ExecuteAsync("UPDATE public.notifications SET \"isread\"=true WHERE \"notificationid\"=@NotificationId AND \"userid\"=@UserId",
+            new { NotificationId = notificationId, UserId = userId }, tx);
+        if (changed == 1) await tx.CommitAsync(ct);
+        return changed == 1;
+    }
+
+    public async Task<int> MarkAllNotificationsReadAsync(int userId, CancellationToken ct)
+    {
+        await using var db = new NpgsqlConnection(connectionString);
+        await db.OpenAsync(ct);
+        await using var tx = await db.BeginTransactionAsync(ct);
+        var changed = await db.ExecuteAsync("UPDATE public.notifications SET \"isread\"=true WHERE \"userid\"=@UserId AND \"isread\"=false", new { UserId = userId }, tx);
+        await tx.CommitAsync(ct);
+        return changed;
     }
 
     public async Task<bool> SetLikeAsync(int postId, int userId, bool liked, CancellationToken ct)
     {
         await using var db = new NpgsqlConnection(connectionString);
+        await db.OpenAsync(ct);
+        await using var tx = await db.BeginTransactionAsync(ct);
         if (liked)
             await db.ExecuteAsync("""
-                INSERT INTO public.postlikes ("postid", "userid")
-                SELECT @PostId, @UserId
-                WHERE EXISTS (SELECT 1 FROM public.posts WHERE "postid"=@PostId AND "status"='Visible')
-                ON CONFLICT ("postid", "userid") DO NOTHING;
-                """, new { PostId = postId, UserId = userId });
+                WITH inserted AS (
+                    INSERT INTO public.postlikes ("postid", "userid")
+                    SELECT @PostId, @UserId
+                    WHERE EXISTS (SELECT 1 FROM public.posts WHERE "postid"=@PostId AND "status"='Visible')
+                    ON CONFLICT ("postid", "userid") DO NOTHING
+                    RETURNING "postid"
+                )
+                INSERT INTO public.notifications("userid","actorid","type","postid")
+                SELECT p."authorid",@UserId,'PostLike',p."postid"
+                FROM inserted i JOIN public.posts p ON p."postid"=i."postid"
+                WHERE p."authorid"<>@UserId;
+                """, new { PostId = postId, UserId = userId }, tx);
         else
             await db.ExecuteAsync("DELETE FROM public.postlikes WHERE \"postid\"=@PostId AND \"userid\"=@UserId AND EXISTS(SELECT 1 FROM public.posts WHERE \"postid\"=@PostId AND \"status\"='Visible')",
-                new { PostId = postId, UserId = userId });
-        return await db.ExecuteScalarAsync<int>("SELECT COUNT(1) FROM public.posts WHERE \"postid\"=@PostId AND \"status\"='Visible'", new { PostId = postId }) > 0;
+                new { PostId = postId, UserId = userId }, tx);
+        var postIsVisible = await db.ExecuteScalarAsync<int>("SELECT COUNT(1) FROM public.posts WHERE \"postid\"=@PostId AND \"status\"='Visible'", new { PostId = postId }, tx) > 0;
+        if (postIsVisible) await tx.CommitAsync(ct);
+        return postIsVisible;
     }
 
-    public async Task<List<CommunityCommentView>> GetCommentsAsync(int postId, CancellationToken ct)
+    public async Task<List<CommunityCommentView>> GetCommentsAsync(int postId, CancellationToken ct, int limit = 50, int offset = 0)
     {
         await using var db = new NpgsqlConnection(connectionString);
         return (await db.QueryAsync<CommunityCommentView>("""
             SELECT c."commentid",c."postid",c."userid",u."fullname" AS AuthorName,c."parentcommentid",c."content",c."createdat",c."updatedat"
             FROM public.comments c JOIN public.users u ON u."userid"=c."userid"
-            WHERE c."postid"=@PostId AND c."status"='Visible' ORDER BY c."createdat",c."commentid";
-            """, new { PostId = postId })).ToList();
+            WHERE c."postid"=@PostId AND c."status"='Visible' ORDER BY c."createdat",c."commentid"
+            LIMIT @Limit OFFSET @Offset;
+            """, new { PostId = postId, Limit = limit, Offset = offset })).ToList();
     }
 
     public async Task<int?> CreateCommentAsync(int postId, int userId, int? parentId, string content, CancellationToken ct)
@@ -194,6 +324,12 @@ public sealed class CommunityRepository(string connectionString)
             new { ParentId = parentId, PostId = postId }, tx) == 0) return -1;
         var id = await db.ExecuteScalarAsync<int>("INSERT INTO public.comments(\"postid\",\"userid\",\"parentcommentid\",\"content\") VALUES(@PostId,@UserId,@ParentId,@Content) RETURNING \"commentid\";",
             new { PostId = postId, UserId = userId, ParentId = parentId, Content = content }, tx);
+        var recipientId = parentId is null
+            ? await db.QuerySingleOrDefaultAsync<int?>("SELECT \"authorid\" FROM public.posts WHERE \"postid\"=@PostId", new { PostId = postId }, tx)
+            : await db.QuerySingleOrDefaultAsync<int?>("SELECT \"userid\" FROM public.comments WHERE \"commentid\"=@ParentId", new { ParentId = parentId }, tx);
+        if (recipientId is not null && recipientId.Value != userId)
+            await db.ExecuteAsync("INSERT INTO public.notifications(\"userid\",\"actorid\",\"type\",\"postid\",\"commentid\") VALUES(@RecipientId,@UserId,@Type,@PostId,@CommentId)",
+                new { RecipientId = recipientId.Value, UserId = userId, Type = parentId is null ? "PostComment" : "CommentReply", PostId = postId, CommentId = id }, tx);
         await tx.CommitAsync(ct);
         return id;
     }
@@ -209,15 +345,23 @@ public sealed class CommunityRepository(string connectionString)
     public async Task<bool> UpdateCommentAsync(int commentId, string content, CancellationToken ct)
     {
         await using var db = new NpgsqlConnection(connectionString);
-        return await db.ExecuteAsync("UPDATE public.comments SET \"content\"=@Content,\"updatedat\"=NOW() AT TIME ZONE 'UTC' WHERE \"commentid\"=@CommentId AND \"status\"='Visible'",
-            new { CommentId = commentId, Content = content }) == 1;
+        await db.OpenAsync(ct);
+        await using var tx = await db.BeginTransactionAsync(ct);
+        var changed = await db.ExecuteAsync("UPDATE public.comments SET \"content\"=@Content,\"updatedat\"=NOW() AT TIME ZONE 'UTC' WHERE \"commentid\"=@CommentId AND \"status\"='Visible'",
+            new { CommentId = commentId, Content = content }, tx);
+        if (changed == 1) await tx.CommitAsync(ct);
+        return changed == 1;
     }
 
     public async Task<bool> DeleteCommentAsync(int commentId, CancellationToken ct)
     {
         await using var db = new NpgsqlConnection(connectionString);
-        return await db.ExecuteAsync("UPDATE public.comments SET \"status\"='Deleted',\"updatedat\"=NOW() AT TIME ZONE 'UTC' WHERE \"commentid\"=@CommentId AND \"status\"<>'Deleted'",
-            new { CommentId = commentId }) == 1;
+        await db.OpenAsync(ct);
+        await using var tx = await db.BeginTransactionAsync(ct);
+        var changed = await db.ExecuteAsync("UPDATE public.comments SET \"status\"='Deleted',\"updatedat\"=NOW() AT TIME ZONE 'UTC' WHERE \"commentid\"=@CommentId AND \"status\"='Visible'",
+            new { CommentId = commentId }, tx);
+        if (changed == 1) await tx.CommitAsync(ct);
+        return changed == 1;
     }
 
     public async Task<List<object>> GetAdminCommunitiesAsync(CancellationToken ct)
@@ -243,4 +387,7 @@ public sealed class CommunityRepository(string connectionString)
                     MediaType = item.MediaType?.Equals("Video", StringComparison.OrdinalIgnoreCase) == true ? "Video" : "Image",
                     MediaUrl = item.MediaUrl?.Trim(), SortOrder = order++ }, tx);
     }
+
+    private static List<string> ParseRules(string? json) =>
+        string.IsNullOrWhiteSpace(json) ? new List<string>() : JsonSerializer.Deserialize<List<string>>(json) ?? new List<string>();
 }

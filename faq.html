@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Tìm câu trả lời cho những thắc mắc phổ biến về tài khoản, mua sắm, đơn hàng và cộng đồng Owniverse.">
+  <title>Câu hỏi thường gặp | Owniverse</title>
+
+  <link rel="icon" href="images/icons/favicon.ico" sizes="any">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/chuanHeader.css">
+  <link rel="stylesheet" href="css/chuanFooter.css">
+  <link rel="stylesheet" href="css/pages/faq.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a href="index.html" class="site-header__brand" aria-label="Trang chủ Owniverse">
+        <svg class="site-header__logo-mark" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <ellipse cx="32" cy="24" rx="26" ry="9" transform="rotate(-22 32 24)" stroke="#A78BFA" stroke-width="3"/>
+          <path d="M32 4C33.8 16.5 37.5 20.2 50 22C37.5 23.8 33.8 27.5 32 40C30.2 27.5 26.5 23.8 14 22C26.5 20.2 30.2 16.5 32 4Z" fill="#0B0B0F"/>
+        </svg>
+        <span class="site-header__logo-group">
+          <span class="site-header__wordmark" aria-label="Owniverse">
+            OWNI
+            <svg class="site-header__logo-v" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M2 3H18L10 18L2 3Z" stroke="#A78BFA" stroke-width="3" stroke-linejoin="round"/>
+            </svg>
+            ERSE
+          </span>
+          <span class="site-header__subtext">ARTISTS × FANS × FOREVER</span>
+        </span>
+      </a>
+
+      <nav class="site-header__nav" aria-label="Điều hướng chính">
+        <ul>
+          <li><a href="index.html">Trang chủ</a></li>
+          <li><a href="about.html">Về chúng tôi</a></li>
+          <li><a href="products.html">Sản phẩm</a></li>
+          <li><a href="artist.html">Nghệ sĩ</a></li>
+          <li><a href="community.html">Cộng đồng</a></li>
+        </ul>
+      </nav>
+
+      <div class="site-header__actions">
+        <a href="#faq-content" class="site-header__action">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          Tìm kiếm
+        </a>
+        <div class="site-header__notification-menu">
+          <button class="site-header__notification-trigger" type="button" aria-label="Thông báo"
+                  aria-expanded="false" aria-controls="site-header__notification-dropdown">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+              <path d="M10 21h4"></path>
+            </svg>
+            <span class="site-header__notification-indicator" hidden></span>
+          </button>
+          <section class="site-header__notification-dropdown" id="site-header__notification-dropdown"
+                   aria-label="Thông báo gần đây" hidden>
+            <div class="site-header__notification-heading"><h2>Thông báo</h2></div>
+            <ul class="site-header__notification-list" data-recent-notifications></ul>
+            <a class="site-header__notification-all" href="noti.html">Xem tất cả</a>
+          </section>
+        </div>
+        <a href="cart.html" class="site-header__action">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
+        </a>
+        <a href="account.html" class="site-header__account" aria-label="Tài khoản">Tài<br>khoản</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="faq-page" id="faq-content">
+    <div class="faq-container">
+      <nav class="faq-breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="index.html">Trang chủ</a></li>
+          <li aria-current="page">Câu hỏi thường gặp</li>
+        </ol>
+      </nav>
+
+      <header class="faq-intro">
+        <p class="faq-intro__eyebrow">HỖ TRỢ TỪ OWNIVERSE</p>
+        <h1>Câu hỏi thường gặp</h1>
+        <p>Tìm câu trả lời cho những thắc mắc phổ biến trong quá trình sử dụng Owniverse.</p>
+      </header>
+
+      <div class="faq-grid">
+        <div class="faq-column">
+          <section class="faq-category" aria-labelledby="faq-account-title">
+            <h2 id="faq-account-title">Tài khoản</h2>
+            <div class="faq-list">
+              <details class="faq-item">
+                <summary>Làm thế nào để đăng ký tài khoản Owniverse?<span class="faq-item__icon" aria-hidden="true"></span></summary>
+                <div class="faq-item__answer">
+                  <p>Chọn “Đăng ký” trên website, nhập thông tin được yêu cầu và tạo mật khẩu. Sau khi hoàn tất, bạn có thể đăng nhập để quản lý tài khoản và đơn hàng.</p>
+                </div>
+              </details>
+              <details class="faq-item">
+                <summary>Tôi có thể chỉnh sửa thông tin cá nhân không?<span class="faq-item__icon" aria-hidden="true"></span></summary>
+                <div class="faq-item__answer">
+                  <p>Có. Đăng nhập, mở mục Tài khoản và cập nhật thông tin cá nhân trong hồ sơ của bạn. Hãy kiểm tra kỹ email và số điện thoại để nhận thông tin đơn hàng.</p>
+                </div>
+              </details>
+              <details class="faq-item">
+                <summary>Tôi có cần đăng nhập để mua hàng không?<span class="faq-item__icon" aria-hidden="true"></span></summary>
+                <div class="faq-item__answer">
+                  <p>Bạn có thể khám phá sản phẩm khi chưa đăng nhập. Để hoàn tất và theo dõi đơn hàng, hãy đăng nhập hoặc tạo tài khoản trước khi thanh toán.</p>
+                </div>
+              </details>
+            </div>
+          </section>
+
+          <section class="faq-category" aria-labelledby="faq-community-title">
+            <h2 id="faq-community-title">Cộng đồng</h2>
+            <div class="faq-list">
+              <details class="faq-item">
+                <summary>Làm thế nào để tham gia cộng đồng Owniverse?<span class="faq-item__icon" aria-hidden="true"></span></summary>
+                <div class="faq-item__answer">
+                  <p>Đăng nhập tài khoản, mở mục Cộng đồng và chọn cộng đồng nghệ sĩ bạn yêu thích để tham gia.</p>
+                </div>
+              </details>
+              <details class="faq-item">
+                <summary>Tôi có thể đăng bài và tương tác trong cộng đồng không?<span class="faq-item__icon" aria-hidden="true"></span></summary>
+                <div class="faq-item__answer">
+                  <p>Thành viên có thể chia sẻ bài viết và tương tác với nội dung cộng đồng bằng các tính năng hiện có trên trang. Vui lòng đăng nhập để sử dụng.</p>
+                </div>
+              </details>
+              <details class="faq-item">
+                <summary>Tôi cần lưu ý gì khi tham gia cộng đồng?<span class="faq-item__icon" aria-hidden="true"></span></summary>
+                <div class="faq-item__answer">
+                  <p>Hãy giao tiếp tôn trọng, không đăng nội dung spam hoặc xâm phạm quyền riêng tư, và chỉ chia sẻ nội dung bạn có quyền sử dụng.</p>
+                </div>
+              </details>
+            </div>
+          </section>
+        </div>
+
+        <div class="faq-column">
+          <section class="faq-category" aria-labelledby="faq-orders-title">
+            <h2 id="faq-orders-title">Mua sắm và đơn hàng</h2>
+            <div class="faq-list">
+              <details class="faq-item">
+                <summary>Làm thế nào để mua sản phẩm?<span class="faq-item__icon" aria-hidden="true"></span></summary>
+                <div class="faq-item__answer">
+                  <p>Chọn sản phẩm, thêm vào giỏ hàng, kiểm tra các mặt hàng và số lượng, sau đó làm theo hướng dẫn tại bước thanh toán.</p>
+                </div>
+              </details>
+              <details class="faq-item">
+                <summary>Làm thế nào để kiểm tra đơn hàng?<span class="faq-item__icon" aria-hidden="true"></span></summary>
+                <div class="faq-item__answer">
+                  <p>Đăng nhập và mở mục Đơn hàng trong Tài khoản để xem trạng thái và thông tin các đơn hàng của bạn.</p>
+                </div>
+              </details>
+              <details class="faq-item">
+                <summary>Tôi có thể chỉnh sửa hoặc hủy đơn hàng sau khi xác nhận không?<span class="faq-item__icon" aria-hidden="true"></span></summary>
+                <div class="faq-item__answer">
+                  <p>Khả năng thay đổi phụ thuộc vào trạng thái xử lý đơn. Hãy liên hệ đội ngũ hỗ trợ sớm nhất có thể và cung cấp mã đơn để được hướng dẫn.</p>
+                </div>
+              </details>
+              <details class="faq-item">
+                <summary>Sản phẩm đặt trước (Pre-order) là gì?<span class="faq-item__icon" aria-hidden="true"></span></summary>
+                <div class="faq-item__answer">
+                  <p>Đây là sản phẩm được nhận đặt trước thời điểm phát hành hoặc giao hàng dự kiến. Thông tin thời gian và điều kiện cụ thể sẽ được nêu trên trang sản phẩm.</p>
+                </div>
+              </details>
+            </div>
+          </section>
+
+          <section class="faq-category" aria-labelledby="faq-support-title">
+            <h2 id="faq-support-title">Hỗ trợ</h2>
+            <div class="faq-list">
+              <details class="faq-item">
+                <summary>Tôi cần làm gì khi gặp lỗi trong quá trình mua hàng?<span class="faq-item__icon" aria-hidden="true"></span></summary>
+                <div class="faq-item__answer">
+                  <p>Thử tải lại trang và kiểm tra kết nối mạng. Nếu lỗi vẫn tiếp diễn, hãy liên hệ hỗ trợ và mô tả các bước dẫn đến lỗi; không gửi mật khẩu hoặc thông tin thanh toán nhạy cảm.</p>
+                </div>
+              </details>
+              <details class="faq-item">
+                <summary>Làm thế nào để tìm hiểu chính sách giao hàng và đổi trả?<span class="faq-item__icon" aria-hidden="true"></span></summary>
+                <div class="faq-item__answer">
+                  <p>Vui lòng xem thông tin chính sách được công bố trên website. Nếu cần giải đáp thêm về đơn hàng cụ thể, hãy liên hệ đội ngũ hỗ trợ.</p>
+                </div>
+              </details>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <aside class="faq-contact">
+        <div>
+          <p class="faq-contact__eyebrow">CHÚNG TÔI LUÔN SẴN SÀNG GIÚP ĐỠ</p>
+          <h2>Chưa tìm thấy câu trả lời?</h2>
+          <p>Liên hệ <a href="mailto:support@owniverse.com">support@owniverse.com</a> để được hỗ trợ.</p>
+        </div>
+        <a class="faq-contact__button" href="contact.html">Liên hệ hỗ trợ <span aria-hidden="true">→</span></a>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__container">
+      <div class="site-footer__main">
+        <div class="site-footer__brand">
+          <a href="index.html" class="site-footer__logo" aria-label="Trang chủ Owniverse">
+            <svg class="site-footer__logo-mark" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <ellipse cx="32" cy="24" rx="25" ry="9" transform="rotate(-22 32 24)" stroke="#A78BFA" stroke-width="2.5"/>
+              <path d="M32 4C34 17 38 21 51 23C38 25 34 29 32 42C30 29 26 25 13 23C26 21 30 17 32 4Z" fill="#E9DBFF"/>
+            </svg>
+            <span class="site-footer__logo-content">
+              <span class="site-footer__wordmark" aria-label="Owniverse">
+                Owni
+                <svg class="site-footer__logo-v" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M2 3H18L10 18L2 3Z" stroke="#A78BFA" stroke-width="3" stroke-linejoin="round"/>
+                </svg>
+                erse
+              </span>
+              <span class="site-footer__subtext">ARTISTS × FANS × FOREVER</span>
+            </span>
+          </a>
+          <p class="site-footer__description">Nơi người hâm mộ kết nối với nghệ sĩ qua những sản phẩm chính hãng.</p>
+        </div>
+
+        <div class="site-footer__column">
+          <h3>MUA SẮM</h3>
+          <ul>
+            <li><a href="products.html">Tất cả sản phẩm</a></li>
+            <li><a href="cart.html">Giỏ hàng</a></li>
+            <li><a href="account.html">Đơn hàng</a></li>
+            <li><a href="#faq-content">Tìm kiếm</a></li>
+          </ul>
+        </div>
+        <div class="site-footer__column">
+          <h3>KHÁM PHÁ</h3>
+          <ul>
+            <li><a href="about.html">Giới thiệu</a></li>
+            <li><a href="artist.html">Nghệ sĩ</a></li>
+            <li><a href="community.html">Cộng đồng</a></li>
+            <li><a href="news.html">Tin tức</a></li>
+          </ul>
+        </div>
+        <div class="site-footer__column">
+          <h3>CSKH</h3>
+          <ul>
+            <li><a href="contact.html">Liên hệ hỗ trợ</a></li>
+            <li><a href="faq.html" aria-current="page">Câu hỏi thường gặp</a></li>
+          </ul>
+        </div>
+        <div class="site-footer__column">
+          <h3>CHÍNH SÁCH</h3>
+          <ul>
+            <li><a href="shipping-returns.html">Chính sách vận chuyển &amp; đổi trả</a></li>
+            <li><a href="privacy-policy.html">Chính sách bảo mật</a></li>
+            <li><a href="terms-of-service.html">Điều khoản dịch vụ</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="site-footer__bottom">
+        <p>&copy; 2026 Owniverse. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+  <script src="js/cart/cart-store.js"></script>
+  <script src="js/common/notifications.js"></script>
+</body>
+</html>

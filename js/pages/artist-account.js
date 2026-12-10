@@ -1,454 +1,267 @@
-document.addEventListener("DOMContentLoaded", async function () {
-  const alert = document.getElementById("artist-account-alert");
-  const accountForm = document.getElementById("artist-account-form");
-  const communityForm = document.getElementById("artist-community-form");
-  const detailForm = document.getElementById("artist-detail-form");
-  const passwordForm = document.getElementById("artist-password-form");
-  const passwordDialog = document.getElementById("artist-password-dialog");
-  const logoutDialog = document.getElementById("artist-logout-dialog");
-  if (!accountForm || !communityForm || !detailForm || !passwordForm || !passwordDialog || !logoutDialog) return;
+(function () {
+  "use strict";
 
-  const fields = {
-    fullName: document.getElementById("artist-full-name"),
-    email: document.getElementById("artist-email"),
-    phone: document.getElementById("artist-phone"),
-    description: document.getElementById("artist-description"),
-    avatar: document.getElementById("artist-avatar-url"),
-    cover: document.getElementById("artist-cover-url"),
-    handle: document.getElementById("artist-handle"),
-    genre: document.getElementById("artist-detail-genre"),
-    summary: document.getElementById("artist-summary"),
-    photo: document.getElementById("artist-photo-url"),
-    youtube: document.getElementById("artist-social-youtube"),
-    instagram: document.getElementById("artist-social-instagram"),
-    tiktok: document.getElementById("artist-social-tiktok"),
-    promotionTitle: document.getElementById("artist-promotion-title"),
-    promotionDescription: document.getElementById("artist-promotion-description"),
-    promotionImage: document.getElementById("artist-promotion-image"),
-    promotionLink: document.getElementById("artist-promotion-link")
-  };
-  const statuses = {
-    account: document.getElementById("artist-account-status"),
-    community: document.getElementById("artist-community-status"),
-    detail: document.getElementById("artist-detail-status"),
-    password: document.getElementById("artist-password-status")
-  };
-  const repeaterDefinitions = {
-    timeline: { container: document.getElementById("artist-timeline-editor"), template: document.getElementById("artist-timeline-entry-template") },
-    activity: { container: document.getElementById("artist-activity-editor"), template: document.getElementById("artist-activity-entry-template") },
-    video: { container: document.getElementById("artist-video-editor"), template: document.getElementById("artist-video-entry-template") }
-  };
-  const navigationLinks = Array.from(document.querySelectorAll(".artist-account-page .account-navigation-link[href^='#']"));
-  const isDemoSession = window.isArtistDemoSession();
-  let currentUser;
-  let artist;
+  function valueOf(object, key) {
+    if (!object || typeof object !== "object") return undefined;
+    const actualKey = Object.keys(object).find(function (item) {
+      return item.toLowerCase() === key.toLowerCase();
+    });
+    return actualKey ? object[actualKey] : undefined;
+  }
 
-  function showStatus(element, message, isError) {
-    if (!element) return;
-    element.textContent = message;
-    element.hidden = false;
-    element.classList.toggle("artist-form-status--error", Boolean(isError));
+  function artistName() {
+    const user = typeof getCurrentUser === "function" ? getCurrentUser() : null;
+    return String(valueOf(user, "fullName") || valueOf(user, "name") || "Nghá»‡ sÄ©");
   }
 
   function initials(name) {
-    const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) return "OV";
-    return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toLocaleUpperCase("vi");
+    return String(name || "").trim().split(/\s+/).filter(Boolean).slice(-2)
+      .map(function (part) { return part.charAt(0); }).join("").toLocaleUpperCase("vi") || "OV";
   }
 
-  function imageReference(value) {
-    const reference = String(value || "").trim();
-    if (!reference) return "";
-    if (/^https:\/\//i.test(reference)) return reference;
-    if (/^(\/\/|[a-z][a-z0-9+.-]*:)/i.test(reference)) return null;
+  function formatCount(value) {
+    const number = Number(value);
+    return Number.isFinite(number) ? new Intl.NumberFormat("vi-VN").format(number) : "0";
+  }
+
+  function formatDate(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "Gáº§n Ä‘Ã¢y"
+      : new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
+  }
+
+  function mediaUrl(value) {
+    const path = String(value || "").trim();
+    if (!path) return "";
     try {
-      const url = new URL(reference, window.location.href);
-      return url.origin === window.location.origin ? reference : null;
+      const url = new URL(path, new URL("../", window.location.href));
+      if (url.protocol === "https:" || url.origin === window.location.origin) return url.href;
     } catch (error) {
-      return null;
+      return "";
     }
+    return "";
   }
 
-  function setImage(preview, value, fallback) {
-    const source = imageReference(value);
-    preview.src = source || fallback || "images/icons/favicon-32x32.png";
-    preview.onerror = function () {
-      preview.onerror = null;
-      if (fallback) preview.src = fallback;
-    };
+  function setStatus(message, isError) {
+    const status = document.querySelector("[data-dashboard-status]");
+    status.textContent = message;
+    status.classList.toggle("is-error", Boolean(isError));
   }
 
-  function fillRepeater(type, entries) {
-    const definition = repeaterDefinitions[type];
-    if (!definition || !definition.container || !definition.template) return;
-    definition.container.replaceChildren();
-    (Array.isArray(entries) ? entries : []).forEach(function (entry) {
-      const fragment = definition.template.content.cloneNode(true);
-      const item = fragment.querySelector(".artist-repeatable-item");
-      item.querySelectorAll("[data-field]").forEach(function (field) {
-        field.value = entry[field.dataset.field] || "";
-      });
-      definition.container.appendChild(fragment);
+  function renderIdentity(name) {
+    document.querySelectorAll("[data-artist-name]").forEach(function (element) {
+      element.textContent = name;
+    });
+    document.querySelectorAll("[data-artist-initials]").forEach(function (element) {
+      element.textContent = initials(name);
     });
   }
 
-  function collectRepeater(type) {
-    const definition = repeaterDefinitions[type];
-    if (!definition || !definition.container) return [];
-    return Array.from(definition.container.querySelectorAll(".artist-repeatable-item")).map(function (item) {
-      const entry = {};
-      item.querySelectorAll("[data-field]").forEach(function (field) {
-        entry[field.dataset.field] = field.value.trim();
-      });
-      return entry;
-    }).filter(function (entry) {
-      return Object.values(entry).some(Boolean);
-    });
-  }
-
-  function validateRepeater(type, requiredFields, label) {
-    const incomplete = collectRepeater(type).find(function (entry) {
-      return requiredFields.some(function (field) { return !entry[field]; });
-    });
-    if (incomplete) {
-      showStatus(statuses.detail, "H?y ði?n ð? " + label + " cho t?ng m?c ho?c xóa m?c c?n tr?ng.", true);
-      return false;
-    }
-    return true;
-  }
-
-  function linkReference(value) {
-    const reference = String(value || "").trim();
-    if (!reference) return "";
-    if (/^https:\/\//i.test(reference)) {
-      try {
-        return new URL(reference).protocol === "https:" ? reference : null;
-      } catch (error) {
-        return null;
-      }
-    }
-    if (/^(\/\/|[a-z][a-z0-9+.-]*:)/i.test(reference)) return null;
-    try {
-      const url = new URL(reference, window.location.href);
-      return url.origin === window.location.origin ? reference : null;
-    } catch (error) {
-      return null;
-    }
-  }
-
-  function validSocialUrl(value) {
-    const reference = String(value || "").trim();
-    if (!reference) return true;
-    try {
-      return new URL(reference).protocol === "https:";
-    } catch (error) {
-      return false;
-    }
-  }
-
-  function render() {
-    document.getElementById("artist-name").textContent = artist.name || currentUser.fullName || "Ngh? s? Owniverse";
-    document.getElementById("artist-genre").textContent = artist.genre || "Chýa c?p nh?t phong cách ngh? thu?t";
-    document.getElementById("artist-stat-genre").textContent = artist.genre || "Chýa c?p nh?t";
-    document.getElementById("artist-profile-status").textContent = artist.status === "active" ? "Ðang ho?t ð?ng" : "Ð? c?p nh?t";
-    fields.fullName.value = currentUser.fullName || "";
-    fields.email.value = currentUser.email || "";
-    fields.phone.value = currentUser.phone || "";
-    fields.description.value = artist.description || "";
-    fields.avatar.value = artist.avatar || "";
-    fields.cover.value = artist.cover || "";
-    fields.handle.value = artist.handle || "";
-    fields.genre.value = artist.genre || "";
-    fields.summary.value = artist.summary || "";
-    fields.photo.value = artist.photo || "";
-
-    const social = artist.social || {};
-    fields.youtube.value = social.youtube || "";
-    fields.instagram.value = social.instagram || "";
-    fields.tiktok.value = social.tiktok || "";
-
-    const promotion = artist.promotion || {};
-    fields.promotionTitle.value = promotion.title || "";
-    fields.promotionDescription.value = promotion.description || "";
-    fields.promotionImage.value = promotion.image || "";
-    fields.promotionLink.value = promotion.link || "";
-    fillRepeater("timeline", artist.information);
-    fillRepeater("activity", artist.activities);
-    fillRepeater("video", artist.musicVideos);
-
-    const avatar = artist.avatar || "images/icons/favicon-32x32.png";
-    const cover = artist.cover || "images/banners/Kairo-banner.png";
-    setImage(document.getElementById("artist-avatar-image"), avatar, "images/icons/favicon-32x32.png");
-    setImage(document.getElementById("artist-avatar-preview"), avatar, "images/icons/favicon-32x32.png");
-    setImage(document.getElementById("artist-cover-image"), cover, "images/banners/Kairo-banner.png");
-    setImage(document.getElementById("artist-cover-preview"), cover, "images/banners/Kairo-banner.png");
-
-    const communityLink = document.getElementById("artist-community-link");
-    communityLink.href = artist.communityLink || "artist-community.html?id=" + encodeURIComponent(artist.id);
-    document.getElementById("artist-detail-preview-link").href = "artist-detail.html?artist=" + encodeURIComponent(artist.slug || "kairo");
-  }
-
-  function setBusy(form, busy) {
-    const button = form.querySelector("button[type='submit']");
-    if (button) button.disabled = busy;
-    form.setAttribute("aria-busy", String(busy));
-  }
-
-  function previewField(field, preview, fallback) {
-    const source = imageReference(field.value);
-    field.setCustomValidity(source === null ? "Nh?p ðý?ng d?n ?nh trong website ho?c URL b?t ð?u b?ng https://." : "");
-    setImage(preview, source, fallback);
-  }
-
-  try {
-    if (isDemoSession) {
-      currentUser = window.getArtistDemoUser();
-      artist = window.getArtistDemoProfile();
-      document.getElementById("artist-account-mode").textContent = "B?n demo ngo?i tuy?n";
-      showStatus(alert, "B?n ðang xem tài kho?n demo. Thay ð?i ðý?c lýu trong tr?nh duy?t này.", false);
-    } else {
-      if (!isLoggedIn()) {
-        goToLogin("artist-account.html", "login.html");
-        return;
-      }
-      currentUser = await refreshCurrentUser();
-      if (String(currentUser.role || "").toLowerCase() !== "artist") {
-        showStatus(alert, "Tài kho?n này chýa ðý?c c?p quy?n ngh? s?.", true);
-        window.setTimeout(function () { window.location.replace("index.html"); }, 900);
-        return;
-      }
-      artist = await apiRequest("/api/artists/me", { auth: true });
-    }
-    render();
-  } catch (error) {
-    if (!isLoggedIn()) {
-      goToLogin("artist-account.html", "login.html");
-      return;
-    }
-    showStatus(alert, error.message || "Không th? t?i h? sõ ngh? s? lúc này.", true);
-    accountForm.hidden = true;
-    communityForm.hidden = true;
-    detailForm.hidden = true;
-  }
-
-  accountForm.addEventListener("submit", async function (event) {
-    event.preventDefault();
-    if (!accountForm.reportValidity()) return;
-    setBusy(accountForm, true);
-    statuses.account.hidden = true;
-    try {
-      const updatedUser = {
-        fullName: fields.fullName.value.trim(),
-        email: fields.email.value.trim(),
-        phone: fields.phone.value.trim()
-      };
-      currentUser = isDemoSession
-        ? window.saveArtistDemoUser(updatedUser)
-        : await updateProfile(updatedUser);
-      document.getElementById("artist-name").textContent = artist.name || currentUser.fullName;
-      showStatus(statuses.account, isDemoSession
-        ? "Thông tin tài kho?n ð? ðý?c lýu trong tr?nh duy?t."
-        : "Thông tin tài kho?n ð? ðý?c c?p nh?t.", false);
-    } catch (error) {
-      showStatus(statuses.account, error.message || "Không th? lýu thông tin tài kho?n.", true);
-    } finally {
-      setBusy(accountForm, false);
-    }
-  });
-
-  fields.avatar.addEventListener("input", function () {
-    previewField(fields.avatar, document.getElementById("artist-avatar-preview"), "images/icons/favicon-32x32.png");
-  });
-  fields.cover.addEventListener("input", function () {
-    previewField(fields.cover, document.getElementById("artist-cover-preview"), "images/banners/Kairo-banner.png");
-  });
-
-  communityForm.addEventListener("submit", async function (event) {
-    event.preventDefault();
-    if (!communityForm.reportValidity()) return;
-    const avatar = imageReference(fields.avatar.value);
-    const cover = imageReference(fields.cover.value);
-    if (avatar === null || cover === null) {
-      showStatus(statuses.community, "Ðý?ng d?n ?nh chýa h?p l?.", true);
-      return;
-    }
-    setBusy(communityForm, true);
-    statuses.community.hidden = true;
-    try {
-      const updatedProfile = {
-        description: fields.description.value.trim(),
-        avatar: avatar,
-        cover: cover
-      };
-      artist = isDemoSession
-        ? window.saveArtistDemoProfile(updatedProfile)
-        : await apiRequest("/api/artists/me", { method: "PUT", auth: true, body: updatedProfile });
-      render();
-      showStatus(statuses.community, isDemoSession
-        ? "H? sõ c?ng ð?ng ð? ðý?c lýu trong tr?nh duy?t."
-        : "H? sõ c?ng ð?ng ð? ðý?c c?p nh?t.", false);
-    } catch (error) {
-      showStatus(statuses.community, error.message || "Không th? c?p nh?t h? sõ c?ng ð?ng.", true);
-    } finally {
-      setBusy(communityForm, false);
-    }
-  });
-
-  document.querySelectorAll("[data-add-artist-entry]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      const definition = repeaterDefinitions[button.dataset.addArtistEntry];
-      if (!definition || !definition.container || !definition.template) return;
-      definition.container.appendChild(definition.template.content.cloneNode(true));
-      definition.container.lastElementChild.querySelector("input, textarea, select").focus();
-    });
-  });
-
-  Object.values(repeaterDefinitions).forEach(function (definition) {
-    definition.container.addEventListener("click", function (event) {
-      const removeButton = event.target.closest("[data-remove-artist-entry]");
-      if (removeButton) removeButton.closest(".artist-repeatable-item").remove();
-    });
-  });
-
-  detailForm.addEventListener("submit", async function (event) {
-    event.preventDefault();
-    if (!detailForm.reportValidity()) return;
-    statuses.detail.hidden = true;
-
-    if (!validateRepeater("timeline", ["year", "title"], "th?i gian và tiêu ð?") ||
-        !validateRepeater("activity", ["title", "type", "date"], "tên, lo?i và th?i gian ho?t ð?ng") ||
-        !validateRepeater("video", ["title", "type", "youtubeId"], "tên, lo?i và m? YouTube")) return;
-
-    const social = {
-      youtube: fields.youtube.value.trim(),
-      instagram: fields.instagram.value.trim(),
-      tiktok: fields.tiktok.value.trim()
-    };
-    if (!Object.values(social).every(validSocialUrl)) {
-      showStatus(statuses.detail, "Liên k?t m?ng x? h?i ph?i là URL HTTPS h?p l?.", true);
-      return;
-    }
-
-    const activities = collectRepeater("activity");
-    const images = [fields.photo.value, fields.promotionImage.value]
-      .concat(activities.map(function (activity) { return activity.image; }));
-    if (images.some(function (image) { return imageReference(image) === null; })) {
-      showStatus(statuses.detail, "?nh c?n dùng ðý?ng d?n trong website ho?c URL b?t ð?u b?ng https://.", true);
-      return;
-    }
-
-    const links = [fields.promotionLink.value]
-      .concat(activities.map(function (activity) { return activity.link; }));
-    if (links.some(function (link) { return linkReference(link) === null; })) {
-      showStatus(statuses.detail, "Liên k?t c?n là HTTPS ho?c ðý?ng d?n n?i b? c?a website.", true);
-      return;
-    }
-
-    const videos = collectRepeater("video");
-    if (videos.some(function (video) { return !/^[A-Za-z0-9_-]{6,20}$/.test(video.youtubeId); })) {
-      showStatus(statuses.detail, "M? video YouTube chýa h?p l?.", true);
-      return;
-    }
-
-    const payload = {
-      handle: fields.handle.value.trim(),
-      genre: fields.genre.value.trim(),
-      summary: fields.summary.value.trim(),
-      photo: imageReference(fields.photo.value),
-      social: social,
-      promotion: {
-        title: fields.promotionTitle.value.trim(),
-        description: fields.promotionDescription.value.trim(),
-        image: imageReference(fields.promotionImage.value),
-        link: linkReference(fields.promotionLink.value)
-      },
-      information: collectRepeater("timeline"),
-      activities: activities.map(function (activity) {
-        return { ...activity, image: imageReference(activity.image), link: linkReference(activity.link) };
-      }),
-      musicVideos: videos
-    };
-
-    setBusy(detailForm, true);
-    try {
-      artist = isDemoSession
-        ? window.saveArtistDemoProfile(payload)
-        : await apiRequest("/api/artists/me", { method: "PUT", auth: true, body: payload });
-      render();
-      showStatus(statuses.detail, isDemoSession
-        ? "Trang chi ti?t ngh? s? ð? ðý?c lýu trong tr?nh duy?t."
-        : "Trang chi ti?t ngh? s? ð? ðý?c c?p nh?t.", false);
-    } catch (error) {
-      showStatus(statuses.detail, error.message || "Không th? lýu trang chi ti?t ngh? s?.", true);
-    } finally {
-      setBusy(detailForm, false);
-    }
-  });
-
-  document.getElementById("artist-password-open").addEventListener("click", function () {
-    passwordForm.reset();
-    statuses.password.hidden = true;
-    passwordDialog.showModal();
-    document.getElementById("artist-current-password").focus();
-  });
-  document.querySelectorAll("[data-close-artist-password]").forEach(function (button) {
-    button.addEventListener("click", function () { passwordDialog.close(); });
-  });
-  passwordDialog.addEventListener("click", function (event) {
-    if (event.target === passwordDialog) passwordDialog.close();
-  });
-  passwordForm.addEventListener("submit", async function (event) {
-    event.preventDefault();
-    if (!passwordForm.reportValidity()) return;
-    const oldPassword = document.getElementById("artist-current-password").value;
-    const newPassword = document.getElementById("artist-new-password").value;
-    const confirmation = document.getElementById("artist-confirm-password").value;
-    if (newPassword !== confirmation) {
-      showStatus(statuses.password, "M?t kh?u xác nh?n không kh?p.", true);
-      return;
-    }
-    if (isDemoSession) {
-      showStatus(statuses.password, "Ð?i m?t kh?u c?n k?t n?i backend; thao tác này ðang t?t trong b?n demo.", true);
-      return;
-    }
-    setBusy(passwordForm, true);
-    try {
-      await changePassword(oldPassword, newPassword);
-      passwordForm.reset();
-      passwordDialog.close();
-      goToLogin("artist-account.html", "login.html");
-    } catch (error) {
-      showStatus(statuses.password, error.message || "Không th? ð?i m?t kh?u.", true);
-    } finally {
-      setBusy(passwordForm, false);
-    }
-  });
-
-  document.querySelectorAll("[data-close-artist-logout]").forEach(function (button) {
-    button.addEventListener("click", function () { logoutDialog.close(); });
-  });
-  logoutDialog.addEventListener("click", function (event) {
-    if (event.target === logoutDialog) logoutDialog.close();
-  });
-  document.getElementById("artist-logout-confirm").addEventListener("click", async function (event) {
-    event.currentTarget.disabled = true;
-    if (isDemoSession) window.endArtistDemoSession();
-    else await logoutAndWait();
-    window.location.replace("index.html");
-  });
-
-  navigationLinks.forEach(function (link) {
-    link.addEventListener("click", function (event) {
-      if (link.getAttribute("href") === "#artist-sign-out") {
+  function renderActivities(notifications) {
+    const list = document.querySelector("[data-activity-list]");
+    list.replaceChildren();
+    const summary = document.querySelector("[data-activity-summary]");
+    const unread = notifications.filter(function (row) { return !Boolean(valueOf(row, "isRead")); }).length;
+    if (summary) summary.textContent = unread ? unread + " thÃ´ng bÃ¡o chÆ°a Ä‘á»c" : (notifications.length ? "Táº¥t cáº£ thÃ´ng bÃ¡o Ä‘Ã£ Ä‘á»c" : "ChÆ°a cÃ³ thÃ´ng bÃ¡o má»›i");
+    notifications.slice(0, 5).forEach(function (notification) {
+      const item = document.createElement("li");
+      if (!Boolean(valueOf(notification, "isRead"))) item.classList.add("is-unread");
+      const link = document.createElement("a");
+      link.className = "artist-panel-activity-link";
+      link.href = valueOf(notification, "targetUrl") || "../noti.html";
+      const icon = document.createElement("span");
+      icon.className = "artist-panel-activity-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = valueOf(notification, "type") === "PostLike" ? "â™¥" : "â€¢";
+      const text = document.createElement("span");
+      text.className = "artist-panel-activity-copy";
+      text.textContent = valueOf(notification, "message") || valueOf(notification, "title") || "ThÃ´ng bÃ¡o";
+      const time = document.createElement("time");
+      time.className = "artist-panel-activity-time";
+      time.textContent = formatDate(valueOf(notification, "createdAt"));
+      link.append(icon, text, time);
+      link.addEventListener("click", async function (event) {
+        if (Boolean(valueOf(notification, "isRead"))) return;
         event.preventDefault();
-        logoutDialog.showModal();
-        return;
+        try {
+          await apiRequest("/api/users/me/notifications/" + encodeURIComponent(valueOf(notification, "notificationId")) + "/read", { method: "PATCH", auth: true });
+        } catch (error) { console.warn("KhÃ´ng cáº­p nháº­t Ä‘Æ°á»£c thÃ´ng bÃ¡o:", error); }
+        window.location.assign(link.href);
+      });
+      item.appendChild(link);
+      list.appendChild(item);
+    });
+  }
+
+  function renderPost(post) {
+    const card = document.createElement("article");
+    card.className = "artist-panel-post-card";
+    const mediaWrap = document.createElement("div");
+    mediaWrap.className = "artist-panel-post-media";
+    const media = Array.isArray(valueOf(post, "media")) ? valueOf(post, "media") : [];
+    const firstMedia = media[0];
+    const source = mediaUrl(valueOf(firstMedia, "mediaUrl"));
+    if (source) {
+      const isVideo = String(valueOf(firstMedia, "mediaType") || "").toLowerCase() === "video";
+      const preview = document.createElement(isVideo ? "video" : "img");
+      preview.src = source;
+      preview.alt = isVideo ? "Video bÃ i viáº¿t" : "áº¢nh bÃ i viáº¿t";
+      preview.loading = "lazy";
+      if (isVideo) {
+        preview.controls = true;
+        preview.preload = "metadata";
       }
-      navigationLinks.forEach(function (item) {
-        item.classList.toggle("is-active", item === link);
-        if (item === link) item.setAttribute("aria-current", "location");
-        else item.removeAttribute("aria-current");
+      mediaWrap.appendChild(preview);
+    } else {
+      const placeholder = document.createElement("span");
+      placeholder.textContent = "HÃ¬nh bÃ i viáº¿t";
+      mediaWrap.appendChild(placeholder);
+    }
+
+    const likes = document.createElement("span");
+    likes.className = "artist-panel-like-badge";
+    likes.textContent = "â™¥ " + formatCount(valueOf(post, "likeCount"));
+    mediaWrap.appendChild(likes);
+
+    const title = document.createElement("p");
+    title.className = "artist-panel-post-title";
+    title.textContent = String(valueOf(post, "content") || "").trim() || "BÃ i viáº¿t hÃ¬nh áº£nh";
+    const meta = document.createElement("div");
+    meta.className = "artist-panel-post-meta";
+    const date = document.createElement("time");
+    date.textContent = formatDate(valueOf(post, "createdAt"));
+    const comments = document.createElement("span");
+    comments.textContent = formatCount(valueOf(post, "commentCount")) + " bÃ¬nh luáº­n";
+    meta.append(date, comments);
+    card.append(mediaWrap, title, meta);
+    return card;
+  }
+
+  async function loadDashboard() {
+    if (typeof apiRequest !== "function") throw new Error("KhÃ´ng khá»Ÿi táº¡o Ä‘Æ°á»£c káº¿t ná»‘i API.");
+    setStatus("Äang táº£i sá»‘ liá»‡u cá»™ng Ä‘á»“ng vÃ  bÃ i viáº¿t...", false);
+    const artist = await apiRequest("/api/artists/me", { auth: true });
+    const name = String(valueOf(artist, "name") || artistName());
+    renderIdentity(name);
+
+    const communities = await apiRequest("/api/communities", { auth: true });
+    if (!Array.isArray(communities)) throw new Error("Dá»¯ liá»‡u cá»™ng Ä‘á»“ng khÃ´ng há»£p lá»‡.");
+    const community = communities.find(function (item) {
+      return Number(valueOf(item, "artistId")) === Number(valueOf(artist, "id"));
+    });
+    if (!community) throw new Error("ChÆ°a tÃ¬m tháº¥y cá»™ng Ä‘á»“ng Ä‘Æ°á»£c liÃªn káº¿t vá»›i tÃ i khoáº£n nghá»‡ sÄ©.");
+
+    const communityId = valueOf(community, "id");
+    const posts = await apiRequest(
+      "/api/communities/" + encodeURIComponent(communityId) + "/posts?section=Artist",
+      { auth: true }
+    );
+    if (!Array.isArray(posts)) throw new Error("Dá»¯ liá»‡u bÃ i viáº¿t khÃ´ng há»£p lá»‡.");
+    const artistPosts = posts.filter(function (post) {
+      return String(valueOf(post, "section") || "").toLowerCase() === "artist";
+    }).sort(function (a, b) {
+      return new Date(valueOf(b, "createdAt")) - new Date(valueOf(a, "createdAt"));
+    });
+
+    document.querySelector("[data-member-count]").textContent = formatCount(valueOf(community, "memberCount"));
+    document.querySelector("[data-post-count]").textContent = formatCount(artistPosts.length);
+    const postList = document.querySelector("[data-recent-posts]");
+    postList.replaceChildren();
+    artistPosts.slice(0, 3).forEach(function (post) { postList.appendChild(renderPost(post)); });
+    document.querySelector("[data-posts-empty]").hidden = artistPosts.length > 0;
+    const notifications = await apiRequest("/api/users/me/notifications?limit=10", { auth: true });
+    renderActivities(Array.isArray(notifications) ? notifications : []);
+    const events = await apiRequest("/api/artists/me/events", { auth: true });
+    renderEvents(Array.isArray(events) ? events : [], String(valueOf(artist, "slug") || ""));
+    setStatus("", false);
+  }
+
+  function renderEvents(events, slug) {
+    const list = document.querySelector("[data-upcoming-events]");
+    if (!list) return;
+    list.replaceChildren();
+    events.forEach(function (event) {
+      const card = document.createElement("a");
+      card.className = "artist-panel-event-card";
+      card.href = "../artist-detail.html?artist=" + encodeURIComponent(slug) + "&event=" + encodeURIComponent(valueOf(event, "eventId"));
+      const title = document.createElement("strong");
+      title.textContent = valueOf(event, "title") || "Hoáº¡t Ä‘á»™ng nghá»‡ sÄ©";
+      const date = document.createElement("time");
+      date.textContent = valueOf(event, "date") || "ChÆ°a cáº­p nháº­t thá»i gian";
+      const description = document.createElement("span");
+      description.textContent = valueOf(event, "description") || "";
+      card.append(title, date, description);
+      list.appendChild(card);
+    });
+    const empty = document.querySelector("[data-events-empty]");
+    if (empty) empty.hidden = events.length > 0;
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    const name = artistName();
+    renderIdentity(name);
+    renderActivities([]);
+
+    const page = document.querySelector(".artist-panel-page");
+    const sidebarToggle = document.querySelector("[data-sidebar-toggle]");
+    sidebarToggle.addEventListener("click", function () {
+      const expanded = sidebarToggle.getAttribute("aria-expanded") !== "true";
+      sidebarToggle.setAttribute("aria-expanded", String(expanded));
+      page.classList.toggle("is-nav-open", expanded);
+    });
+    document.querySelectorAll(".artist-panel-nav a").forEach(function (link) {
+      link.addEventListener("click", function () {
+        page.classList.remove("is-nav-open");
+        sidebarToggle.setAttribute("aria-expanded", "false");
       });
     });
+    page.addEventListener("click", function (event) {
+      if (page.classList.contains("is-nav-open") && event.target === page) {
+        page.classList.remove("is-nav-open");
+        sidebarToggle.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    const notificationButton = document.querySelector("[data-notification-toggle]");
+    const notificationPopover = document.querySelector("[data-notification-popover]");
+    notificationButton.addEventListener("click", function () {
+      const expanded = notificationButton.getAttribute("aria-expanded") !== "true";
+      notificationButton.setAttribute("aria-expanded", String(expanded));
+      notificationPopover.hidden = !expanded;
+    });
+    document.addEventListener("click", function (event) {
+      if (!event.target.closest(".artist-panel-notification-wrap")) {
+        notificationButton.setAttribute("aria-expanded", "false");
+        notificationPopover.hidden = true;
+      }
+    });
+
+    document.querySelector("[data-panel-search]").addEventListener("submit", function (event) {
+      event.preventDefault();
+      const query = document.querySelector("#artist-panel-search-input").value.trim();
+      const target = new URL("community.html", window.location.href);
+      if (query) target.searchParams.set("q", query);
+      window.location.assign(target.href);
+    });
+
+    document.querySelector("[data-artist-logout]").addEventListener("click", async function (event) {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        await logoutAndWait();
+      } catch (error) {
+        button.disabled = false;
+        setStatus(error.message || "KhÃ´ng thá»ƒ Ä‘Äƒng xuáº¥t.", true);
+        return;
+      }
+      window.location.replace("../login.html");
+    });
+
+    loadDashboard().catch(function (error) {
+      setStatus(error.message || "KhÃ´ng thá»ƒ táº£i dá»¯ liá»‡u tá»•ng quan.", true);
+      document.querySelector("[data-member-count]").textContent = "â€”";
+      document.querySelector("[data-post-count]").textContent = "â€”";
+    });
   });
-});
+})();

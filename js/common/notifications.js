@@ -1,162 +1,159 @@
 (function () {
-  const STORAGE_KEY = "owniverse_notifications";
+  "use strict";
+  let rows = [];
+  let errorMessage = "";
 
-  function getNotifications() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      const notifications = saved ? JSON.parse(saved) : [];
-      if (!Array.isArray(notifications)) return [];
-      return notifications.filter(function (notification) {
-        return notification && typeof notification === "object";
-      }).sort(function (a, b) {
-        return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
-      });
-    } catch (error) {
-      console.warn("Không thể đọc danh sách thông báo:", error);
-      return [];
-    }
+  function value(item, key) {
+    if (!item || typeof item !== "object") return undefined;
+    const actual = Object.keys(item).find(function (name) { return name.toLowerCase() === key.toLowerCase(); });
+    return actual ? item[actual] : undefined;
   }
 
-  function createNotificationItem(notification) {
+  async function load() {
+    if (typeof apiRequest !== "function" || !isLoggedIn()) {
+      rows = [];
+      errorMessage = "Hãy đăng nhập để xem thông báo.";
+      render();
+      return;
+    }
+    try {
+      const result = await apiRequest("/api/users/me/notifications?limit=100", { auth: true });
+      rows = Array.isArray(result) ? result : [];
+      errorMessage = "";
+    } catch (error) {
+      rows = [];
+      errorMessage = error.message || "Không tải được thông báo.";
+    }
+    render();
+  }
+
+  function hrefOf(notification) {
+    const path = String(value(notification, "targetUrl") || "");
+    try {
+      const url = new URL(path || "noti.html", window.location.origin);
+      return url.origin === window.location.origin ? url.href : new URL("noti.html", window.location.href).href;
+    } catch (error) { return "noti.html"; }
+  }
+
+  function makeItem(notification, compact) {
     const item = document.createElement("li");
     item.className = "site-header__notification-item";
-
+    const isRead = Boolean(value(notification, "isRead"));
+    if (!isRead) item.classList.add("is-unread");
+    const link = document.createElement("a");
+    link.className = "site-header__notification-link";
+    link.href = hrefOf(notification);
     const title = document.createElement("strong");
     title.className = "site-header__notification-item-title";
-    title.textContent = notification.title || "Thông báo";
-    item.appendChild(title);
-
+    title.textContent = value(notification, "title") || "Thông báo";
     const message = document.createElement("p");
     message.className = "site-header__notification-item-message";
-    message.textContent = notification.message || notification.body || "";
-    item.appendChild(message);
-
-    if (notification.createdAt) {
-      const date = new Date(notification.createdAt);
+    message.textContent = value(notification, "message") || "";
+    link.append(title, message);
+    if (!compact && value(notification, "createdAt")) {
+      const date = new Date(value(notification, "createdAt"));
       if (!Number.isNaN(date.getTime())) {
         const time = document.createElement("time");
-        time.className = "site-header__notification-item-time";
         time.dateTime = date.toISOString();
         time.textContent = date.toLocaleString("vi-VN");
-        item.appendChild(time);
+        link.appendChild(time);
       }
     }
-
+    link.addEventListener("click", async function (event) {
+      const id = value(notification, "notificationId");
+      if (isRead || !id) return;
+      event.preventDefault();
+      try {
+        await apiRequest("/api/users/me/notifications/" + encodeURIComponent(id) + "/read", { method: "PATCH", auth: true });
+      } catch (error) { console.warn("Không thể cập nhật thông báo đã đọc", error); }
+      window.location.assign(link.href);
+    });
+    item.appendChild(link);
     return item;
   }
 
-  function renderList(list, notifications) {
+  function renderList(list, items, compact) {
+    if (!list) return;
     list.replaceChildren();
-    if (notifications.length === 0) {
+    if (!items.length) {
       const empty = document.createElement("li");
       empty.className = "site-header__notification-empty";
-      empty.textContent = "Không có thông báo";
+      empty.textContent = errorMessage || "Không có thông báo";
       list.appendChild(empty);
       return;
     }
-
-    notifications.forEach(function (notification) {
-      list.appendChild(createNotificationItem(notification));
-    });
+    items.forEach(function (row) { list.appendChild(makeItem(row, compact)); });
   }
 
-  function renderAllNotifications() {
-    const list = document.querySelector("[data-notification-list]");
-    if (list) renderList(list, getNotifications());
+  function markAllButton(container, className) {
+    let button = container.querySelector("[data-notification-mark-all]");
+    if (!button) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.dataset.notificationMarkAll = "";
+      button.className = className;
+      button.textContent = "Đánh dấu tất cả đã đọc";
+      container.appendChild(button);
+      button.addEventListener("click", async function () {
+        button.disabled = true;
+        try {
+          await apiRequest("/api/users/me/notifications/read-all", { method: "POST", auth: true });
+          rows = rows.map(function (row) { return Object.assign({}, row, { isRead: true }); });
+          render();
+        } catch (error) {
+          errorMessage = error.message || "Không thể cập nhật thông báo.";
+          render();
+        } finally { button.disabled = false; }
+      });
+    }
+    button.hidden = !rows.some(function (row) { return !Boolean(value(row, "isRead")); });
   }
 
-  function initNotificationMenu() {
+  function render() {
+    const pageList = document.querySelector("[data-notification-list]");
+    renderList(pageList, rows, false);
+    const page = document.querySelector(".notifications-page");
+    if (page) markAllButton(page, "notifications-mark-all");
+
+    const popover = document.querySelector("[data-notification-popover]");
+    if (popover) {
+      renderList(popover.querySelector("[data-artist-notification-list]"), rows.slice(0, 5), true);
+      markAllButton(popover, "artist-panel-notification-mark-all");
+    }
+    const unreadCount = rows.filter(function (row) { return !Boolean(value(row, "isRead")); }).length;
+    const trigger = document.querySelector("[data-notification-toggle]");
+    if (trigger) trigger.setAttribute("aria-label", unreadCount ? "Thông báo, " + unreadCount + " chưa đọc" : "Thông báo");
+    const badge = document.querySelector("[data-notification-count]");
+    if (badge) badge.textContent = String(unreadCount);
+
     const actions = document.querySelector(".site-header__actions");
     const cartLink = actions && actions.querySelector('a[href="cart.html"]');
-    if (!actions || !cartLink) return;
-
-    let menu = actions.querySelector(".site-header__notification-menu");
-    if (!menu) {
-      menu = document.createElement("div");
-      menu.className = "site-header__notification-menu";
-      actions.insertBefore(menu, cartLink);
-    }
-
-    let trigger = menu.querySelector(".site-header__notification-trigger");
-    if (!trigger) {
-      trigger = document.createElement("button");
-      trigger.className = "site-header__notification-trigger";
-      trigger.type = "button";
-      trigger.setAttribute("aria-label", "Thông báo");
-      trigger.setAttribute("aria-expanded", "false");
-      trigger.setAttribute("aria-controls", "site-header__notification-dropdown");
-      trigger.innerHTML =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
-        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-        '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>' +
-        '<path d="M10 21h4"></path></svg><span class="site-header__notification-indicator" hidden></span>';
-      menu.appendChild(trigger);
-    }
-
-    let dropdown = menu.querySelector(".site-header__notification-dropdown");
-    if (!dropdown) {
-      dropdown = document.createElement("section");
-      dropdown.className = "site-header__notification-dropdown";
-      dropdown.id = "site-header__notification-dropdown";
-      dropdown.setAttribute("aria-label", "Thông báo gần đây");
-      dropdown.hidden = true;
-      dropdown.innerHTML =
-        '<div class="site-header__notification-heading"><h2>Thông báo</h2></div>' +
-        '<ul class="site-header__notification-list" data-recent-notifications></ul>' +
-        '<a class="site-header__notification-all" href="noti.html">Xem tất cả</a>';
-      menu.appendChild(dropdown);
-    }
-
-    function refreshNotifications() {
-      const notifications = getNotifications();
-      renderList(dropdown.querySelector("[data-recent-notifications]"), notifications.slice(0, 5));
-      trigger.querySelector(".site-header__notification-indicator").hidden = notifications.length === 0;
-      const label = notifications.length
-        ? "Thông báo, " + notifications.length + " thông báo"
-        : "Thông báo";
-      trigger.setAttribute("aria-label", label);
-    }
-
-    function setOpen(open) {
-      if (open && window.matchMedia("(max-width: 480px)").matches) {
-        dropdown.style.setProperty(
-          "--notification-dropdown-top",
-          trigger.getBoundingClientRect().bottom + 8 + "px"
-        );
+    if (actions && cartLink) {
+      let menu = actions.querySelector(".site-header__notification-menu");
+      if (!menu) {
+        menu = document.createElement("div");
+        menu.className = "site-header__notification-menu";
+        menu.innerHTML = '<button class="site-header__notification-trigger" type="button" aria-label="Thông báo" aria-expanded="false">♧<span class="site-header__notification-indicator" hidden></span></button><section class="site-header__notification-dropdown" aria-label="Thông báo gần đây" hidden><div class="site-header__notification-heading"><h2>Thông báo</h2></div><ul class="site-header__notification-list" data-recent-notifications></ul><a class="site-header__notification-all" href="noti.html">Xem tất cả</a></section>';
+        actions.insertBefore(menu, cartLink);
+        const button = menu.querySelector(".site-header__notification-trigger");
+        const dropdown = menu.querySelector(".site-header__notification-dropdown");
+        button.addEventListener("click", function () { dropdown.hidden = !dropdown.hidden; });
+        document.addEventListener("click", function (event) { if (!menu.contains(event.target)) dropdown.hidden = true; });
       }
-      dropdown.hidden = !open;
-      trigger.setAttribute("aria-expanded", String(open));
-      if (open) refreshNotifications();
+      const button = menu.querySelector(".site-header__notification-trigger");
+      const indicator = button.querySelector(".site-header__notification-indicator");
+      const dropdown = menu.querySelector(".site-header__notification-dropdown");
+      indicator.hidden = unreadCount === 0;
+      renderList(dropdown.querySelector("[data-recent-notifications]"), rows.slice(0, 5), true);
+      markAllButton(dropdown, "site-header__notification-mark-all");
     }
-
-    trigger.addEventListener("click", function () {
-      setOpen(dropdown.hidden);
-    });
-    document.addEventListener("click", function (event) {
-      if (!menu.contains(event.target)) setOpen(false);
-    });
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && !dropdown.hidden) {
-        setOpen(false);
-        trigger.focus();
-      }
-    });
-    window.addEventListener("storage", function (event) {
-      if (event.key === STORAGE_KEY || event.key === null) refreshNotifications();
-    });
-
-    refreshNotifications();
   }
 
   function init() {
-    initNotificationMenu();
-    renderAllNotifications();
+    load();
+    const trigger = document.querySelector("[data-notification-toggle]");
+    if (trigger) trigger.addEventListener("click", load);
   }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init, { once: true });
-  } else {
-    init();
-  }
-  window.addEventListener("storage", renderAllNotifications);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
+  else init();
 })();

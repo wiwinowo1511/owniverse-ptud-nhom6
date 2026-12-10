@@ -1,22 +1,15 @@
-# Backend API: quản trị danh mục, sản phẩm, giỏ hàng và đơn hàng
+# Backend API: sản phẩm, giỏ hàng, đơn hàng và tin tức
 
-Backend dùng ASP.NET Minimal API, Dapper và Npgsql; PostgreSQL là nguồn dữ liệu chuẩn. Khởi chạy API từ thư mục dự án:
+Backend dùng ASP.NET Minimal API, Npgsql và PostgreSQL. Đặt connection string trong cấu hình bảo mật qua `ConnectionStrings__Owniverse`; không commit thông tin truy cập database. Khởi chạy từ thư mục dự án:
 
 ```powershell
 Set-Location .\backend\OwniverseApi
 dotnet run
 ```
 
-Với launch profile hiện tại, API chạy tại `http://localhost:5055`; môi trường triển khai có thể chỉ định cổng bằng biến `PORT`. Trước tiên tạo database `Owniverse`, sau đó kết nối `psql` tới database đó và chạy `database/create-database-postgresql.sql` (tạo bảng) cùng `database/seed-data-postgresql.sql` (dữ liệu mẫu). Script schema chỉ dùng cho database mới; không chạy trên database đã có schema hoặc dữ liệu cần giữ. Cấu hình chuỗi kết nối ứng dụng bằng `ConnectionStrings__Owniverse`; không commit thông tin xác thực. Các request ghi qua API được lưu bằng transaction PostgreSQL trước khi trả phản hồi thành công.
+Các bảng cần thiết phải được khởi tạo trước khi gọi API. Để bật phần tin tức, chạy `database/news-postgresql.sql`, sau đó `database/seed-news-articles-postgresql.sql` trên PostgreSQL/Neon. File seed có thể chạy lặp lại và chỉ tạo bài viết ở trạng thái `draft`; tải ảnh lên, cập nhật URL, rồi xuất bản sau khi duyệt. Mỗi request thay đổi dữ liệu của các module hiện có được ghi trong transaction trước khi phản hồi thành công.
 
-Trang admin mặc định dùng API production. Để dùng backend local từ trình duyệt, đặt API base trước khi tải trang:
-
-```js
-localStorage.setItem("owniverse_api_base", "http://localhost:5055");
-location.reload();
-```
-
-Mọi API quản trị yêu cầu token admin trong header `Authorization: Bearer <token>`.
+Với database đã có dữ liệu, chạy `database/migration-wishlist-product-catalog-ids-postgresql.sql` một lần để ánh xạ wishlist cũ sang ProductId trong database, và `database/migration-product-image-case-postgresql.sql` để sửa các đường dẫn ảnh sai chữ hoa/thường.
 
 Các API giỏ hàng và đơn hàng yêu cầu tài khoản khách hàng đã đăng nhập. Gửi token nhận được từ `POST /api/auth/login` trong header:
 
@@ -57,10 +50,25 @@ Sản phẩm cần tham chiếu nghệ sĩ đã liên kết với tài khoản v
 |---|---|---|
 | `GET` | `/api/products` | Danh sách sản phẩm đang bán |
 | `GET` | `/api/products/{id}` | Chi tiết sản phẩm |
+| `GET` | `/api/products/catalog/{catalogId}` | Chi tiết sản phẩm theo ID ổn định trong `products.js` |
 
 `GET /api/products` hỗ trợ các query tùy chọn `q`, `artistId`, `categoryId`, `minPrice`, `maxPrice` và `sort` (`price-asc`, `price-desc`, `name-asc`). Ví dụ: `/api/products?q=hoodie&artistId=1&sort=price-asc`.
 
 Thông tin sản phẩm gồm ID, tên, mô tả, giá VND, nghệ sĩ, danh mục, ảnh, tổng tồn kho và các biến thể (`id`, `sku`, `name`, `stock`). Sản phẩm ẩn không xuất hiện trong API công khai.
+
+## Tin tức
+
+Các endpoint tin tức chỉ đọc từ `public.v_news_published`, vì vậy bài nháp, bài lưu trữ, bài chưa đến ngày xuất bản và bài thuộc danh mục không hoạt động sẽ không được trả về.
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| `GET` | `/api/news?category=<slug>&page=1&pageSize=6` | Danh sách bài đã xuất bản, lọc và phân trang |
+| `GET` | `/api/news/{id}` | Chi tiết bài viết; trả `404` nếu không tìm thấy |
+| `GET` | `/api/news/{id}/related?limit=3` | Tối đa ba bài liên quan |
+
+Danh sách trả về `{ items, page, pageSize, totalItems, totalPages }`. Mỗi bài gồm `id`, `slug`, `title`, `excerpt`, `thumbnailUrl`, `thumbnailAlt`, `publishedAt`, `categorySlug` và `categoryName`. Chi tiết bổ sung `content`, `coverUrl`, `coverAlt`, `authorName` và `readingMinutes`. Nội dung `content` dùng các khối văn bản phân tách bằng dòng trống; `## Tiêu đề` tạo tiêu đề phụ, còn `![mô tả](URL)` tạo ảnh minh họa.
+
+Seed bốn bài mẫu ở trạng thái `draft`; chỉ quản trị viên nên duyệt ảnh/nội dung và cập nhật trạng thái cùng `published_at` trong PostgreSQL để chúng xuất hiện công khai. Hiện chưa có API CRUD tin tức.
 
 ## Giỏ hàng
 
