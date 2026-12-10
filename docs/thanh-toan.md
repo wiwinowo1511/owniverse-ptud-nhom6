@@ -78,7 +78,7 @@ Các thông tin về cấu trúc thư mục, endpoint và schema thực tế ph�
 
 ### 3.1. Phương thức thanh toán
 
-Sử dụng SePay Bank Webhook. Giai đoạn kiểm thử hiện dùng ảnh QR VietinBank tĩnh do chủ tài khoản cung cấp.
+Sử dụng SePay Bank Webhook với QR VietinBank được tạo riêng cho từng payment attempt.
 
 Mô hình hoạt động:
 
@@ -104,7 +104,7 @@ Backend kiểm tra đơn hàng, lấy tổng tiền từ Database và tạo Paym
 
 **Bước 3: Hiển thị thông tin chuyển khoản**
 
-Frontend hiển thị QR VietinBank tĩnh và thông tin tài khoản nhận. QR không chứa số tiền hoặc nội dung đơn cụ thể; người dùng phải nhập đúng số tiền và `paymentCode` được hiển thị cạnh QR làm nội dung chuyển khoản.
+Frontend tạo QR VietinBank theo số tiền và `paymentCode` do backend trả về. Ảnh QR được tạo qua `vietqr.app`; URL tạo ảnh chứa số tài khoản nhận, số tiền và mã thanh toán. Khi quét, ứng dụng ngân hàng được điền sẵn số tiền và nội dung riêng cho payment attempt.
 
 **Bước 4: Chuyển khoản**
 
@@ -114,7 +114,7 @@ Người dùng quét mã QR và xác nhận chuyển tiền trong ứng dụng n
 
 SePay gửi thông tin giao dịch về Backend Owniverse.
 
-Với luồng QR VietinBank tĩnh hiện tại, hãy dùng **SePay Bank Webhooks**, không dùng IPN của Cổng thanh toán. Cấu hình URL `https://owniverse-api.onrender.com/api/webhooks/sepay`, chọn xác thực **HMAC-SHA256**, và lưu cùng Secret Key vào biến Render `SePay__BankWebhookSecret`. Đặt `SePay__AccountNumber` thành số tài khoản nhận tiền.
+Với luồng QR VietinBank hiện tại, hãy dùng **SePay Bank Webhooks**, không dùng IPN của Cổng thanh toán. Cấu hình URL `https://owniverse-api.onrender.com/api/webhooks/sepay`, chọn xác thực **HMAC-SHA256**, và lưu cùng Secret Key vào biến Render `SePay__BankWebhookSecret`. Đặt `SePay__AccountNumber` thành số tài khoản nhận tiền.
 
 Bật nhận diện mã thanh toán trong SePay với tiền tố `SEVQR`, hậu tố số dài 5–14 ký tự để SePay điền trường `code`. Backend tạo mã theo đúng cấu trúc này và handler đối chiếu nguyên mã SePay trích xuất với mã thanh toán của đơn hàng. Các đơn cũ có mã dạng `SEVQR SP...` cần tạo lại mã thanh toán theo cấu hình mới.
 

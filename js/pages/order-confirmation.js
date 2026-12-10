@@ -5,6 +5,7 @@
   const POLL_INTERVAL_MS = 3000;
   const BANK = {
     name: "VietinBank",
+    bankCode: "ICB",
     accountNumber: "106889040750",
     accountName: "NGUYEN THI ANH HANG"
   };
@@ -22,6 +23,8 @@
     const message = document.getElementById("confirmation-message");
     const paymentPanel = document.getElementById("bank-transfer-panel");
     const paymentNote = document.getElementById("payment-status-note");
+    const qrImage = document.querySelector(".ow-bank-qr-image");
+    const qrError = document.getElementById("bank-qr-error");
     const retryButton = document.getElementById("payment-retry");
     const checkButton = document.getElementById("payment-check");
     let orderCode = "";
@@ -43,6 +46,30 @@
 
     function setText(id, value) {
       document.getElementById(id).textContent = String(value == null ? "" : value);
+    }
+
+    function renderPaymentQr(amount, code) {
+      const qrUrl = new URL("https://vietqr.app/img");
+      qrUrl.searchParams.set("acc", BANK.accountNumber);
+      qrUrl.searchParams.set("bank", BANK.bankCode);
+      qrUrl.searchParams.set("amount", String(Number(amount)));
+      qrUrl.searchParams.set("des", code);
+      qrUrl.searchParams.set("template", "compact");
+      qrUrl.searchParams.set("showinfo", "true");
+      qrUrl.searchParams.set("fullacc", "true");
+      qrUrl.searchParams.set("holder", BANK.accountName);
+
+      qrImage.hidden = true;
+      qrImage.style.display = "none";
+      qrError.hidden = true;
+      qrImage.onload = function () {
+        qrImage.hidden = false;
+        qrImage.style.display = "";
+      };
+      qrImage.onerror = function () {
+        qrError.hidden = false;
+      };
+      qrImage.src = qrUrl.toString();
     }
 
     function stopPolling() {
@@ -188,6 +215,7 @@
         setText("bank-amount", formatMoney(payment.amount));
         setText("bank-order-code", orderCode);
         setText("bank-payment-code", paymentCode);
+        renderPaymentQr(payment.amount, paymentCode);
         pollingStopped = false;
         renderExpiry(payment.expiresAt);
         paymentPanel.hidden = false;

@@ -131,7 +131,7 @@
           </div>
           <div class="ow-bank-transfer-layout">
             <div class="ow-bank-qr-frame">
-              <img class="ow-bank-qr-image" src="images/payments/vietinbank-qr.png" alt="Mã QR tài khoản VietinBank nhận chuyển khoản OWNIVERSE">
+              <img class="ow-bank-qr-image" alt="Mã QR VietinBank điền sẵn số tiền và nội dung chuyển khoản riêng cho đơn hàng">
             </div>
             <div class="ow-bank-transfer-info">
               <dl class="ow-bank-details" id="bank-details">
@@ -173,7 +173,8 @@
                   </button>
                 </div>
               </div>
-              <p class="ow-bank-qr-note">QR chỉ chứa thông tin tài khoản, không tự điền số tiền hoặc mã đơn. Hãy kiểm tra kỹ trước khi chuyển khoản.</p>
+              <p id="bank-qr-error" class="ow-bank-qr-note" hidden>Không tải được QR động. Vui lòng dùng nút sao chép để nhập đúng số tiền và nội dung chuyển khoản hiển thị bên cạnh.</p>
+              <p class="ow-bank-qr-note">Quét QR để tự điền số tiền và mã chuyển khoản riêng của đơn hàng. Vui lòng kiểm tra thông tin trước khi xác nhận.</p>
             </div>
           </div>
           <div class="ow-payment-status" data-payment-state="pending">
