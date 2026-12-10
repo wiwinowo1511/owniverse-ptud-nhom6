@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>Xem trước đơn hàng | OWNIVERSE</title>
+  <title>Thanh toán đơn hàng | OWNIVERSE</title>
   <link rel="icon" href="images/icons/favicon.ico" sizes="any">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,10 +13,27 @@
   <link rel="stylesheet" href="css/chuanHeader.css">
   <link rel="stylesheet" href="css/chuanFooter.css">
   <link rel="stylesheet" href="css/pages/checkout.css">
+  <link rel="stylesheet" href="css/pages/galaxy-theme.css">
   <script src="js/auth/auth.js"></script>
   <script src="js/common/auth-guard.js"></script>
 </head>
 <body class="checkout-theme">
+<div class="ow-galaxy-scene" aria-hidden="true">
+  <div class="ow-galaxy-space" data-galaxy-space>
+    <canvas class="ow-galaxy-stars"></canvas>
+    <div class="ow-galaxy-nebula"></div>
+    <div class="ow-galaxy-dust"></div>
+    <div class="ow-galaxy-streak"></div>
+    <div class="ow-galaxy-streak ow-galaxy-streak--second"></div>
+    <div class="ow-starfield ow-starfield--distant"></div>
+    <div class="ow-starfield ow-starfield--bright"></div>
+  </div>
+  <div class="ow-horizon-planet">
+    <canvas class="ow-planet"></canvas>
+    <canvas class="ow-planet-sparkles"></canvas>
+  </div>
+  <div class="ow-galaxy-horizon"></div>
+</div>
 <header class="site-header">
     <div class="container site-header__inner">
 
@@ -81,47 +98,88 @@
 <main class="ow-confirmation" id="main-content">
   <div class="ow-checkout-container">
     <nav class="ow-breadcrumb" aria-label="Đường dẫn trang">
-      <a href="index.html">TRANG CHỦ</a><span aria-hidden="true">›</span>
-      <a href="cart.html">GIỎ HÀNG</a><span aria-hidden="true">›</span>
-      <a href="checkout.html">THANH TOÁN</a><span aria-hidden="true">›</span>
-      <span aria-current="page">XÁC NHẬN ĐƠN HÀNG</span>
+      <a href="index.html">Trang Chủ</a><span aria-hidden="true">›</span>
+      <a href="cart.html">Giỏ Hàng</a><span aria-hidden="true">›</span>
+      <a href="checkout.html">Thanh Toán</a><span aria-hidden="true">›</span>
+      <span aria-current="page">Xác Nhận Đơn Hàng</span>
     </nav>
     <article class="ow-confirm-card">
-      <span class="ow-confirm-status" id="preview-status">THÔNG TIN ĐƠN HÀNG</span>
-      <h1 id="preview-title">Thông tin đơn hàng</h1>
-      <p id="preview-intro">Đang tải thông tin đơn hàng...</p>
-      <div id="preview-warning" class="ow-confirm-warning" hidden>
-        <strong>Lưu ý:</strong> Đây là bản xem trước phía frontend; đơn hàng chưa được lưu vào hệ thống.
+      <div class="ow-confirm-heading">
+        <span class="ow-confirm-status" id="order-status">ĐANG TẢI ĐƠN HÀNG</span>
+        <h1 id="order-title">Thông tin đơn hàng</h1>
+        <p id="order-intro">Đang tải thông tin đơn hàng...</p>
+        <div id="confirmation-message" class="ow-confirm-warning" role="alert" hidden></div>
       </div>
-      <section id="bank-transfer-panel" class="ow-bank-transfer" hidden aria-labelledby="bank-transfer-title">
-        <h2 id="bank-transfer-title">Thanh toán chuyển khoản</h2>
-        <p>Đơn hàng đang chờ thanh toán. Vui lòng chỉ chuyển khoản khi thông tin tài khoản và mã QR được hiển thị.</p>
-        <div class="ow-bank-transfer-layout">
-          <div class="ow-bank-qr" id="bank-qr-placeholder" role="status">
-            <span>QR thanh toán sẽ hiển thị sau khi cấu hình tài khoản nhận tiền.</span>
-            <small>Vui lòng chưa chuyển khoản ở bước xem trước này.</small>
+      <div id="confirmation-grid" class="ow-confirm-grid">
+        <section id="bank-transfer-panel" class="ow-bank-transfer" hidden aria-labelledby="bank-transfer-title">
+          <h2 id="bank-transfer-title">Thanh toán chuyển khoản qua SePay</h2>
+          <p>Quét QR bằng ứng dụng ngân hàng, sau đó kiểm tra chính xác số tiền và nội dung chuyển khoản. Trạng thái sẽ tự cập nhật khi SePay nhận được giao dịch.</p>
+          <div class="ow-payment-hero">
+            <div>
+              <span class="ow-payment-label">Số tiền cần chuyển</span>
+              <div class="ow-payment-amount">
+                <strong id="bank-amount"></strong>
+                <button id="copy-payment-amount" type="button" class="ow-copy-icon" aria-label="Sao chép số tiền" title="Sao chép số tiền">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+                </button>
+              </div>
+            </div>
+            <div class="ow-payment-countdown">
+              <span>Thời gian thanh toán</span>
+              <strong id="bank-expiry"></strong>
+            </div>
           </div>
-          <img class="ow-bank-qr-image" id="bank-qr-image" alt="Mã QR thanh toán chuyển khoản" hidden>
-          <dl class="ow-bank-details" id="bank-details" hidden>
-            <div><dt>Ngân hàng</dt><dd id="bank-name"></dd></div>
-            <div><dt>Số tài khoản</dt><dd id="bank-account"></dd></div>
-            <div><dt>Chủ tài khoản</dt><dd id="bank-holder"></dd></div>
-            <div><dt>Số tiền</dt><dd id="bank-amount"></dd></div>
+          <div class="ow-bank-transfer-layout">
+            <div class="ow-bank-qr-frame">
+              <img class="ow-bank-qr-image" src="images/payments/vietinbank-qr.png" alt="Mã QR tài khoản VietinBank nhận chuyển khoản OWNIVERSE">
+            </div>
+            <div class="ow-bank-transfer-info">
+              <dl class="ow-bank-details" id="bank-details">
+                <div><dt>Ngân hàng</dt><dd id="bank-name"></dd></div>
+                <div><dt>Số tài khoản</dt><dd id="bank-account"></dd></div>
+                <div><dt>Chủ tài khoản</dt><dd id="bank-holder"></dd></div>
+                <div><dt>Mã đơn hàng</dt><dd id="bank-order-code"></dd></div>
+              </dl>
+              <div class="ow-transfer-code">
+                <span>Nội dung chuyển khoản <b>(bắt buộc)</b></span>
+                <div>
+                  <code id="bank-payment-code"></code>
+                  <button id="copy-payment-code" type="button" class="ow-copy-icon" aria-label="Sao chép nội dung chuyển khoản" title="Sao chép nội dung chuyển khoản">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>
+                  </button>
+                </div>
+              </div>
+              <p class="ow-bank-qr-note">QR chỉ chứa thông tin tài khoản, không tự điền số tiền hoặc mã đơn. Hãy kiểm tra kỹ trước khi chuyển khoản.</p>
+            </div>
+          </div>
+          <div class="ow-payment-status" data-payment-state="pending">
+            <p id="payment-status-note" role="status" aria-live="polite">Đang khởi tạo thanh toán...</p>
+            <div class="ow-payment-actions">
+              <button id="payment-check" class="ow-payment-refresh" type="button" aria-label="Cập nhật trạng thái thanh toán">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5"></path><path d="M4.93 9A7 7 0 0 1 17 6.5L20 12M4 17v-5h5"></path><path d="M19.07 15A7 7 0 0 1 7 17.5L4 12"></path></svg>
+                <span>Cập nhật trạng thái</span>
+              </button>
+              <button id="payment-retry" type="button" hidden>Thử tạo thanh toán lại</button>
+            </div>
+            <div class="ow-payment-poll" aria-hidden="true"></div>
+          </div>
+        </section>
+        <aside id="order-summary" class="ow-order-summary" hidden>
+          <h2>Đơn hàng của bạn</h2>
+          <dl id="order-details" class="ow-confirm-details" hidden>
+            <div><dt>Mã đơn hàng</dt><dd id="order-code"></dd></div>
+            <div><dt>Người nhận</dt><dd id="order-recipient"></dd></div>
+            <div><dt>Điện thoại</dt><dd id="order-phone"></dd></div>
+            <div><dt>Địa chỉ giao hàng</dt><dd id="order-address"></dd></div>
+            <div><dt>Sản phẩm</dt><dd id="order-items"></dd></div>
+            <div><dt>Trạng thái đơn</dt><dd id="order-state"></dd></div>
+            <div class="ow-confirm-total"><dt>Tổng đơn hàng</dt><dd id="order-total"></dd></div>
           </dl>
-        </div>
-      </section>
-      <dl id="preview-details" class="ow-confirm-details" hidden>
-        <div><dt>Người nhận</dt><dd id="preview-recipient"></dd></div>
-        <div><dt>Điện thoại</dt><dd id="preview-phone"></dd></div>
-        <div><dt>Địa chỉ giao hàng</dt><dd id="preview-address"></dd></div>
-        <div><dt>Sản phẩm</dt><dd id="preview-items"></dd></div>
-        <div><dt>Phương thức thanh toán</dt><dd id="preview-payment"></dd></div>
-        <div><dt>Ưu đãi</dt><dd id="preview-voucher"></dd></div>
-        <div class="ow-confirm-total"><dt>Tổng thanh toán</dt><dd id="preview-total"></dd></div>
-      </dl>
-      <div class="ow-confirm-buttons">
-        <a href="account.html#orders">XEM ĐƠN HÀNG CỦA TÔI</a>
-        <a href="products.html">TIẾP TỤC MUA SẮM</a>
+          <div class="ow-confirm-buttons">
+            <a href="account.html#orders" class="ow-confirm-button ow-confirm-button--primary">Xem đơn hàng của tôi</a>
+            <a href="products.html" class="ow-confirm-button">Tiếp tục mua sắm</a>
+          </div>
+        </aside>
       </div>
     </article>
   </div>
@@ -225,6 +283,7 @@
 
   </div>
 </footer>
+<script src="js/common/galaxy-background.js"></script>
 <script src="js/pages/products.js"></script>
 <script src="js/cart/cart-store.js"></script>
 <script src="js/pages/order-confirmation.js"></script>

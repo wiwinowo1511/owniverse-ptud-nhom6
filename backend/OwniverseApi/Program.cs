@@ -2607,7 +2607,7 @@ app.MapPost("/api/orders", async Task<IResult> (HttpContext ctx, CreateOrderRequ
 
     var user = GetCurrentUser(ctx)!;
     var result = await orderRepository.CreateOrderFromCartAsync(
-        user.Id, receiverName, receiverPhone, shippingAddress, note, req.CouponCode, ctx.RequestAborted);
+        user.Id, receiverName, receiverPhone, shippingAddress, note, req.CouponCode, ctx.RequestAborted, req.Items);
     if (!result.Success || result.Order is null)
         return Results.Json(
             new { message = result.Message },
@@ -2623,7 +2623,7 @@ app.MapPost("/api/orders", async Task<IResult> (HttpContext ctx, CreateOrderRequ
         }
 
         orders.Add(result.Order);
-        carts.Remove(user.Id);
+        if (req.Items is null) carts.Remove(user.Id);
     }
     ctx.Items["SkipApiStateSave"] = true;
     return Results.Created($"/api/orders/{result.Order.Id}", OrderView(result.Order));

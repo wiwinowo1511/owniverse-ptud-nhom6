@@ -113,10 +113,17 @@ public sealed class OrderRepository(string connectionString)
         string shippingAddress,
         string note,
         string? couponCode,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IReadOnlyCollection<CouponValidationItem>? items = null)
     {
         if (!string.IsNullOrWhiteSpace(couponCode) && couponCode.Trim().Length > 30)
             return OrderCreationResult.Invalid("Mã giảm giá không hợp lệ.", StatusCodes.Status400BadRequest);
+        if (items is not null &&
+            (items.Count == 0 ||
+             items.Any(item => item is null || item.VariantId is null or <= 0 ||
+                               item.Quantity is null or < 1 or > 99) ||
+             items.Select(item => item.VariantId).Distinct().Count() != items.Count))
+            return OrderCreationResult.Invalid("Danh sách sản phẩm hoặc số lượng không hợp lệ.", StatusCodes.Status400BadRequest);
 
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
@@ -124,49 +131,60 @@ public sealed class OrderRepository(string connectionString)
 
         try
         {
-            var cartId = await connection.QuerySingleOrDefaultAsync<int?>(
-                new CommandDefinition(
-                    """
-                    SELECT "cartid"
-                    FROM public.carts
-                    WHERE "userid" = @UserId
-                    FOR UPDATE;
-                    """,
-                    new { UserId = userId },
-                    transaction,
-                    cancellationToken: cancellationToken));
-            if (cartId is null)
-                return await RejectAsync("Giỏ hàng đang trống.", StatusCodes.Status409Conflict);
+            int? cartId = null;
+            List<CheckoutLine> lines;
+            string? lineError;
+            if (items is not null)
+            {
+                lines = await LoadSelectedLinesAsync(connection, transaction, items, cancellationToken);
+                lineError = ValidateLines(lines, items);
+            }
+            else
+            {
+                cartId = await connection.QuerySingleOrDefaultAsync<int?>(
+                    new CommandDefinition(
+                        """
+                        SELECT "cartid"
+                        FROM public.carts
+                        WHERE "userid" = @UserId
+                        FOR UPDATE;
+                        """,
+                        new { UserId = userId },
+                        transaction,
+                        cancellationToken: cancellationToken));
+                if (cartId is null)
+                    return await RejectAsync("Giỏ hàng đang trống.", StatusCodes.Status409Conflict);
 
-            var lines = (await connection.QueryAsync<CheckoutLine>(
-                new CommandDefinition(
-                    """
-                    SELECT pv."variantid" AS VariantId,
-                           p."productid" AS ProductId,
-                           p."name" AS ProductName,
-                           pv."sku" AS Sku,
-                           pv."size" AS Size,
-                           pv."color" AS Color,
-                           p."baseprice" + pv."pricedelta" AS UnitPrice,
-                           pv."stockquantity" AS Stock,
-                           pv."isactive" AS VariantActive,
-                           LOWER(p."status") AS ProductStatus,
-                           ci."quantity" AS Quantity
-                    FROM public.carts c
-                    JOIN public.cartitems ci ON ci."cartid" = c."cartid"
-                    JOIN public.productvariants pv ON pv."variantid" = ci."variantid"
-                    JOIN public.products p ON p."productid" = pv."productid"
-                    WHERE c."cartid" = @CartId
-                    ORDER BY pv."variantid"
-                    FOR UPDATE OF c, ci, pv, p;
-                    """,
-                    new { CartId = cartId.Value },
-                    transaction,
-                    cancellationToken: cancellationToken))).ToList();
-            if (lines.Count == 0)
-                return await RejectAsync("Giỏ hàng đang trống.", StatusCodes.Status409Conflict);
+                lines = (await connection.QueryAsync<CheckoutLine>(
+                    new CommandDefinition(
+                        """
+                        SELECT pv."variantid" AS VariantId,
+                               p."productid" AS ProductId,
+                               p."name" AS ProductName,
+                               pv."sku" AS Sku,
+                               pv."size" AS Size,
+                               pv."color" AS Color,
+                               p."baseprice" + pv."pricedelta" AS UnitPrice,
+                               pv."stockquantity" AS Stock,
+                               pv."isactive" AS VariantActive,
+                               LOWER(p."status") AS ProductStatus,
+                               ci."quantity" AS Quantity
+                        FROM public.carts c
+                        JOIN public.cartitems ci ON ci."cartid" = c."cartid"
+                        JOIN public.productvariants pv ON pv."variantid" = ci."variantid"
+                        JOIN public.products p ON p."productid" = pv."productid"
+                        WHERE c."cartid" = @CartId
+                        ORDER BY pv."variantid"
+                        FOR UPDATE OF c, ci, pv, p;
+                        """,
+                        new { CartId = cartId.Value },
+                        transaction,
+                        cancellationToken: cancellationToken))).ToList();
+                if (lines.Count == 0)
+                    return await RejectAsync("Giỏ hàng đang trống.", StatusCodes.Status409Conflict);
 
-            var lineError = ValidateCartLines(lines);
+                lineError = ValidateCartLines(lines);
+            }
             if (lineError is not null)
                 return await RejectAsync(lineError, StatusCodes.Status409Conflict);
 
@@ -295,18 +313,21 @@ public sealed class OrderRepository(string connectionString)
                     transaction,
                     cancellationToken: cancellationToken));
 
-            await connection.ExecuteAsync(
-                new CommandDefinition(
-                    "DELETE FROM public.cartitems WHERE \"cartid\" = @CartId;",
-                    new { CartId = cartId.Value },
-                    transaction,
-                    cancellationToken: cancellationToken));
-            await connection.ExecuteAsync(
-                new CommandDefinition(
-                    "DELETE FROM public.carts WHERE \"cartid\" = @CartId;",
-                    new { CartId = cartId.Value },
-                    transaction,
-                    cancellationToken: cancellationToken));
+            if (cartId is not null)
+            {
+                await connection.ExecuteAsync(
+                    new CommandDefinition(
+                        "DELETE FROM public.cartitems WHERE \"cartid\" = @CartId;",
+                        new { CartId = cartId.Value },
+                        transaction,
+                        cancellationToken: cancellationToken));
+                await connection.ExecuteAsync(
+                    new CommandDefinition(
+                        "DELETE FROM public.carts WHERE \"cartid\" = @CartId;",
+                        new { CartId = cartId.Value },
+                        transaction,
+                        cancellationToken: cancellationToken));
+            }
 
             var stockRows = await connection.QueryAsync<VariantStockRow>(
                 new CommandDefinition(
@@ -628,7 +649,7 @@ public sealed class OrderRepository(string connectionString)
 
             var existingPaymentId = await connection.QuerySingleOrDefaultAsync<int?>(
                 new CommandDefinition(
-                    "SELECT \"paymentid\" FROM public.payments WHERE \"orderid\" = @OrderId AND \"paymentstatus\" = 'Pending' ORDER BY \"createdat\" DESC LIMIT 1;",
+                    "SELECT \"paymentid\" FROM public.payments WHERE \"orderid\" = @OrderId ORDER BY \"createdat\" DESC, \"paymentid\" DESC LIMIT 1 FOR UPDATE;",
                     new { OrderId = orderId },
                     transaction,
                     cancellationToken: cancellationToken));

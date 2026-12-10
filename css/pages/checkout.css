@@ -1,35 +1,44 @@
-/* OWNIVERSE | Checkout + confirmation: LIGHT THEME
-   Scoped to .checkout-theme so no other pages are affected.
-   Replaces only css/pages/checkout.css; no HTML or JavaScript changes. */
+/* OWNIVERSE | Checkout + confirmation: Galaxy theme, scoped to checkout pages. */
 .checkout-theme {
-  --ow-page: #ffffff;
-  --ow-panel: #ffffff;
-  --ow-panel-soft: #f4f5f7;
-  --ow-field-bg: #ffffff;
-  --ow-border: #e5e7eb;
-  --ow-border-strong: #cbd2dc;
-  --ow-text: #15181e;
-  --ow-text-muted: #667085;
-  --ow-soft: #475467;
-  --ow-focus: #7c3aed;
-  background-color: var(--ow-page);
+  --ow-page: #0a0926;
+  --ow-panel: rgba(26, 20, 74, .52);
+  --ow-panel-soft: rgba(38, 32, 120, .62);
+  --ow-field-bg: rgba(7, 6, 28, .78);
+  --ow-border: rgba(196, 176, 255, .24);
+  --ow-border-strong: rgba(196, 176, 255, .44);
+  --ow-text: #f1edff;
+  --ow-text-muted: #bdb4ea;
+  --ow-soft: #e0dcf1;
+  --ow-focus: #c084fc;
+  color-scheme: dark;
+  position: relative;
+  isolation: isolate;
   color: var(--ow-text);
   min-height: 100vh;
 }
+.checkout-theme > * { position: relative; z-index: 1; }
 .checkout-theme .site-header {
-  background: #ffffff;
-  border-bottom: 1px solid #e5e7eb;
+  background: rgba(22, 19, 56, .86);
+  border-bottom: 1px solid rgba(190, 170, 255, .25);
+  backdrop-filter: blur(18px);
 }
 .checkout-theme .site-header .site-header__wordmark,
 .checkout-theme .site-header .site-header__subtext,
 .checkout-theme .site-header .site-header__nav a,
 .checkout-theme .site-header .site-header__action,
 .checkout-theme .site-header .site-header__account { color: var(--ow-text); }
-.checkout-theme .site-header .site-header__logo-mark path { fill: #0b0b0f; }
-.checkout-theme .site-header .site-header__account { border-color: #d0d5dd; }
+.checkout-theme .site-header .site-header__logo-mark path { fill: #f4f1ff; }
+.checkout-theme .site-header .site-header__account { border-color: var(--ow-border-strong); }
 .checkout-theme .site-header .site-header__nav a:hover,
-.checkout-theme .site-header .site-header__action:hover { color: #7c3aed; }
-/* Shared OWNIVERSE footer retains its standard styling. */
+.checkout-theme .site-header .site-header__action:hover { color: #d8b4fe; }
+.checkout-theme .site-header .site-header__nav a.active::after { background: #c084fc; }
+.checkout-theme .site-header .site-header__nav,
+.checkout-theme .site-header .site-header__nav ul { background: transparent; }
+.checkout-theme .site-header .site-header__mobile-toggle { color: var(--ow-text); }
+.checkout-theme .site-footer {
+  background: rgba(17, 15, 44, .9);
+  border-top-color: rgba(190, 170, 255, .24);
+}
 .checkout-theme a:focus-visible,
 .checkout-theme button:focus-visible,
 .checkout-theme input:focus-visible,
@@ -188,17 +197,552 @@
 .ow-bank-transfer h2 { margin-bottom: 7px; color: #20143a; font: 700 17px/1.4 var(--font-heading, Montserrat, sans-serif); }
 .ow-bank-transfer > p { color: var(--ow-text-muted); font-size: 14px; line-height: 1.6; }
 .ow-bank-transfer-layout { display: grid; grid-template-columns: minmax(180px, 220px) minmax(0, 1fr); gap: 18px; align-items: center; margin-top: 16px; }
-.ow-bank-qr, .ow-bank-qr-image { width: 100%; aspect-ratio: 1; }
+.ow-bank-qr, .ow-bank-qr-frame { width: 100%; aspect-ratio: 1; }
 .ow-bank-qr { display: flex; flex-direction: column; justify-content: center; gap: 9px; padding: 16px; border: 1px dashed #a78bfa; background: #fff; color: #475467; text-align: center; font-size: 13px; line-height: 1.5; }
 .ow-bank-qr small { color: #667085; font-size: 12px; }
-.ow-bank-qr-image { display: block; object-fit: contain; border: 1px solid var(--ow-border); background: #fff; }
+.ow-bank-qr-frame { overflow: hidden; border: 1px solid var(--ow-border); background: #fff; }
+.ow-bank-qr-image { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ow-bank-details { display: grid; gap: 10px; }
 .ow-bank-details div { display: flex; justify-content: space-between; gap: 12px; }
 .ow-bank-details dt { color: var(--ow-text-muted); font-size: 13px; }
 .ow-bank-details dd { margin: 0; color: var(--ow-text); font-size: 13px; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.ow-payment-code-row dd { display: flex; align-items: center; justify-content: flex-end; gap: 9px; }
+.ow-payment-code-row code { color: #4c1d95; background: #f3e8ff; padding: 6px 9px; font-size: 14px; letter-spacing: .04em; overflow-wrap: anywhere; }
+.ow-copy-icon { display: inline-flex; flex: 0 0 34px; align-items: center; justify-content: center; width: 34px; height: 34px; border: 1px solid #c4b5fd; border-radius: 6px; background: #fff; color: #4c1d95; cursor: pointer; }
+.ow-copy-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ow-copy-icon:hover, .ow-payment-actions button:hover { background: #f5f3ff; }
+.ow-copy-icon:disabled, .ow-payment-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.ow-copyable-value { display: inline-flex; align-items: center; justify-content: flex-end; gap: 9px; }
+.ow-bank-qr-note { margin: 14px 0 0; color: #7a4b00; font-size: 12px; line-height: 1.6; }
+.ow-payment-status { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e4ddf7; }
+.ow-payment-status > p { color: #344054; font-size: 13px; line-height: 1.6; }
+.ow-payment-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 10px; }
+.ow-payment-actions button { min-height: 40px; border-radius: 6px; font: 700 12px/1.3 var(--font-body, Inter, sans-serif); }
+.ow-payment-actions button:not(.ow-payment-refresh) { border: 1px solid #c4b5fd; background: #fff; color: #4c1d95; padding: 9px 14px; cursor: pointer; }
+.ow-payment-refresh { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-color: #6d28d9 !important; background: #6d28d9 !important; color: #fff !important; padding: 9px 14px; }
+.ow-payment-refresh:hover { border-color: #5b21b6 !important; background: #5b21b6 !important; }
+.ow-payment-refresh svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ow-payment-refresh:disabled svg { animation: ow-payment-spin .8s linear infinite; }
+@keyframes ow-payment-spin { to { transform: rotate(360deg); } }
 .ow-confirm-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
 .ow-confirm-buttons a { border: 1px solid #cbd5e1; color: #344054; padding: 12px 20px; font-size: 13px; font-weight: 700; }
 .ow-confirm-buttons a:first-child { background: #17191e; color: #fff; border-color: #17191e; }
+
+/* Galaxy visual treatment shared by checkout and the real SePay confirmation flow. */
+.ow-checkout,
+.ow-confirmation {
+  background: transparent;
+}
+.ow-checkout-container { position: relative; }
+.ow-breadcrumb,
+.ow-breadcrumb a,
+.ow-breadcrumb [aria-current="page"] {
+  color: #c9c4e0;
+  text-transform: none;
+}
+.ow-breadcrumb { text-transform: none; }
+.ow-breadcrumb a:hover { color: #f1eaff; }
+.ow-page-heading { border-bottom-color: var(--ow-border); }
+.ow-page-heading h1,
+.ow-confirm-card h1 {
+  color: #f8f6ff;
+  background: linear-gradient(105deg, #fff 12%, #ddc5ff 52%, #a6d8ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.ow-page-heading p,
+.ow-confirm-card p { color: var(--ow-text-muted); }
+.ow-progress-item { color: #8f89ad; }
+.ow-progress-item:not(:last-child)::after { background: rgba(167, 139, 250, .24); }
+.ow-progress-num {
+  border-color: rgba(184, 164, 255, .35);
+  background: rgba(15, 12, 38, .8);
+  color: #bbb5d4;
+}
+.ow-progress-item.is-done .ow-progress-num {
+  border-color: rgba(52, 211, 153, .45);
+  background: rgba(16, 185, 129, .16);
+  color: #6ee7b7;
+}
+.ow-progress-item.is-active { color: #f4edff; }
+.ow-progress-item.is-active .ow-progress-num {
+  border-color: #c084fc;
+  background: linear-gradient(145deg, #7c3aed, #c026d3);
+  color: #fff;
+  box-shadow: 0 0 20px rgba(192, 132, 252, .38);
+}
+.ow-checkout-grid { grid-template-columns: minmax(0, 1.15fr) minmax(340px, .85fr); gap: 22px; }
+.ow-checkout-form,
+.ow-checkout-aside { gap: 16px; }
+.ow-panel,
+.ow-order-panel,
+.ow-notes-panel,
+.ow-order-summary,
+.ow-bank-transfer {
+  border: 1px solid rgba(196, 176, 255, .24);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(26, 20, 74, .66), rgba(26, 20, 74, .52));
+  box-shadow: 0 20px 60px rgba(8, 6, 30, .45), inset 0 1px 0 rgba(255,255,255,.09);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+.ow-panel { padding: 23px 24px 25px; }
+.ow-panel-title {
+  border-bottom-color: rgba(167, 139, 250, .16);
+  color: #f3edff;
+}
+.ow-panel-title > span,
+.ow-item-count {
+  color: #dacbff;
+  background: rgba(139, 92, 246, .13);
+  border-color: rgba(167, 139, 250, .26);
+}
+.ow-field label,
+.ow-voucher-area label { color: #ded9f2; }
+.ow-field label abbr { color: #f0abfc; }
+.ow-field input,
+.ow-field select,
+.ow-field textarea,
+.ow-voucher-controls input {
+  border-color: rgba(199, 186, 239, .34);
+  border-radius: 9px;
+  background: rgba(24, 21, 63, .74);
+  color: #f5f1ff;
+}
+.ow-field input::placeholder,
+.ow-field textarea::placeholder,
+.ow-voucher-controls input::placeholder { color: #b6b0ce; }
+.ow-field input:hover,
+.ow-field select:hover,
+.ow-field textarea:hover,
+.ow-voucher-controls input:hover { border-color: rgba(192, 132, 252, .58); }
+.ow-field input:focus,
+.ow-field select:focus,
+.ow-field textarea:focus,
+.ow-voucher-controls input:focus {
+  border-color: #c084fc;
+  box-shadow: 0 0 0 3px rgba(192, 132, 252, .14), 0 0 20px rgba(124, 58, 237, .12);
+}
+.ow-field select option { background: #17132f; color: #f5f1ff; }
+.ow-field-error { color: #fda4af; }
+.ow-payment-option {
+  border-color: rgba(199, 186, 239, .28);
+  border-radius: 11px;
+  background: rgba(26, 22, 67, .52);
+}
+.ow-payment-option:hover,
+.ow-payment-option:has(input:checked) {
+  border-color: rgba(192, 132, 252, .72);
+  background: linear-gradient(100deg, rgba(124, 58, 237, .22), rgba(192, 38, 211, .11));
+  box-shadow: 0 0 24px rgba(139, 92, 246, .1);
+}
+.ow-payment-option input { accent-color: #c084fc; }
+.ow-payment-content strong { color: #f4efff; }
+.ow-payment-content small,
+.ow-panel-footnote { color: #cbc5e1; }
+.ow-order-panel { padding: 0 22px 20px; }
+.ow-order-heading { border-bottom-color: rgba(167, 139, 250, .18); }
+.ow-order-heading h2 { color: #f3edff; }
+.ow-order-item { border-bottom-color: rgba(167, 139, 250, .15); }
+.ow-order-item-img { border-color: rgba(190, 170, 255, .3); background: #29245f; }
+.ow-order-item-details a { color: #f3edff; }
+.ow-order-item-details span { color: #c4bfdc; }
+.ow-order-item-price { color: #f2eaff; }
+.ow-empty-cart,
+.ow-help-text { color: #c4bfdc; }
+.ow-empty-cart a,
+.ow-help-text strong,
+.ow-voucher-feedback,
+.ow-link-button,
+.ow-notes-panel a { color: #d8b4fe; }
+.ow-voucher-controls input { height: 44px; }
+.ow-voucher-controls button,
+.ow-place-order {
+  border: 1px solid rgba(192, 132, 252, .8);
+  border-radius: 9px;
+  background: linear-gradient(105deg, #7c3aed, #a21caf 54%, #2563eb);
+  color: #fff;
+  box-shadow: 0 8px 26px rgba(124, 58, 237, .23);
+}
+.ow-voucher-controls button:hover:not(:disabled),
+.ow-place-order:hover:not(:disabled) {
+  background: linear-gradient(105deg, #8b5cf6, #c026d3 54%, #3b82f6);
+  transform: translateY(-1px);
+}
+.ow-voucher-controls button:disabled,
+.ow-place-order:disabled {
+  border-color: rgba(167, 139, 250, .2);
+  background: #37334b;
+  color: #89839e;
+  box-shadow: none;
+}
+.ow-voucher-feedback.is-error { color: #fda4af; }
+.ow-totals { border-bottom: 1px solid rgba(167, 139, 250, .14); }
+.ow-totals > div { font-size: 13px; }
+.ow-totals dt { color: #c8c2de; }
+.ow-totals dd { color: #eee9ff; }
+.ow-totals .ow-totals-final { border-top-color: rgba(192, 132, 252, .27); }
+.ow-totals-final dt { color: #f5efff; }
+.ow-totals-final dd { color: #e4c9ff; }
+.ow-demo-hint { color: #c4bfdc; }
+.ow-back-link { color: #c4bddb; }
+.ow-back-link:hover { color: #e9c7ff; }
+.ow-notes-panel { padding: 0 22px 21px; }
+.ow-notes-title {
+  margin: 0 -22px 17px;
+  border-radius: 17px 17px 0 0;
+  background: rgba(139, 92, 246, .12);
+  color: #eee7ff;
+}
+.ow-notes-panel li { color: #c5bfd9; }
+.ow-notes-panel li span {
+  border-color: rgba(192, 132, 252, .42);
+  color: #e4c9ff;
+}
+.ow-alert {
+  border-color: rgba(251, 191, 36, .34);
+  border-radius: 10px;
+  background: rgba(120, 76, 11, .2);
+  color: #fde68a;
+}
+
+.ow-confirmation .ow-checkout-container { max-width: 1240px; }
+.ow-confirm-card {
+  margin-top: 20px;
+  padding: clamp(20px, 3vw, 36px) 0 36px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.ow-confirm-heading { max-width: 850px; margin-bottom: 24px; }
+.ow-confirm-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 15px;
+  padding: 8px 13px;
+  border: 1px solid rgba(192, 132, 252, .3);
+  border-radius: 999px;
+  background: rgba(139, 92, 246, .12);
+  color: #e3c9ff;
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+.ow-confirm-status::before,
+.ow-payment-status > p::before {
+  display: inline-block;
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  content: "";
+  background: #a78bfa;
+  box-shadow: 0 0 12px rgba(167, 139, 250, .7);
+}
+.ow-confirm-status::before {
+  display: inline-block;
+  flex: 0 0 8px;
+}
+.ow-confirm-status[data-payment-state="pending"]::before,
+.ow-confirm-status[data-payment-state="partiallypaid"]::before { animation: ow-status-pulse 2s ease-in-out infinite; }
+.ow-confirm-status[data-payment-state="paid"]::before { background: #34d399; box-shadow: 0 0 12px rgba(52, 211, 153, .7); }
+.ow-confirm-card h1 { margin: 0 0 10px; }
+.ow-confirm-heading > p { max-width: 740px; }
+.ow-confirm-warning {
+  border-color: rgba(251, 191, 36, .32);
+  border-radius: 10px;
+  background: rgba(120, 76, 11, .2);
+  color: #fde68a;
+}
+.ow-confirm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, .85fr);
+  gap: 22px;
+  align-items: start;
+}
+.ow-confirm-grid.is-cod { grid-template-columns: minmax(0, 1fr); }
+.ow-bank-transfer {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(20px, 2.5vw, 28px);
+}
+.ow-bank-transfer h2,
+.ow-order-summary h2 {
+  margin: 0 0 8px;
+  color: #f6f1ff;
+  font: 700 18px/1.4 var(--font-heading, Montserrat, sans-serif);
+}
+.ow-bank-transfer > p { margin: 0; color: #aaa4c1; font-size: 13px; }
+.ow-payment-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 21px;
+  padding: 17px 19px;
+  border: 1px solid rgba(192, 132, 252, .25);
+  border-radius: 13px;
+  background: linear-gradient(110deg, rgba(124, 58, 237, .17), rgba(192, 38, 211, .1), rgba(37, 99, 235, .09));
+}
+.ow-payment-label,
+.ow-payment-countdown > span {
+  display: block;
+  margin-bottom: 6px;
+  color: #bdb6d5;
+  font-size: 11px;
+}
+.ow-payment-amount { display: flex; align-items: center; gap: 10px; }
+.ow-payment-amount strong {
+  color: #f5e9ff;
+  font: 800 clamp(24px, 3vw, 34px)/1.2 var(--font-heading, Montserrat, sans-serif);
+  letter-spacing: -.025em;
+}
+.ow-payment-countdown {
+  min-width: 160px;
+  padding-left: 18px;
+  border-left: 1px solid rgba(192, 132, 252, .22);
+}
+.ow-payment-countdown strong {
+  color: #9ee7ff;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.ow-bank-transfer-layout {
+  grid-template-columns: minmax(170px, 208px) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  margin-top: 20px;
+}
+.ow-bank-qr-frame {
+  padding: 7px;
+  border: 1px solid rgba(205, 190, 255, .6);
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 0 30px rgba(139, 92, 246, .17);
+}
+.ow-bank-qr-image { border-radius: 7px; }
+.ow-bank-transfer-info { min-width: 0; }
+.ow-bank-details { gap: 0; }
+.ow-bank-details div {
+  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(167, 139, 250, .13);
+}
+.ow-bank-details dt { color: #aaa4c1; font-size: 12px; }
+.ow-bank-details dd {
+  color: #f1edff;
+  font-size: 12px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.ow-transfer-code { margin-top: 15px; }
+.ow-transfer-code > span { display: block; margin-bottom: 8px; color: #c7c0dd; font-size: 11px; }
+.ow-transfer-code > span b { color: #f0abfc; }
+.ow-transfer-code > div { display: flex; align-items: center; gap: 9px; }
+.ow-transfer-code code {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px dashed rgba(240, 171, 252, .5);
+  border-radius: 8px;
+  background: rgba(58, 27, 79, .35);
+  color: #f0c9ff;
+  font: 700 14px/1.4 ui-monospace, Consolas, monospace;
+  letter-spacing: .04em;
+  overflow-wrap: anywhere;
+}
+.ow-copy-icon {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(192, 132, 252, .42);
+  border-radius: 9px;
+  background: rgba(139, 92, 246, .13);
+  color: #e8d1ff;
+  transition: background .2s ease, transform .2s ease, border-color .2s ease;
+}
+.ow-copy-icon:hover {
+  border-color: #d8b4fe;
+  background: rgba(139, 92, 246, .3);
+  transform: translateY(-1px);
+}
+.ow-copy-icon:disabled { opacity: .55; }
+.ow-bank-qr-note {
+  margin: 13px 0 0;
+  color: #d7c88e;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.ow-payment-status {
+  position: relative;
+  overflow: hidden;
+  margin-top: 19px;
+  padding: 14px 0 0;
+  border-top: 1px solid rgba(167, 139, 250, .19);
+}
+.ow-payment-status > p {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-height: 20px;
+  color: #d2cce6;
+  font-size: 12px;
+}
+.ow-payment-status > p::before { margin-top: 4px; }
+.ow-payment-status[data-payment-state="paid"] > p::before { background: #34d399; box-shadow: 0 0 12px rgba(52, 211, 153, .7); }
+.ow-payment-status[data-payment-state="expired"] > p::before,
+.ow-payment-status[data-payment-state="failed"] > p::before,
+.ow-payment-status[data-payment-state="needsreview"] > p::before,
+.ow-payment-status[data-payment-state="refunded"] > p::before { background: #fbbf24; box-shadow: 0 0 12px rgba(251, 191, 36, .65); }
+.ow-payment-actions { gap: 10px; margin-top: 12px; }
+.ow-payment-actions button {
+  min-height: 40px;
+  border-radius: 9px;
+  font: 700 11px/1.3 var(--font-body, Inter, sans-serif);
+}
+.ow-payment-actions button:not(.ow-payment-refresh) {
+  border: 1px solid rgba(192, 132, 252, .4);
+  background: rgba(139, 92, 246, .12);
+  color: #e6d3ff;
+  padding: 9px 14px;
+  cursor: pointer;
+}
+.ow-payment-refresh {
+  border: 1px solid rgba(192, 132, 252, .7) !important;
+  background: linear-gradient(100deg, #7c3aed, #a21caf) !important;
+  color: #fff !important;
+  padding: 9px 15px;
+  box-shadow: 0 5px 20px rgba(124, 58, 237, .2);
+}
+.ow-payment-refresh:hover {
+  border-color: #d8b4fe !important;
+  background: linear-gradient(100deg, #8b5cf6, #c026d3) !important;
+}
+.ow-payment-refresh svg { width: 16px; height: 16px; }
+.ow-payment-poll {
+  width: 100%;
+  height: 2px;
+  margin-top: 13px;
+  background: rgba(167, 139, 250, .12);
+}
+.ow-payment-poll::after {
+  display: block;
+  width: 22%;
+  height: 100%;
+  content: "";
+  background: linear-gradient(90deg, #8b5cf6, #f0abfc, #67e8f9);
+  box-shadow: 0 0 12px rgba(192, 132, 252, .65);
+  animation: ow-payment-progress 3s ease-in-out infinite;
+}
+.ow-payment-status[data-payment-state="paid"] .ow-payment-poll::after {
+  width: 100%;
+  background: #34d399;
+  animation: none;
+}
+.ow-payment-status:not([data-payment-state="pending"]):not([data-payment-state="partiallypaid"]) .ow-payment-poll::after {
+  width: 100%;
+  animation: none;
+}
+.ow-order-summary {
+  position: sticky;
+  top: 104px;
+  min-width: 0;
+  padding: 23px 22px 21px;
+}
+.ow-confirm-details {
+  gap: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid rgba(167, 139, 250, .16);
+}
+.ow-confirm-details div {
+  display: block;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(167, 139, 250, .12);
+}
+.ow-confirm-details dt { margin-bottom: 4px; color: #a9a3c1; font-size: 11px; }
+.ow-confirm-details dd { color: #eee9ff; font-size: 12px; text-align: left; }
+.ow-confirm-details .ow-confirm-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(192, 132, 252, .24);
+  border-bottom: 0;
+}
+.ow-confirm-total dt { color: #f1eaff; font-size: 13px; font-weight: 700; }
+.ow-confirm-total dd { color: #e3c5ff; font-size: 19px; }
+.ow-confirm-buttons { display: grid; gap: 9px; margin-top: 15px; }
+.ow-confirm-buttons a,
+.ow-confirm-buttons a:first-child {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 43px;
+  padding: 10px 14px;
+  border: 1px solid rgba(192, 132, 252, .38);
+  border-radius: 9px;
+  background: rgba(139, 92, 246, .1);
+  color: #e6d3ff;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  transition: background .2s ease, transform .2s ease;
+}
+.ow-confirm-buttons a:hover { transform: translateY(-1px); background: rgba(139, 92, 246, .22); }
+.ow-confirm-buttons a.ow-confirm-button--primary {
+  border-color: transparent;
+  background: linear-gradient(100deg, #7c3aed, #a21caf 60%, #2563eb);
+  color: #fff;
+}
+.ow-confirm-buttons a.ow-confirm-button--primary:hover {
+  background: linear-gradient(100deg, #8b5cf6, #c026d3 60%, #3b82f6);
+}
+
+@keyframes ow-status-pulse {
+  50% { opacity: .45; box-shadow: 0 0 4px rgba(167, 139, 250, .4); }
+}
+@keyframes ow-payment-progress {
+  0% { transform: translateX(-8%); }
+  50% { transform: translateX(360%); }
+  100% { transform: translateX(0); }
+}
+@media (max-width: 950px) {
+  .ow-checkout-grid { grid-template-columns: minmax(0, 1fr); }
+  .ow-confirm-grid { grid-template-columns: minmax(0, 1fr); }
+  .ow-checkout-aside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ow-order-panel { grid-column: 1 / -1; }
+  .ow-order-summary { position: static; }
+}
+@media (max-width: 640px) {
+  .ow-panel { padding: 18px 16px 20px; }
+  .ow-checkout-aside { display: flex; }
+  .ow-order-panel { padding: 0 16px 17px; }
+  .ow-notes-panel { padding: 0 16px 17px; }
+  .ow-notes-title { margin-inline: -16px; padding-inline: 16px; }
+  .ow-confirmation .ow-checkout-container { padding-top: 17px; }
+  .ow-confirm-card { margin-top: 10px; }
+  .ow-confirm-heading { margin-bottom: 18px; }
+  .ow-confirm-grid { gap: 14px; }
+  .ow-bank-transfer { padding: 18px 16px; }
+  .ow-payment-hero { align-items: flex-start; flex-direction: column; gap: 12px; padding: 15px; }
+  .ow-payment-countdown { width: 100%; padding: 10px 0 0; border-top: 1px solid rgba(192, 132, 252, .22); border-left: 0; }
+  .ow-bank-transfer-layout { grid-template-columns: minmax(0, 1fr); }
+  .ow-bank-qr-frame { width: min(100%, 240px); margin-inline: auto; }
+  .ow-bank-details div { align-items: flex-start; }
+  .ow-bank-details dd { text-align: left; }
+  .ow-order-summary { padding: 19px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkout-theme::before,
+  .ow-confirm-status::before,
+  .ow-payment-poll::after { animation: none; }
+  .ow-payment-poll::after { transform: none; }
+}
 
 @media (max-width: 950px) {
   .ow-checkout-grid { grid-template-columns: minmax(0,1fr); }
@@ -223,9 +767,10 @@
   .ow-confirm-details div { display: block; }
   .ow-confirm-details dd { text-align: left; margin-top: 3px; }
   .ow-bank-transfer-layout { grid-template-columns: minmax(0,1fr); }
-  .ow-bank-qr, .ow-bank-qr-image { max-width: 220px; margin-inline: auto; }
+  .ow-bank-qr, .ow-bank-qr-frame { max-width: 220px; margin-inline: auto; }
   .ow-bank-details div { display: block; }
   .ow-bank-details dd { margin-top: 2px; text-align: left; }
+  .ow-payment-code-row dd { justify-content: flex-start; flex-wrap: wrap; }
 }
 @media (max-width: 380px) {
   .ow-progress-item { font-size: 8px; }
@@ -236,4 +781,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ow-place-order, .ow-field input, .ow-field select, .ow-field textarea { transition: none; }
+  .ow-payment-refresh:disabled svg { animation: none; }
 }

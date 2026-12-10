@@ -20,7 +20,7 @@ Hệ thống cho phép người dùng đặt hàng, quét mã QR để chuyển 
 
 Mục tiêu cụ thể:
 
-- Tự động tạo mã QR theo từng đơn hàng.
+- Tạo payment code riêng theo từng đơn hàng; QR tài khoản hiện dùng cho kiểm thử.
 - Tự động nhận diện giao dịch chuyển khoản.
 - Tự động xác nhận trạng thái thanh toán.
 - Hiển thị trạng thái thanh toán trực tiếp trên website.
@@ -78,13 +78,13 @@ Các thông tin về cấu trúc thư mục, endpoint và schema thực tế ph�
 
 ### 3.1. Phương thức thanh toán
 
-Sử dụng SePay Bank Webhook kết hợp Dynamic VietQR.
+Sử dụng SePay Bank Webhook. Giai đoạn kiểm thử hiện dùng ảnh QR VietinBank tĩnh do chủ tài khoản cung cấp.
 
 Mô hình hoạt động:
 
 - Owniverse tạo thông tin thanh toán.
 - Backend sinh mã thanh toán riêng.
-- Frontend hiển thị QR.
+- Frontend hiển thị QR tài khoản, số tiền và payment code riêng của đơn.
 - Người dùng chuyển khoản qua ứng dụng ngân hàng.
 - SePay tiếp nhận thông tin giao dịch.
 - SePay gửi Webhook đến Backend.
@@ -96,19 +96,15 @@ Mô hình hoạt động:
 
 **Bước 1: Đặt hàng**
 
-Người dùng hoàn tất checkout và tạo đơn hàng thông qua API hiện tại.
+Người dùng hoàn tất checkout. Frontend gửi `variantId` và số lượng; Backend tự xác minh sản phẩm, giá, tồn kho và ưu đãi trong PostgreSQL khi tạo đơn.
 
 **Bước 2: Khởi tạo thanh toán**
 
 Backend kiểm tra đơn hàng, lấy tổng tiền từ Database và tạo Payment Attempt.
 
-**Bước 3: Sinh mã QR**
+**Bước 3: Hiển thị thông tin chuyển khoản**
 
-Hệ thống tạo QR chứa:
-- Ngân hàng nhận.
-- Số tài khoản.
-- Số tiền cần chuyển.
-- Nội dung chuyển khoản duy nhất.
+Frontend hiển thị QR VietinBank tĩnh và thông tin tài khoản nhận. QR không chứa số tiền hoặc nội dung đơn cụ thể; người dùng phải nhập đúng số tiền và `paymentCode` được hiển thị cạnh QR làm nội dung chuyển khoản.
 
 **Bước 4: Chuyển khoản**
 
@@ -252,7 +248,7 @@ Không thay thế các chức năng checkout hiện có.
 
 ### 6.2. Payment Page
 
-Xây dựng giao diện thanh toán gồm:
+Giao diện thanh toán hiển thị:
 
 - Mã QR.
 - Tên ngân hàng.
@@ -264,9 +260,11 @@ Xây dựng giao diện thanh toán gồm:
 - Thời gian còn lại.
 - Trạng thái thanh toán.
 
+Trong cấu hình QR tĩnh hiện tại, người dùng cần nhập số tiền và payment code thủ công sau khi quét QR. Không gửi thông tin tài khoản lên dịch vụ tạo QR bên thứ ba.
+
 ### 6.3. Payment Status
 
-Sử dụng API polling để kiểm tra trạng thái thanh toán.
+Khởi tạo thanh toán bằng `POST /api/orders/{id}/payments`, sau đó sử dụng `GET /api/orders/{id}/payment-status` để polling trạng thái thanh toán.
 
 Chu kỳ polling đề xuất: 3 giây/lần.
 

@@ -215,7 +215,7 @@ record AddCartItemRequest(int? ProductId, int? VariantId, int? Quantity);
 record UpdateCartItemRequest(int? Quantity);
 record CreateOrderRequest(
     string? ReceiverName, string? ReceiverPhone, string? ShippingAddress, string? Note,
-    string? CouponCode);
+    string? CouponCode, List<CouponValidationItem>? Items = null);
 record CouponValidationRequest(string? CouponCode, List<CouponValidationItem>? Items);
 public sealed record CouponValidationItem(int? VariantId, int? Quantity);
 // Thêm các kiểu này vào dự án cùng Models.cs. Không tạo trùng tên class.
