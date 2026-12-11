@@ -62,11 +62,16 @@ public sealed class GhnService
         using var response =
             await _httpClient.SendAsync(request, ct);
 
-        response.EnsureSuccessStatusCode();
+        var responseBody =
+            await response.Content.ReadAsStringAsync(ct);
 
-        using var document = JsonDocument.Parse(
-            await response.Content.ReadAsStringAsync(ct)
-        );
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException(
+                $"GHN API trả về HTTP {(int)response.StatusCode}: {responseBody}");
+        }
+
+        using var document = JsonDocument.Parse(responseBody);
 
         var root = document.RootElement;
 
@@ -75,16 +80,14 @@ public sealed class GhnService
             || codeValue != 200)
         {
             throw new InvalidOperationException(
-                "GHN xử lý yêu cầu không thành công."
-            );
+                $"GHN xử lý yêu cầu không thành công: {responseBody}");
         }
 
         if (!root.TryGetProperty("data", out var data)
             || data.ValueKind == JsonValueKind.Null)
         {
             throw new InvalidOperationException(
-                "GHN không trả về dữ liệu."
-            );
+                $"GHN không trả về dữ liệu: {responseBody}");
         }
 
         return data.Clone();
@@ -161,14 +164,40 @@ public sealed class GhnService
         return null;
     }
     // 3. Tính phí vận chuyển
-    public Task<JsonElement> CalculateFeeAsync(
+    public async Task<JsonElement> CalculateFeeAsync(
         object body,
         CancellationToken ct = default)
     {
-        return SendAsync(
+        var fromDistrictId =
+            _configuration.GetValue<int>("Ghn:FromDistrictId");
+        var fromWardId =
+            _configuration.GetValue<int>("Ghn:FromWardId");
+
+        var json = JsonSerializer.Serialize(body);
+        using var doc = JsonDocument.Parse(json);
+
+        var dict = new Dictionary<string, object>();
+        foreach (var prop in doc.RootElement.EnumerateObject())
+        {
+            dict[prop.Name] = prop.Value.ValueKind switch
+            {
+                JsonValueKind.Number => prop.Value.GetInt64(),
+                JsonValueKind.String => prop.Value.GetString()!,
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                _ => prop.Value.GetRawText()
+            };
+        }
+
+        if (fromDistrictId > 0)
+            dict["from_district_id"] = fromDistrictId;
+        if (fromWardId > 0)
+            dict["from_ward_id"] = fromWardId;
+
+        return await SendAsync(
             HttpMethod.Post,
             "/shiip/public-api/v2/shipping-order/fee",
-            body,
+            dict,
             ct
         );
     }
