@@ -340,28 +340,6 @@
   background: #382655;
 }
 
-/* Header trên màn hình nhỏ */
-@media (max-width: 1199px) {
-  .page-about .site-header__inner {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "logo actions" "nav nav";
-  }
-
-  .page-about .site-header__brand {
-    grid-area: logo;
-  }
-
-  .page-about .site-header__actions {
-    grid-area: actions;
-  }
-
-  .page-about .site-header__nav {
-    grid-area: nav;
-    max-width: 100%;
-  }
-}
-
 /* Tablet: tiêu đề ở trên, nội dung và ảnh ở dưới */
 @media (min-width: 768px) and (max-width: 1023px) {
   .about-story__grid {
@@ -452,27 +430,6 @@
 
   .about-portrait img {
     aspect-ratio: 3 / 4;
-  }
-}
-
-@media (max-width: 480px) {
-  .page-about .site-header__inner {
-    column-gap: 6px;
-  }
-
-  .page-about .site-header__wordmark {
-    font-size: 0.9rem;
-  }
-
-  .page-about .site-header__actions {
-    gap: 2px;
-    margin: 0;
-  }
-
-  .page-about .site-header__actions .site-header__action {
-    min-height: 40px;
-    padding: 8px;
-    margin: 0;
   }
 }
 

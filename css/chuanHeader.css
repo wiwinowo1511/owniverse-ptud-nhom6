@@ -728,6 +728,7 @@
 
 @media (max-width: 1199px) {
     .site-header .site-header__inner {
+        display: flex;
         flex-wrap: wrap;
         min-height: 0;
         padding-block: 12px 0;
@@ -756,18 +757,29 @@
         min-width: 0;
         overflow-x: auto;
         overflow-y: hidden;
+        padding-inline-end: 16px;
         padding-bottom: 12px;
         /* chừa chỗ cho gạch chân tím không bị cắt */
         -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        /* ẩn thanh cuộn (Firefox) */
-        -ms-overflow-style: none;
         overscroll-behavior-x: contain;
+        scroll-padding-inline: 16px;
+        scroll-snap-type: x proximity;
+        scrollbar-color: var(--brand-purple) transparent;
+        scrollbar-width: thin;
     }
 
     .site-header .site-header__nav::-webkit-scrollbar {
-        display: none;
-        /* ẩn thanh cuộn (Chrome/Safari) */
+        display: block;
+        height: 3px;
+    }
+
+    .site-header .site-header__nav::-webkit-scrollbar-thumb {
+        border-radius: var(--radius-pill);
+        background: var(--brand-purple);
+    }
+
+    .site-header .site-header__nav::-webkit-scrollbar-track {
+        background: transparent;
     }
 
     .site-header .site-header__nav ul {
@@ -776,6 +788,10 @@
         width: max-content;
         min-width: 100%;
         gap: 24px;
+    }
+
+    .site-header .site-header__nav li {
+        scroll-snap-align: start;
     }
 
     .site-header .site-header__nav a {
@@ -791,8 +807,8 @@
 /* Điện thoại: Tìm kiếm / Giỏ hàng chỉ còn icon, logo gọn hơn */
 @media (max-width: 600px) {
     .site-header .site-header__actions {
-        gap: 22px;
-        margin-right: 4px;
+        gap: clamp(6px, 2vw, 9px);
+        margin-right: 0;
     }
 
     .site-header .site-header__action {
@@ -807,31 +823,12 @@
     .site-header .site-header__nav ul {
         gap: 20px;
     }
+}
 
-    .site-header .site-header__logo-mark {
-        width: 36px;
-        height: 28px;
-    }
-
-    .site-header .site-header__wordmark {
-        font-size: 1.1rem;
-        letter-spacing: 0.1em;
-    }
-
-    .site-header .site-header__logo-v {
-        width: 13px;
-        height: 14px;
-    }
-
-    .site-header .site-header__subtext {
-        font-size: 0.43rem;
-        letter-spacing: 0.12em;
-    }
-
-    .site-header .site-header__account {
-        width: 38px;
-        height: 38px;
-        font-size: 0.6rem;
+@media (max-width: 375px) {
+    .site-header .site-header__notification-trigger {
+        width: 32px;
+        height: 32px;
     }
 }
 

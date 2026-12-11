@@ -1273,48 +1273,6 @@
   background: var(--brand-purple-soft);
 }
 
-@media (max-width: 1199px) {
-  body:has(> main.community-page) .site-header__inner {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "logo actions" "nav nav";
-  }
-
-  body:has(> main.community-page) .site-header__brand {
-    grid-area: logo;
-  }
-
-  body:has(> main.community-page) .site-header__actions {
-    grid-area: actions;
-  }
-
-  body:has(> main.community-page) .site-header__nav {
-    grid-area: nav;
-    max-width: 100%;
-  }
-}
-
-@media (max-width: 480px) {
-  body:has(> main.community-page) .site-header__inner {
-    column-gap: 6px;
-  }
-
-  body:has(> main.community-page) .site-header__wordmark {
-    font-size: 0.9rem;
-  }
-
-  body:has(> main.community-page) .site-header__actions {
-    gap: 2px;
-    margin: 0;
-  }
-
-  body:has(> main.community-page) .site-header__actions .site-header__action {
-    min-height: 40px;
-    padding: 8px;
-    margin: 0;
-  }
-}
-
 @media (min-width: 768px) {
   .community-page .joined-community__info {
     position: relative;

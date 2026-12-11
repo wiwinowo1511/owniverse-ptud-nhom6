@@ -67,157 +67,6 @@ input:focus-visible {
 }
 
 /* ==========================================================================
-       3. HEADER & LOGO CHÍNH (FLEXBOX)
-       ========================================================================== */
-.site-header {
-  background-color: var(--pure-white);
-  border-bottom: 1px solid var(--border-gray);
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-
-.site-header__inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 80px;
-  gap: 24px;
-}
-
-/* Cụm Logo ngang chuẩn Brand Identity */
-.site-header__brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.site-header__logo-mark {
-  width: 42px;
-  height: 32px;
-  flex-shrink: 0;
-}
-
-.site-header__logo-group {
-  display: flex;
-  flex-direction: column;
-}
-
-.site-header__wordmark {
-  font-family: var(--font-heading);
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: var(--bg-black);
-  display: inline-flex;
-  align-items: center;
-  line-height: 1.1;
-}
-
-.site-header__logo-v {
-  width: 16px;
-  height: 17px;
-  margin: 0 2px 1px 0;
-}
-
-.site-header__subtext {
-  font-family: var(--font-heading);
-  font-size: 0.5rem;
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  color: var(--bg-black);
-  margin-top: 3px;
-  opacity: 0.85;
-}
-
-/* Menu điều hướng chính */
-.site-header__nav ul {
-  display: flex;
-  align-items: center;
-  gap: 30px;
-}
-
-.site-header__nav a {
-  font-family: var(--font-body);
-  font-size: 0.94rem;
-  font-weight: 500;
-  color: var(--bg-black);
-  opacity: 0.75;
-  padding: 6px 0;
-  position: relative;
-}
-
-.site-header__nav a:hover,
-.site-header__nav a.active {
-  opacity: 1;
-  font-weight: 600;
-}
-
-.site-header__nav a.active {
-  font-family: var(--font-heading);
-  font-weight: 700;
-}
-
-.site-header__nav a.active::after {
-  content: "";
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 100%;
-  height: 2.5px;
-  background-color: var(--brand-purple);
-  border-radius: var(--radius-pill);
-}
-
-/* Cụm tiện ích bên phải (Tìm kiếm, Giỏ hàng, Tài khoản) */
-.site-header__actions {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
-.site-header__action {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: var(--bg-black);
-}
-
-.site-header__action svg {
-  width: 18px;
-  height: 18px;
-  stroke: currentColor;
-  transition: var(--transition);
-}
-
-.site-header__action:hover {
-  color: var(--brand-purple);
-}
-
-.site-header__account {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1.5px solid var(--bg-black);
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.68rem;
-  font-weight: 600;
-  line-height: 1.05;
-  text-align: center;
-  color: var(--bg-black);
-}
-
-.site-header__account:hover {
-  border-color: var(--brand-purple);
-  background-color: var(--brand-purple-soft);
-}
-
-/* ==========================================================================
        4. HERO BANNER (CSS GRID - NỀN TÍM NHẠT #E9DBFF & PHONG CÁCH ẢNH TỐI)
        ========================================================================== */
 .hero-section {
@@ -857,41 +706,6 @@ input:focus-visible {
     box-sizing: border-box;
   }
 
-  /* Header */
-  .site-header__inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 18px 24px;
-    padding: 16px 0;
-  }
-
-  .site-header__brand {
-    flex-shrink: 0;
-  }
-
-  .site-header__actions {
-    margin-left: auto;
-    gap: 14px;
-  }
-
-  .site-header__nav {
-    order: 3;
-    width: 100%;
-    min-width: 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 8px 0;
-  }
-
-  .site-header__nav ul {
-    display: flex;
-    flex-wrap: nowrap;
-    width: max-content;
-    gap: 24px;
-    white-space: nowrap;
-  }
-
   /* Hero */
   .hero-box {
     grid-template-columns: 1fr 0.8fr;
@@ -976,66 +790,6 @@ input:focus-visible {
     padding-left: 20px;
     padding-right: 20px;
     box-sizing: border-box;
-  }
-
-  /* Header */
-  .site-header__inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 14px;
-    padding: 14px 0;
-  }
-
-  .site-header__brand {
-    max-width: 100%;
-    flex-shrink: 0;
-  }
-
-  .site-header__logo-mark {
-    width: 36px;
-    height: 28px;
-  }
-
-  .site-header__wordmark {
-    font-size: 1.1rem;
-    letter-spacing: 0.1em;
-  }
-
-  .site-header__logo-v {
-    width: 13px;
-    height: 14px;
-  }
-
-  .site-header__subtext {
-    font-size: 0.43rem;
-    letter-spacing: 0.12em;
-  }
-
-  .site-header__actions {
-    width: 100%;
-    margin-left: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px;
-  }
-
-  .site-header__nav {
-    order: 3;
-    width: 100%;
-    min-width: 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 8px 0 10px;
-    scrollbar-width: thin;
-  }
-
-  .site-header__nav ul {
-    display: flex;
-    flex-wrap: nowrap;
-    width: max-content;
-    gap: 20px;
-    white-space: nowrap;
   }
 
   /* Hero */
@@ -1209,10 +963,6 @@ input:focus-visible {
   .container {
     padding-left: 16px;
     padding-right: 16px;
-  }
-
-  .site-header__actions {
-    gap: 10px;
   }
 
   .site-header__action {
@@ -1624,27 +1374,6 @@ main:has(> .artists-section) .artist-cta .btn-secondary:hover {
   color: #48267e;
 }
 
-@media (max-width: 1199px) {
-  body:has(> main > .artists-section) .site-header__inner {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "logo actions" "nav nav";
-  }
-
-  body:has(> main > .artists-section) .site-header__brand {
-    grid-area: logo;
-  }
-
-  body:has(> main > .artists-section) .site-header__actions {
-    grid-area: actions;
-  }
-
-  body:has(> main > .artists-section) .site-header__nav {
-    grid-area: nav;
-    max-width: 100%;
-  }
-}
-
 @media (max-width: 900px) {
   main:has(> .artists-section) .artists-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1667,27 +1396,6 @@ main:has(> .artists-section) .artist-cta .btn-secondary:hover {
 
   main:has(> .artists-section) .search-bar {
     max-width: none;
-  }
-}
-
-@media (max-width: 480px) {
-  body:has(> main > .artists-section) .site-header__inner {
-    column-gap: 6px;
-  }
-
-  body:has(> main > .artists-section) .site-header__wordmark {
-    font-size: 0.9rem;
-  }
-
-  body:has(> main > .artists-section) .site-header__actions {
-    gap: 2px;
-    margin: 0;
-  }
-
-  body:has(> main > .artists-section) .site-header__actions .site-header__action {
-    min-height: 40px;
-    padding: 8px;
-    margin: 0;
   }
 }
 

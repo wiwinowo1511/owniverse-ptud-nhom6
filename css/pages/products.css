@@ -1021,48 +1021,6 @@ main .products-grid a.product-card__btn {
   }
 }
 
-@media (max-width: 1199px) {
-  .page-products .site-header__inner {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "logo actions" "nav nav";
-  }
-
-  .page-products .site-header__brand {
-    grid-area: logo;
-  }
-
-  .page-products .site-header__actions {
-    grid-area: actions;
-  }
-
-  .page-products .site-header__nav {
-    grid-area: nav;
-    max-width: 100%;
-  }
-}
-
-@media (max-width: 480px) {
-  .page-products .site-header__inner {
-    column-gap: 6px;
-  }
-
-  .page-products .site-header__wordmark {
-    font-size: 0.9rem;
-  }
-
-  .page-products .site-header__actions {
-    gap: 2px;
-    margin: 0;
-  }
-
-  .page-products .site-header__actions .site-header__action {
-    min-height: 40px;
-    padding: 8px;
-    margin: 0;
-  }
-}
-
 /* Khối album nổi bật cuối danh mục */
 main .products-cta {
   padding-block: clamp(16px, 2vw, 32px) clamp(32px, 4vw, 56px);
