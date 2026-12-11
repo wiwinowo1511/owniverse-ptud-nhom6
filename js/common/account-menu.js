@@ -15,7 +15,7 @@
     };
     function init() {
         if (typeof isLoggedIn !== 'function' || typeof getCurrentUser !== 'function') return;
-        const avatars = [...document.querySelectorAll('.site-header__account')];
+        const avatars = [...document.querySelectorAll('.site-header__account, .admin-avatar')];
         if (!avatars.length) return;
         const style = document.createElement('link');
         style.rel = 'stylesheet'; style.href = new URL('css/common/account-menu.css', root).href;
@@ -56,7 +56,18 @@
             if (!user && !demo) {
                 item('Đăng nhập', 'user', 'login.html'); item('Đăng ký', 'user', 'register.html'); return;
             }
-            if (role === 'admin') item('Trang quản trị', 'shield', 'admin.html');
+            if (role === 'admin') {
+                [
+                    ['Tổng quan quản trị', 'shield', 'dashboard'],
+                    ['Sản phẩm', 'bag', 'products'],
+                    ['Danh mục', 'pin', 'categories'],
+                    ['Nghệ sĩ', 'users', 'artists'],
+                    ['Người dùng', 'users', 'users'],
+                    ['Đơn hàng', 'bag', 'orders'],
+                    ['Khuyến mãi', 'heart', 'promotions'],
+                    ['Tin tức', 'pin', 'news']
+                ].forEach(([label, icon, view]) => item(label, icon, 'admin.html#' + view));
+            }
             else if (role === 'artist') item('Tài khoản nghệ sĩ', 'user', 'artist-panel/dashboard.html');
             else if (role === 'customer') {
                 [['Tài khoản của tôi', 'user', 'overview'], ['Đơn hàng của tôi', 'bag', 'orders'], ['Sản phẩm yêu thích', 'heart', 'wishlist'], ['Sổ địa chỉ', 'pin', 'addresses'], ['Cộng đồng của tôi', 'users', 'communities'], ['Bảo mật tài khoản', 'shield', 'security']].forEach(([label, icon, tab]) => item(label, icon, 'account.html#' + tab));
@@ -64,6 +75,10 @@
             // Preserve the existing demo-session logout flow rather than guessing its storage keys.
             if (demo) return;
             const exit = item('Đăng xuất', 'logout'); exit.classList.add('ow-quick-menu__logout');
+            if (role === 'admin') {
+                exit.dataset.logout = '';
+                return;
+            }
             exit.addEventListener('click', async function () {
                 if (busy) return;
                 const confirmed = await new Promise((resolve) => {
@@ -114,22 +129,23 @@
         avatars.forEach(avatar => {
             avatar.setAttribute('aria-controls', popup.id); avatar.setAttribute('aria-expanded', 'false');
             avatar.addEventListener('pointerenter', e => {
-                if (e.pointerType === 'mouse' && !isAdminSession()) open(avatar);
+                if (e.pointerType === 'mouse') open(avatar);
             });
             avatar.addEventListener('pointerleave', scheduleClose);
             // Capture before auth.js's normal click redirect; existing link stays intact as fallback.
             avatar.addEventListener('click', e => {
                 e.preventDefault(); e.stopImmediatePropagation();
                 if (isAdminSession()) {
-                    close();
-                    window.location.href = new URL('admin.html#dashboard', root).href;
+                    if (matchMedia('(hover: hover) and (pointer: fine)').matches) open(avatar);
+                    else if (active === avatar && !popup.hidden) close();
+                    else open(avatar);
+                    if (e.detail === 0 && !popup.hidden) links.querySelector('a,button')?.focus();
                     return;
                 }
                 if (active === avatar && !popup.hidden && (e.detail === 0 || !matchMedia('(hover: hover) and (pointer: fine)').matches)) close();
                 else { open(avatar); if (e.detail === 0) links.querySelector('a,button')?.focus(); }
             }, true);
             avatar.addEventListener('keydown', e => {
-                if (isAdminSession()) return;
                 if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey && active === avatar && !popup.hidden)) { e.preventDefault(); open(avatar); links.querySelector('a,button')?.focus(); }
             });
         });
