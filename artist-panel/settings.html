@@ -69,7 +69,10 @@
         </form>
         <div class="artist-panel-header-actions">
           <div class="artist-panel-notification-wrap">
-            <button class="artist-panel-notification" type="button" data-notification-toggle aria-expanded="false" aria-controls="artist-panel-notification-popover" aria-label="Thông báo">!</button>
+            <button class="artist-panel-notification" type="button" data-notification-toggle aria-expanded="false" aria-controls="artist-panel-notification-popover" aria-label="Thông báo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+              <span class="artist-panel-notification-count" data-notification-count hidden></span>
+            </button>
             <section class="artist-panel-notification-popover" id="artist-panel-notification-popover" data-notification-popover hidden><h2>Thông báo</h2><ul class="artist-panel-notification-list site-header__notification-list" data-artist-notification-list></ul><a class="artist-panel-notification-all" href="../noti.html">Xem tất cả</a>
             </section>
           </div>

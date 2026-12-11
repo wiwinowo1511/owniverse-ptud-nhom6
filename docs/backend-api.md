@@ -8,11 +8,11 @@ dotnet user-secrets set "ConnectionStrings:Owniverse" "<postgresql-connection-st
 dotnet run
 ```
 
-Render cung cấp `PORT` tự động; cấu hình biến môi trường `ConnectionStrings__Owniverse` bằng connection string của Neon. Với frontend không chạy ở localhost hoặc `*.vercel.app`, cấu hình thêm `CorsOrigins__0` bằng origin HTTPS chính xác của frontend. Không đưa connection string vào frontend.
+Backend mặc định lắng nghe `http://localhost:3000` khi chạy local. Render cung cấp `PORT` tự động và backend sẽ ưu tiên cổng đó khi deploy; cấu hình biến môi trường `ConnectionStrings__Owniverse` bằng connection string của Neon. Với frontend không chạy ở localhost hoặc `*.vercel.app`, cấu hình thêm `CorsOrigins__0` bằng origin HTTPS chính xác của frontend. Không đưa connection string vào frontend.
 
 Các bảng cần thiết phải được khởi tạo trước khi gọi API. Để bật phần tin tức, chạy `database/news-postgresql.sql`, sau đó `database/seed-news-articles-postgresql.sql` trên PostgreSQL/Neon. File seed có thể chạy lặp lại và chỉ tạo bài viết ở trạng thái `draft`; tải ảnh lên, cập nhật URL, rồi xuất bản sau khi duyệt. Mỗi request thay đổi dữ liệu của các module hiện có được ghi trong transaction trước khi phản hồi thành công.
 
-Với database đã có dữ liệu, chạy `database/migration-wishlist-product-catalog-ids-postgresql.sql` một lần để ánh xạ wishlist cũ sang ProductId trong database, và `database/migration-product-image-case-postgresql.sql` để sửa các đường dẫn ảnh sai chữ hoa/thường.
+Với database đã có dữ liệu, chạy `database/migration-wishlist-product-catalog-ids-postgresql.sql` một lần để ánh xạ wishlist cũ sang ProductId trong database và `database/migration-product-image-case-postgresql.sql` để sửa các đường dẫn ảnh sai chữ hoa/thường. Backend tự bổ sung Facebook cho KAIRO/RHEA khi khởi động; thao tác chỉ cập nhật trường `facebook`, giữ nguyên các liên kết social còn lại. Có thể chạy `database/migration-kairo-rhea-facebook-links-postgresql.sql` thủ công nếu cần áp dụng ngoài backend.
 
 ## Hồ sơ nghệ sĩ
 
@@ -53,7 +53,7 @@ Trên database kiểm thử/branch Neon đã chọn, đặt secret từ thư m�
 Set-Location .\backend\OwniverseApi
 ```
 
-Nếu backend cũ đang chạy ở cổng 5055, dừng nó bằng `Ctrl+C` trong terminal đang chạy `dotnet run`; không cần chạy song song hai backend. Sau đó bật bootstrap và khởi động lại:
+Nếu backend cũ đang chạy ở cổng 3000, dừng nó bằng `Ctrl+C` trong terminal đang chạy `dotnet run`; không cần chạy song song hai backend. Sau đó bật bootstrap và khởi động lại:
 
 ```powershell
 dotnet user-secrets set "ArtistBootstrap:Enabled" "true"
@@ -164,7 +164,7 @@ Khi backend đang chạy trên database local/kiểm thử dùng riêng, thực 
 powershell -ExecutionPolicy Bypass -File .\backend\test-api.ps1
 ```
 
-Bài kiểm thử tạo và thay đổi dữ liệu. Mặc định gọi `http://localhost:5055`; có thể đổi bằng biến môi trường `OWNIVERSE_API_BASE`. Không chạy với production database.
+Bài kiểm thử tạo và thay đổi dữ liệu. Mặc định gọi `http://localhost:3000`; có thể đổi bằng biến môi trường `OWNIVERSE_API_BASE`. Không chạy với production database.
 
 ## Giới hạn hiện tại
 

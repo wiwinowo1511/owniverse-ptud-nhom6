@@ -11,7 +11,7 @@ $base = if ($env:OWNIVERSE_API_BASE) {
     $env:OWNIVERSE_API_BASE.TrimEnd("/")
 }
 else {
-    "http://localhost:5055"
+    "http://localhost:3000"
 }
 $script:pass = 0
 $script:fail = 0

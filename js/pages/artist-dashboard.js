@@ -172,25 +172,45 @@
     artistPosts.slice(0, 3).forEach(function (post) { postList.appendChild(renderPost(post)); });
     document.querySelector("[data-posts-empty]").hidden = artistPosts.length > 0;
     const events = await apiRequest("/api/artists/me/events", { auth: true });
-    renderEvents(Array.isArray(events) ? events : [], String(valueOf(artist, "slug") || ""));
+    renderEvents(Array.isArray(events) ? events : []);
     setStatus("", false);
   }
 
-  function renderEvents(events, slug) {
+  function renderEvents(events) {
     const list = document.querySelector("[data-upcoming-events]");
     if (!list) return;
     list.replaceChildren();
     events.forEach(function (event) {
-      const card = document.createElement("a");
+      const card = document.createElement("article");
       card.className = "artist-panel-event-card";
-      card.href = "../artist-detail.html?artist=" + encodeURIComponent(slug) + "&event=" + encodeURIComponent(valueOf(event, "eventId"));
-      const title = document.createElement("strong");
-      title.textContent = valueOf(event, "title") || "Hoạt động nghệ sĩ";
+      const titleText = valueOf(event, "title") || "Hoạt động nghệ sĩ";
+      const poster = document.createElement("div");
+      poster.className = "artist-panel-event-poster";
+      const source = mediaUrl(valueOf(event, "image"));
+      if (source) {
+        const image = document.createElement("img");
+        image.src = source;
+        image.alt = titleText;
+        image.loading = "lazy";
+        image.onerror = function () {
+          const placeholder = document.createElement("span");
+          placeholder.textContent = "Ảnh sự kiện";
+          poster.replaceChildren(placeholder);
+        };
+        poster.appendChild(image);
+      } else {
+        const placeholder = document.createElement("span");
+        placeholder.textContent = "Ảnh sự kiện";
+        poster.appendChild(placeholder);
+      }
+      const title = document.createElement("h3");
+      title.textContent = titleText;
       const date = document.createElement("time");
       date.textContent = valueOf(event, "date") || "Chưa cập nhật thời gian";
       const description = document.createElement("span");
+      description.className = "artist-panel-event-description";
       description.textContent = valueOf(event, "description") || "";
-      card.append(title, date, description);
+      card.append(poster, title, date, description);
       list.appendChild(card);
     });
     const empty = document.querySelector("[data-events-empty]");

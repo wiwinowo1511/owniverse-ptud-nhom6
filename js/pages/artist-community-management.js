@@ -99,8 +99,7 @@
     const artistName = String(valueOf(currentArtist, "name") || name);
     const cover = valueOf(data, "cover") || valueOf(data, "coverUrl")
       || valueOf(currentArtist, "cover");
-    const avatar = valueOf(data, "avatar") || valueOf(currentArtist, "avatar")
-      ;
+    const avatar = valueOf(currentArtist, "avatar") || valueOf(data, "avatar");
     document.querySelector("[data-community-name]").textContent = name;
     document.querySelector("[data-community-member-count]").textContent =
       formatCount(valueOf(data, "memberCount")) + " thành viên";
@@ -214,10 +213,26 @@
 
     const header = document.createElement("header");
     header.className = "artist-community-post-header";
-    const avatar = document.createElement("span");
-    avatar.className = "artist-community-post-avatar";
-    avatar.textContent = initials(authorName);
-    avatar.setAttribute("aria-hidden", "true");
+    const avatarSource = isArtistPost ? mediaUrl(valueOf(currentArtist, "avatar")) : "";
+    let avatar;
+    if (avatarSource) {
+      avatar = document.createElement("img");
+      avatar.className = "artist-community-post-avatar artist-community-post-avatar-image";
+      avatar.src = avatarSource;
+      avatar.alt = "Ảnh đại diện " + authorName;
+      avatar.onerror = function () {
+        const fallback = document.createElement("span");
+        fallback.className = "artist-community-post-avatar";
+        fallback.textContent = initials(authorName);
+        fallback.setAttribute("aria-hidden", "true");
+        avatar.replaceWith(fallback);
+      };
+    } else {
+      avatar = document.createElement("span");
+      avatar.className = "artist-community-post-avatar";
+      avatar.textContent = initials(authorName);
+      avatar.setAttribute("aria-hidden", "true");
+    }
     const author = document.createElement("div");
     author.className = "artist-community-post-author";
     const name = document.createElement("strong");

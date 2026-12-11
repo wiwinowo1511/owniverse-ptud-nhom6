@@ -37,6 +37,98 @@ sealed class SqlDatabase(string connectionString)
         await connection.ExecuteScalarAsync<int>("SELECT 1");
     }
 
+    public async Task<int> EnsureKairoAndRheaFacebookLinksAsync(CancellationToken cancellationToken = default)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            var artistCount = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+                """
+                SELECT COUNT(*)
+                FROM public.artists
+                WHERE LOWER("slug") IN ('kairo', 'rhea')
+                """,
+                transaction: transaction,
+                cancellationToken: cancellationToken));
+            if (artistCount != 2)
+                throw new InvalidOperationException("Could not apply Facebook links: KAIRO or RHEA was not found in the database.");
+
+            var apiDataRows = await connection.ExecuteAsync(new CommandDefinition(
+                """
+                INSERT INTO public.artistapidata AS api ("artistid", "datajson")
+                SELECT artist."artistid",
+                       jsonb_build_object('social', jsonb_build_object('facebook', target.facebook_url))::text
+                FROM public.artists artist
+                JOIN (VALUES
+                    ('kairo', 'https://www.facebook.com/cortis.bighit'),
+                    ('rhea', 'https://www.facebook.com/BLACKPINKOFFICIAL')
+                ) AS target(slug, facebook_url) ON LOWER(artist."slug") = target.slug
+                ON CONFLICT ("artistid") DO UPDATE
+                SET "datajson" = jsonb_set(
+                    COALESCE(NULLIF(BTRIM(api."datajson"), '')::jsonb, '{}'::jsonb),
+                    '{social}',
+                    (
+                        CASE
+                            WHEN jsonb_typeof(COALESCE(NULLIF(BTRIM(api."datajson"), '')::jsonb, '{}'::jsonb) -> 'social') = 'object'
+                                THEN COALESCE(NULLIF(BTRIM(api."datajson"), '')::jsonb, '{}'::jsonb) -> 'social'
+                            ELSE '{}'::jsonb
+                        END
+                        || jsonb_build_object(
+                            'facebook',
+                            EXCLUDED."datajson"::jsonb #>> '{social,facebook}'
+                        )
+                    ),
+                    true
+                )::text
+                WHERE COALESCE(NULLIF(BTRIM(api."datajson"), '')::jsonb #>> '{social,facebook}', '')
+                    IS DISTINCT FROM EXCLUDED."datajson"::jsonb #>> '{social,facebook}'
+                """,
+                transaction: transaction,
+                cancellationToken: cancellationToken));
+
+            var profileRows = await connection.ExecuteAsync(new CommandDefinition(
+                """
+                UPDATE public.artists artist
+                SET "profiledatajson" = jsonb_set(
+                    COALESCE(NULLIF(BTRIM(artist."profiledatajson"), '')::jsonb, '{}'::jsonb),
+                    '{social}',
+                    (
+                        CASE
+                            WHEN jsonb_typeof(COALESCE(NULLIF(BTRIM(artist."profiledatajson"), '')::jsonb, '{}'::jsonb) -> 'social') = 'object'
+                                THEN COALESCE(NULLIF(BTRIM(artist."profiledatajson"), '')::jsonb, '{}'::jsonb) -> 'social'
+                            ELSE '{}'::jsonb
+                        END
+                        || jsonb_build_object('facebook', target.facebook_url)
+                    ),
+                    true
+                )::text
+                FROM (VALUES
+                    ('kairo', 'https://www.facebook.com/cortis.bighit'),
+                    ('rhea', 'https://www.facebook.com/BLACKPINKOFFICIAL')
+                ) AS target(slug, facebook_url)
+                WHERE LOWER(artist."slug") = target.slug
+                  AND NULLIF(BTRIM(artist."profiledatajson"), '') IS NOT NULL
+                  AND COALESCE(
+                      NULLIF(BTRIM(artist."profiledatajson"), '')::jsonb #>> '{social,facebook}',
+                      ''
+                  ) IS DISTINCT FROM target.facebook_url
+                """,
+                transaction: transaction,
+                cancellationToken: cancellationToken));
+
+            await transaction.CommitAsync(cancellationToken);
+            return apiDataRows + profileRows;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
+
     public async Task LoadAsync(
         List<User> users,
         List<Artist> artists,

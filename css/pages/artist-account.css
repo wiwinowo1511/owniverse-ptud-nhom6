@@ -223,6 +223,10 @@
 .artist-panel-notification-list .site-header__notification-empty { color: var(--artist-panel-muted); font-size: 12px; text-align: center; }
 .artist-panel-notification-all { display: block; margin-top: 10px; color: var(--artist-panel-accent); font-size: 12px; font-weight: 600; text-align: center; text-decoration: none; }
 .artist-panel-notification-all:hover { text-decoration: underline; }
+.artist-panel-notification-mark-all { display: block; width: 100%; margin-top: 10px; padding: 8px 12px; border: 1px solid var(--artist-panel-border); border-radius: 7px; background: #fff; color: var(--artist-panel-accent); font-size: 12px; font-weight: 600; cursor: pointer; transition: border-color .16s ease, background-color .16s ease, color .16s ease; }
+.artist-panel-notification-mark-all:hover,
+.artist-panel-notification-mark-all:focus-visible { border-color: var(--artist-panel-accent); background: var(--artist-panel-accent-soft); color: var(--artist-panel-accent); }
+.artist-panel-notification-mark-all:disabled { opacity: .6; cursor: wait; }
 .artist-panel-content { width: min(100%, 1440px); flex: 1; margin: 0 auto; padding: 28px clamp(18px, 3vw, 36px) 36px; }
 .artist-panel-page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .artist-panel-page-heading h2 { margin-bottom: 5px; color: #30394a; font: 700 20px/1.3 var(--font-heading, "Montserrat", sans-serif); }
@@ -262,8 +266,8 @@
 .artist-panel-activity-time { color: #858da0; font-size: 12px; white-space: nowrap; }
 .artist-panel-events { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
 .artist-panel-event-card { min-width: 0; padding: 9px; border: 1px solid #e8eaf0; border-radius: 9px; background: #fff; }
-.artist-panel-event-poster { display: grid; aspect-ratio: 16 / 10; place-items: center; border-radius: 6px; background: #d3d6df; color: #687184; }
-.artist-panel-event-poster img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.artist-panel-event-poster { display: grid; aspect-ratio: 16 / 9; min-height: 0; overflow: hidden; place-items: center; border-radius: 6px; background: #d3d6df; color: #687184; }
+.artist-panel-event-poster img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; object-position: center; }
 .artist-panel-event-poster span { font-size: 12px; }
 .artist-panel-event-card h3 { margin: 9px 1px 5px; color: #30394a; font-size: 14px; font-weight: 600; }
 .artist-panel-event-card time { display: block; margin: 0 1px 3px; color: var(--artist-panel-muted); font-size: 12px; }
@@ -363,7 +367,7 @@
   font-size: 12px;
   line-height: 1.55;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
 }
 .artist-panel-event-status {
   order: 5;
@@ -380,17 +384,12 @@
 .artist-panel-event-card .artist-panel-event-poster { flex: 0 0 auto; width: 100%; }
 @media (max-width: 700px) {
   .artist-panel-event-card {
-    display: grid;
-    grid-template-columns: minmax(100px, 38%) minmax(0,1fr);
-    gap: 3px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
   }
-  .artist-panel-event-type,
-  .artist-panel-event-card h3,
-  .artist-panel-event-card time,
-  .artist-panel-event-description,
-  .artist-panel-event-status { grid-column: 2; }
-  .artist-panel-event-card .artist-panel-event-poster { grid-column: 1; grid-row: 1 / span 5; }
-  .artist-panel-event-card h3 { align-self: end; }
+  .artist-panel-event-card .artist-panel-event-poster { grid-column: auto; grid-row: auto; aspect-ratio: 16 / 9; }
+  .artist-panel-event-card h3 { align-self: stretch; }
   .artist-panel-event-card time { align-self: start; text-align: left; }
   .artist-panel-event-status { align-self: start; }
 }

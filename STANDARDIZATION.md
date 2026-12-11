@@ -157,7 +157,7 @@ js/
 
 - Chạy `dotnet build` trước khi commit. Bắt buộc 0 warning, 0 error.
 - Chạy `test-api.ps1` chỉ với database/Neon branch cô lập; script tạo tài khoản, đơn hàng và thay đổi tồn kho.
-- Port backend mặc định local: `5055`.
+- Port backend mặc định local: `3000`; trên hosting, ưu tiên cổng được cấp qua biến môi trường `PORT`.
 - Admin demo chỉ tự bootstrap ở Development khi dùng PostgreSQL localhost.
 - Artist demo KAIRO chỉ được tạo/kích hoạt khi bật `ArtistBootstrap:Enabled` và đặt `ArtistBootstrap:Password` bằng User Secrets; không có mật khẩu demo hard-code.
 - `TestDataBootstrap` không tự chạy; không giả định customer demo có sẵn.

@@ -127,6 +127,53 @@ WHERE public.Artists.ArtistId = artist.ArtistId
       WHERE api.artistid = artist.ArtistId
   );
 
+-- Add KAIRO and RHEA Facebook links without replacing their other social links.
+WITH targets(slug, facebook_url) AS (
+  VALUES
+    ('kairo', 'https://www.facebook.com/cortis.bighit'),
+    ('rhea', 'https://www.facebook.com/BLACKPINKOFFICIAL')
+)
+UPDATE public.artistapidata api
+SET datajson = jsonb_set(
+    COALESCE(NULLIF(BTRIM(api.datajson), '')::jsonb, '{}'::jsonb),
+    '{social}',
+    (
+  CASE
+    WHEN jsonb_typeof(COALESCE(NULLIF(BTRIM(api.datajson), '')::jsonb, '{}'::jsonb) -> 'social') = 'object'
+      THEN COALESCE(NULLIF(BTRIM(api.datajson), '')::jsonb, '{}'::jsonb) -> 'social'
+    ELSE '{}'::jsonb
+  END
+  || jsonb_build_object('facebook', targets.facebook_url)
+    ),
+    true
+)::text
+FROM public.Artists artist
+JOIN targets ON LOWER(artist.Slug) = targets.slug
+WHERE api.artistid = artist.ArtistId;
+
+WITH targets(slug, facebook_url) AS (
+  VALUES
+    ('kairo', 'https://www.facebook.com/cortis.bighit'),
+    ('rhea', 'https://www.facebook.com/BLACKPINKOFFICIAL')
+)
+UPDATE public.Artists artist
+SET ProfileDataJson = jsonb_set(
+    COALESCE(NULLIF(BTRIM(artist.ProfileDataJson), '')::jsonb, '{}'::jsonb),
+    '{social}',
+    (
+  CASE
+    WHEN jsonb_typeof(COALESCE(NULLIF(BTRIM(artist.ProfileDataJson), '')::jsonb, '{}'::jsonb) -> 'social') = 'object'
+      THEN COALESCE(NULLIF(BTRIM(artist.ProfileDataJson), '')::jsonb, '{}'::jsonb) -> 'social'
+    ELSE '{}'::jsonb
+  END
+  || jsonb_build_object('facebook', targets.facebook_url)
+    ),
+    true
+)::text
+FROM targets
+WHERE LOWER(artist.Slug) = targets.slug
+  AND NULLIF(BTRIM(artist.ProfileDataJson), '') IS NOT NULL;
+
 -- Tai khoan khach hang demo
 INSERT INTO
   public.Users (Email, PasswordHash, FullName, Role, Status)

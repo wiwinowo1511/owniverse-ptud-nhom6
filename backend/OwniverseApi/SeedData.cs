@@ -25,6 +25,7 @@ static class SeedData
             CommunityLink = "artist-community.html?id=1",
             Social = new SocialLinks
             {
+                Facebook = "https://www.facebook.com/cortis.bighit",
                 Youtube = "https://www.youtube.com/channel/UCZMYvSPulDSUdx7bdtTFdrg",
                 Instagram = "https://www.instagram.com/cortis",
                 Tiktok = "https://www.tiktok.com/@cortis_bighit",
@@ -112,6 +113,7 @@ static class SeedData
             CommunityLink = "artist-community.html?id=3",
             Social = new SocialLinks
             {
+                Facebook = "https://www.facebook.com/BLACKPINKOFFICIAL",
                 Youtube = "https://www.youtube.com/channel/UCOmHUn--16B90oW2L6FRR3A",
                 Instagram = "https://www.instagram.com/blackpinkofficial",
                 Tiktok = "https://www.tiktok.com/@bp_tiktok?_r=1&_t=ZS-9BESqXDVPap",

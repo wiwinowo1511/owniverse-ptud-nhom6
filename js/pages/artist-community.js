@@ -953,7 +953,7 @@ async function initArtistCommunity() {
       membership.communityId = communityApiField(community, "id");
       membership.memberCount =
         Number(communityApiField(community, "memberCount")) || 0;
-      artist.avatar = communityApiField(community, "avatar") || artist.avatar;
+      artist.avatar = artist.avatar || communityApiField(community, "avatar");
       artist.cover = communityApiField(community, "cover") || artist.cover;
       artist.description = communityApiField(community, "description") || artist.description;
 

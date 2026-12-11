@@ -25,7 +25,7 @@ const API_BASE_URL = (() => {
     }
     const { hostname, protocol } = window.location;
     const isLocalHost = hostname === "localhost" || hostname === "127.0.0.1";
-    if (isLocalHost) return `${protocol}//${hostname}:5055`;
+    if (isLocalHost) return `${protocol}//${hostname}:3000`;
     const configured = localStorage.getItem("owniverse_api_base");
     if (configured) return configured.replace(/\/$/, "");
     const meta = document.querySelector('meta[name="owniverse-api-base"]');

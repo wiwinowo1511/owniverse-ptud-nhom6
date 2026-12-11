@@ -20,7 +20,7 @@
     const input = String(value || "").trim();
     if (!input || input.startsWith("//")) return "";
     try {
-      const url = new URL(input, window.location.href);
+      const url = new URL(input, new URL("../", window.location.href));
       if (url.username || url.password) return "";
       if (url.protocol === "https:" || (allowLocal && url.origin === window.location.origin)) {
         return url.href;
@@ -70,7 +70,16 @@
     return match[3] + "/" + match[2] + "/" + match[1];
   }
 
-  function renderSocials(social) {
+  function defaultFacebookUrl(profile) {
+    const slug = String(valueOf(profile, "slug") || "").trim().toLowerCase();
+    const links = {
+      kairo: "https://www.facebook.com/cortis.bighit",
+      rhea: "https://www.facebook.com/BLACKPINKOFFICIAL"
+    };
+    return links[slug] || "";
+  }
+
+  function renderSocials(social, profile) {
     const container = document.querySelector("[data-profile-socials]");
     const empty = document.querySelector("[data-profile-social-empty]");
     container.replaceChildren();
@@ -80,7 +89,8 @@
       { key: "youtube", label: "YouTube", icon: "▶" },
       { key: "tiktok", label: "TikTok", icon: "♪" }
     ].map(function (item) {
-      return Object.assign(item, { url: safeUrl(valueOf(social, item.key), false) });
+      const source = valueOf(social, item.key) || (item.key === "facebook" ? defaultFacebookUrl(profile) : "");
+      return Object.assign(item, { url: safeUrl(source, false) });
     }).filter(function (item) { return item.url; });
 
     links.forEach(function (item) {
@@ -162,7 +172,7 @@
       valueOf(profile, "cover"),
       "Ảnh bìa " + name
     );
-    renderSocials(valueOf(profile, "social"));
+    renderSocials(valueOf(profile, "social"), profile);
     renderGallery(profile);
     document.querySelectorAll("[data-artist-name]").forEach(function (element) {
       element.textContent = name;
@@ -226,7 +236,7 @@
     form.elements.avatar.value = valueOf(profile, "avatar") || "";
     form.elements.cover.value = valueOf(profile, "cover") || "";
     const social = valueOf(profile, "social") || {};
-    form.elements.facebook.value = valueOf(social, "facebook") || "";
+    form.elements.facebook.value = valueOf(social, "facebook") || defaultFacebookUrl(profile);
     form.elements.instagram.value = valueOf(social, "instagram") || "";
     form.elements.youtube.value = valueOf(social, "youtube") || "";
     form.elements.tiktok.value = valueOf(social, "tiktok") || "";

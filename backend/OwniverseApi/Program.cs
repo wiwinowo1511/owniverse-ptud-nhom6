@@ -32,7 +32,7 @@ using Microsoft.AspNetCore.Identity;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.WebHost.UseUrls($"http://0.0.0.0:{Environment.GetEnvironmentVariable("PORT") ?? "5055"}");
+builder.WebHost.UseUrls($"http://0.0.0.0:{Environment.GetEnvironmentVariable("PORT") ?? "3000"}");
 var connectionString = builder.Configuration.GetConnectionString("Owniverse");
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException(
@@ -121,6 +121,10 @@ var passwordResetTokens = new List<PasswordResetToken>();
 
 // Dữ liệu SQL là nguồn chuẩn; metadata không có cột tương ứng được giữ trong bảng ArtistApiData.
 await database.CheckConnectionAsync();
+var updatedArtistSocialLinks = await database.EnsureKairoAndRheaFacebookLinksAsync(
+    app.Lifetime.ApplicationStopping);
+if (updatedArtistSocialLinks > 0)
+    app.Logger.LogInformation("Added Facebook links for KAIRO and RHEA while preserving other social links.");
 await database.LoadAsync(
     users, artists, categories, products, communities, communityMembers,
     passwordResetTokens, carts, orders);

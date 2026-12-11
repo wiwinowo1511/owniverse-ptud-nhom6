@@ -110,7 +110,7 @@ Các trang frontend tĩnh không yêu cầu cài đặt Node.js. Những luồng
 
 **Khởi tạo PostgreSQL:** cấu hình `ConnectionStrings__Owniverse` cho database PostgreSQL, sau đó chạy các schema/seed tương ứng trong thư mục `database` trên chính database đó. Để bật tin tức, chạy lần lượt `news-postgresql.sql` và `seed-news-articles-postgresql.sql` bằng `psql` hoặc SQL Editor của Neon. Các bài viết mẫu được thêm ở trạng thái `draft`; cần tải ảnh lên, cập nhật URL và xuất bản sau khi duyệt.
 
-Với database PostgreSQL đã có dữ liệu, chạy `database/migration-wishlist-product-catalog-ids-postgresql.sql` một lần để chuyển wishlist cũ sang đúng khóa sản phẩm và `database/migration-product-image-case-postgresql.sql` để sửa đường dẫn ảnh đã lưu.
+Với database PostgreSQL đã có dữ liệu, chạy `database/migration-wishlist-product-catalog-ids-postgresql.sql` một lần để chuyển wishlist cũ sang đúng khóa sản phẩm và `database/migration-product-image-case-postgresql.sql` để sửa đường dẫn ảnh đã lưu. Backend tự bổ sung Facebook cho KAIRO/RHEA khi khởi động, chỉ cập nhật trường Facebook và giữ nguyên các liên kết mạng xã hội khác; SQL tương ứng nằm trong `database/migration-kairo-rhea-facebook-links-postgresql.sql` nếu cần áp dụng thủ công.
 
 **Chạy backend API (cần .NET 10 SDK và PostgreSQL):**
 
@@ -120,7 +120,7 @@ dotnet user-secrets set "ConnectionStrings:Owniverse" "<postgresql-connection-st
 dotnet run
 ```
 
-Backend kết nối PostgreSQL qua User Secrets khi chạy local hoặc `ConnectionStrings__Owniverse` trên hosting. Cổng mặc định local là `5055`; Render dùng cổng do nền tảng cấp. Chỉ tài khoản demo trong Development mới được tự tạo; không dùng thông tin admin demo trên hosting. Endpoint, payload, cấu hình database và kiểm thử được mô tả trong [docs/backend-api.md](docs/backend-api.md). Chạy test trong một terminal khác bằng:
+Backend kết nối PostgreSQL qua User Secrets khi chạy local hoặc `ConnectionStrings__Owniverse` trên hosting. Cổng mặc định local là `3000`; hosting dùng cổng được cấp qua biến môi trường `PORT` (nếu có). Chỉ tài khoản demo trong Development mới được tự tạo; không dùng thông tin admin demo trên hosting. Endpoint, payload, cấu hình database và kiểm thử được mô tả trong [docs/backend-api.md](docs/backend-api.md). Chạy test trong một terminal khác bằng:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\backend\test-api.ps1

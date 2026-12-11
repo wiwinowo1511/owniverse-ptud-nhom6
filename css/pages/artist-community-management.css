@@ -143,6 +143,7 @@
   font-size: 12px;
   font-weight: 700;
 }
+.artist-community-post-avatar-image { object-fit: cover; object-position: center; }
 .artist-community-post-author { display: grid; flex: 1; min-width: 0; gap: 2px; }
 .artist-community-post-author strong { overflow: hidden; color: #38265b; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .artist-community-post-author time { color: #897e99; font-size: 12px; }
