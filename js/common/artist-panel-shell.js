@@ -119,13 +119,52 @@
 
     const logoutButton = document.querySelector("[data-artist-logout]");
     if (logoutButton) {
-      logoutButton.addEventListener("click", async function () {
-        logoutButton.disabled = true;
-        try {
-          const loggedOut = await window.confirmOwniverseLogout("../login.html");
-          if (!loggedOut) logoutButton.disabled = false;
-        } catch (error) {
+      const logoutDialog = document.createElement("dialog");
+      logoutDialog.className = "artist-logout-dialog";
+      logoutDialog.setAttribute("aria-labelledby", "artist-logout-dialog-message");
+      logoutDialog.innerHTML =
+        '<div class="artist-logout-dialog__content">' +
+          '<p id="artist-logout-dialog-message">Bạn có chắc muốn đăng xuất khỏi Owniverse?</p>' +
+          '<div class="artist-logout-dialog__actions">' +
+            '<button class="artist-logout-dialog__cancel" type="button" data-artist-logout-cancel>Hủy</button>' +
+            '<button class="artist-logout-dialog__confirm" type="button" data-artist-logout-confirm>Đăng xuất</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(logoutDialog);
+
+      const cancelLogoutButton = logoutDialog.querySelector("[data-artist-logout-cancel]");
+      const confirmLogoutButton = logoutDialog.querySelector("[data-artist-logout-confirm]");
+
+      cancelLogoutButton.addEventListener("click", function () {
+        logoutDialog.close("cancel");
+      });
+
+      logoutDialog.addEventListener("click", function (event) {
+        if (event.target === logoutDialog) logoutDialog.close("cancel");
+      });
+
+      logoutDialog.addEventListener("close", function () {
+        if (logoutDialog.returnValue !== "logout") {
           logoutButton.disabled = false;
+          logoutButton.focus();
+        }
+      });
+
+      logoutButton.addEventListener("click", function () {
+        logoutButton.disabled = true;
+        logoutDialog.showModal();
+        cancelLogoutButton.focus();
+      });
+
+      confirmLogoutButton.addEventListener("click", async function () {
+        confirmLogoutButton.disabled = true;
+        try {
+          await logoutAndWait();
+          logoutDialog.close("logout");
+          window.location.href = "../login.html";
+        } catch (error) {
+          confirmLogoutButton.disabled = false;
+          logoutDialog.close("error");
           await showAppMessage(error.message || "Không thể đăng xuất.", { type: "error", title: "Đăng xuất" });
         }
       });
