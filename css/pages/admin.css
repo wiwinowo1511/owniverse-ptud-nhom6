@@ -27,7 +27,7 @@ h1,h2,.sidebar_brand strong,.topbar_title{font-family:Montserrat,Inter,sans-seri
 .main{display:flex;flex-direction:column;min-width:0}
 .topbar{display:flex;gap:16px;align-items:center;padding:16px 32px;background:#fff;border-bottom:1px solid var(--line)}
 .topbar_title{flex:1;font-size:18px;font-weight:700}
-#quick-search{flex:0 1 340px}
+#quick-search{flex:1 1 480px;min-width:0}
 .sidebar-toggle{flex:none;display:grid;place-items:center;padding:0}
 .sidebar-toggle span{font-size:19px;line-height:1}
 .sidebar-backdrop{display:none}
@@ -339,6 +339,38 @@ dialog form{padding:24px}
   background: var(--brand-soft);
   color: #6045B5;
   transform: translateY(-1px);
+}
+
+#btn-alert {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  transition: background-color .2s ease, color .2s ease;
+}
+
+#btn-alert svg {
+  width: 22px;
+  height: 22px;
+}
+
+#btn-alert:hover {
+  border-color: transparent;
+  background: var(--brand-soft);
+  color: #6045B5;
+  transform: none;
+}
+
+#btn-alert:hover svg {
+  animation: admin-notification-bell-ring .55s ease;
+}
+
+@keyframes admin-notification-bell-ring {
+  0%, 100% { transform: rotate(0); }
+  20%, 60% { transform: rotate(-12deg); }
+  40%, 80% { transform: rotate(12deg); }
 }
 
 .user-menu summary {
