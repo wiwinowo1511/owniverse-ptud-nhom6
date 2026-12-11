@@ -27,6 +27,7 @@
   };
   const PAYMENT = { pending: 'Chưa thanh toán', paid: 'Đã thanh toán', failed: 'Thất bại', refunded: 'Đã hoàn tiền' };
   const VOUCHER_STATUS = { running: 'Đang chạy', upcoming: 'Sắp diễn ra', expired: 'Hết hạn', draft: 'Bản nháp' };
+  const NEWS_STATUS = { draft: 'Bản nháp', published: 'Đã xuất bản', archived: 'Đã lưu trữ' };
 
   const apiArtist = raw => ({
     id: raw.id,
@@ -34,6 +35,7 @@
     code: `ART-${String(raw.slug || raw.name || raw.id).replace(/[^a-z0-9]/gi, '').toUpperCase()}`,
     name: raw.name || '',
     genre: raw.genre || '',
+    accountUserId: raw.userId ?? '',
     products: Number(raw.productCount || 0),
     status: raw.status === 'active' ? 'active' : 'paused',
     pid: raw.id,
@@ -60,6 +62,25 @@
     start: dateOnly(raw.startDate), end: dateOnly(raw.endDate),
     release: raw.release || 'draft', status: raw.status || 'draft', raw
   });
+  const apiNewsArticle = raw => ({
+    id: raw.id,
+    code: `NEWS-${String(raw.id).padStart(3, '0')}`,
+    title: raw.title || '',
+    slug: raw.slug || '',
+    categoryId: raw.categoryId,
+    categoryName: raw.categoryName || '',
+    excerpt: raw.excerpt || '',
+    content: raw.content || '',
+    thumbnailUrl: raw.thumbnailUrl || '',
+    thumbnailAlt: raw.thumbnailAlt || '',
+    coverUrl: raw.coverUrl || '',
+    coverAlt: raw.coverAlt || '',
+    authorName: raw.authorName || 'Owniverse',
+    readingMinutes: raw.readingMinutes == null ? '' : Number(raw.readingMinutes),
+    status: raw.status || 'draft',
+    publishedAt: raw.publishedAt ? dateOnly(raw.publishedAt) : '',
+    raw
+  });
 
   const M = {
     artists: {
@@ -69,13 +90,14 @@
         { name: 'code', label: 'Mã nghệ sĩ', required: true, ro: 'edit' },
         { name: 'name', label: 'Tên nghệ sĩ', required: true },
         { name: 'genre', label: 'Thể loại / phong cách', required: true },
+        { name: 'accountUserId', label: 'ID tài khoản nghệ sĩ (tạo tài khoản trước)', type: 'number', min: 1, required: true, createOnly: true },
         { name: 'products', label: 'Số sản phẩm', type: 'number', min: 0, ro: 'always' },
         { name: 'status', label: 'Trạng thái', options: ARTIST_STATUS },
         { name: 'pid', label: 'ID trang hồ sơ công khai', type: 'number', ro: 'always' },
         { name: 'image', label: 'Ảnh nghệ sĩ (đường dẫn)' },
         { name: 'bio', label: 'Hồ sơ giới thiệu', type: 'textarea', full: true }
       ],
-      defaults: () => ({ id: null, code: 'ART-', name: '', genre: '', products: 0, status: 'active', pid: '', image: '', bio: '', note: '' }),
+      defaults: () => ({ id: null, code: 'ART-', name: '', genre: '', accountUserId: '', products: 0, status: 'active', pid: '', image: '', bio: '', note: '' }),
       filterOptions: { status: ARTIST_STATUS },
       filters: { status: artist => artist.status },
       haystack: artist => `${artist.code} ${artist.name} ${artist.genre}`,
@@ -97,7 +119,7 @@
           ? data.code.slice(4).toLowerCase().replace(/[^a-z0-9]+/g, '-')
           : item.raw.slug;
         const body = mode === 'create' ? {
-          name: data.name, slug, handle: slug, genre: data.genre,
+          userId: data.accountUserId, name: data.name, slug, handle: slug, genre: data.genre,
           description: data.bio, summary: data.bio, avatar: data.image,
           photo: data.image, status: 'active'
         } : {
@@ -134,8 +156,14 @@
           ? `<div class="artist-card_img">ẢNH NGHỆ SĨ${item.image ? `<img src="${esc(item.image)}" alt="Ảnh ${esc(item.name)}" onerror="this.hidden=true">` : ''}</div>
              <div><h3>${esc(item.name)}</h3><p class="artist-card_genre">${esc(item.genre)}</p>
              <p>${esc(item.bio) || 'Chưa có hồ sơ giới thiệu.'}</p>
+             <p>Tài khoản nghệ sĩ: ${item.raw.userId ? `USR-${String(item.raw.userId).padStart(3, '0')}` : 'chưa liên kết'}</p>
+             <form data-artist-link-form>
+               <label for="artist-account-user-id">ID tài khoản Artist</label>
+               <input id="artist-account-user-id" name="userId" type="number" min="1" required value="${esc(item.raw.userId || '')}">
+               <button class="btn btn--ghost" type="submit">GẮN TÀI KHOẢN</button>
+             </form>
              <p>Liên kết ${item.products} sản phẩm / bộ sưu tập theo nghệ sĩ.</p>
-             <a class="btn btn--ghost" href="artist-detail.html?id=${encodeURIComponent(item.pid)}" style="display:inline-grid;place-items:center;text-decoration:none">XEM HỒ SƠ</a></div>`
+             <a class="btn btn--ghost" href="artist-detail.html?artist=${encodeURIComponent(item.raw.slug)}" style="display:inline-grid;place-items:center;text-decoration:none">XEM HỒ SƠ</a></div>`
           : '<p>Chưa có nghệ sĩ phù hợp.</p>';
       }
     },
@@ -294,6 +322,112 @@
         return { id: saved.id ?? item?.id };
       },
       remove: async item => apiRequest(`/api/admin/promotions/${item.id}`, { method: 'DELETE', auth: true })
+    },
+
+    news: {
+      noun: 'bài viết', pk: 'id',
+      titles: { create: 'Thêm bài viết', edit: 'Sửa bài viết', view: 'Chi tiết bài viết' },
+      fields: [
+        { name: 'code', label: 'Mã bài viết', ro: 'always' },
+        { name: 'title', label: 'Tiêu đề', required: true },
+        { name: 'slug', label: 'Slug bài viết', required: true },
+        { name: 'categoryId', label: 'Danh mục', options: () => Object.fromEntries((M.news.categories || []).map(category => [String(category.id), category.name])), required: true },
+        { name: 'excerpt', label: 'Mô tả ngắn', type: 'textarea', required: true, full: true },
+        { name: 'content', label: 'Nội dung bài viết', type: 'textarea', required: true, full: true },
+        { name: 'thumbnailUrl', label: 'Đường dẫn ảnh thumbnail', full: true },
+        { name: 'thumbnailAlt', label: 'Alt ảnh thumbnail', full: true },
+        { name: 'coverUrl', label: 'Đường dẫn ảnh bìa', full: true },
+        { name: 'coverAlt', label: 'Alt ảnh bìa', full: true },
+        { name: 'authorName', label: 'Tác giả', required: true },
+        { name: 'readingMinutes', label: 'Thời gian đọc (phút)', type: 'number', min: 1 },
+        { name: 'status', label: 'Trạng thái hiển thị', options: NEWS_STATUS, required: true },
+        { name: 'publishedAt', label: 'Ngày xuất bản', type: 'date' }
+      ],
+      categories: [],
+      defaults: () => ({
+        id: null, code: '', title: '', slug: '', categoryId: '',
+        excerpt: '', content: '', thumbnailUrl: '', thumbnailAlt: '',
+        coverUrl: '', coverAlt: '', authorName: 'Owniverse',
+        readingMinutes: '', status: 'draft', publishedAt: ''
+      }),
+      filterOptions: {
+        category: {},
+        status: NEWS_STATUS
+      },
+      filters: {
+        category: article => article.categoryName,
+        status: article => article.status
+      },
+      haystack: article => `${article.code} ${article.title} ${article.slug} ${article.categoryName}`,
+      sort: (a, b) => b.id - a.id,
+      row: article => [
+        `<b>${esc(article.code)}</b>`,
+        esc(article.title),
+        esc(article.categoryName),
+        esc(article.authorName),
+        article.publishedAt ? dmy(article.publishedAt) : 'Chưa xuất bản',
+        badge(NEWS_STATUS, article.status)
+      ],
+      normalize: data => {
+        data.slug = data.slug.toLowerCase()
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      },
+      validate: (data, mode, items) => {
+        const errors = {};
+        if (!data.categoryId) errors.categoryId = 'Vui lòng chọn danh mục.';
+        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(data.slug)) errors.slug = 'Slug chỉ gồm chữ thường, số và dấu gạch ngang.';
+        else if (items.some(article => article.id !== data.id && article.slug === data.slug))
+          errors.slug = 'Slug bài viết đã tồn tại.';
+        if (data.status === 'published' && !data.publishedAt) errors.publishedAt = 'Bài đã xuất bản cần có ngày xuất bản.';
+        return errors;
+      },
+      async load() {
+        const [categories, articles] = await Promise.all([
+          apiRequest('/api/admin/news/categories', { auth: true }),
+          apiRequest('/api/admin/news', { auth: true })
+        ]);
+        M.news.categories = categories;
+        M.news.filterOptions.category = Object.fromEntries(categories.map(category => [category.slug, category.name]));
+        M.news.filters.category = article => article.categorySlug || '';
+        const categorySelect = $('[data-filter="category"]', M.news.root);
+        if (categorySelect) {
+          const current = categorySelect.value;
+          categorySelect.innerHTML = '<option value="">Danh mục: Tất cả</option>' +
+            categories.map(category => `<option value="${esc(category.slug)}">${esc(category.name)}</option>`).join('');
+          categorySelect.value = categories.some(category => category.slug === current) ? current : '';
+        }
+        return articles.map(raw => ({
+          ...apiNewsArticle(raw),
+          categorySlug: raw.categorySlug || ''
+        }));
+      },
+      async save(mode, data, item) {
+        const body = {
+          categoryId: Number(data.categoryId),
+          title: data.title,
+          slug: data.slug,
+          excerpt: data.excerpt,
+          content: data.content,
+          thumbnailUrl: data.thumbnailUrl || null,
+          thumbnailAlt: data.thumbnailAlt || null,
+          coverUrl: data.coverUrl || null,
+          coverAlt: data.coverAlt || null,
+          authorName: data.authorName,
+          readingMinutes: data.readingMinutes === '' ? null : Number(data.readingMinutes),
+          status: data.status,
+          publishedAt: data.status === 'published' && data.publishedAt
+            ? new Date(`${data.publishedAt}T00:00:00`).toISOString()
+            : null
+        };
+        const saved = await apiRequest(mode === 'create' ? '/api/admin/news' : `/api/admin/news/${item.id}`, {
+          method: mode === 'create' ? 'POST' : 'PUT',
+          auth: true,
+          body
+        });
+        return { id: saved.id ?? item?.id };
+      },
+      remove: async item => apiRequest(`/api/admin/news/${item.id}`, { method: 'DELETE', auth: true })
     }
   };
 
@@ -360,8 +494,9 @@
         const id = `f-${field.name}`;
         const value = data[field.name] ?? '';
         const required = field.required && mode !== 'view' ? ' required' : '';
-        const control = field.options
-          ? `<select id="${id}" name="${field.name}"${readonly && mode !== 'view' ? ' disabled' : ''}${required}>${Object.entries(field.options).map(([key, label]) => `<option value="${esc(key)}"${String(key) === String(value) ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>`
+        const options = typeof field.options === 'function' ? field.options(data) : field.options;
+        const control = options
+          ? `<select id="${id}" name="${field.name}"${readonly && mode !== 'view' ? ' disabled' : ''}${required}>${Object.entries(options).map(([key, label]) => `<option value="${esc(key)}"${String(key) === String(value) ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>`
           : field.type === 'textarea'
             ? `<textarea id="${id}" name="${field.name}" rows="3"${readonly ? ' readonly' : ''}${required}>${esc(value)}</textarea>`
             : `<input id="${id}" name="${field.name}" type="${field.type || 'text'}" value="${esc(value)}"${field.min != null ? ` min="${field.min}"` : ''}${field.minLength ? ` minlength="${field.minLength}"` : ''}${readonly ? ' readonly' : ''}${required}>`;
@@ -453,22 +588,10 @@
 
   // Tạo vận đơn GHN từ trang quản trị
   async function createGhnShipment(item, button) {
-    const apiHost = new URL(
-      API_BASE_URL, location.href
-    ).hostname;
-
-    if (apiHost === "owniverse-api.onrender.com") {
-      toast(
-        "Vui lòng sử dụng backend Shipping thử nghiệm."
-      );
-      return;
-    }
-
     const confirmed = window.confirm(
-      "Tạo hoặc kiểm tra vận đơn GHN thử nghiệm cho đơn "
-      + item.code + "?"
+    "Xác nhận tạo vận đơn GHN cho đơn hàng "
+    + item.code + "?"
     );
-
     if (!confirmed) return;
 
     button.disabled = true;
@@ -537,7 +660,6 @@
       if (!item) return;
       module.sel = item[module.pk];
       if (module.afterRender) render(module);
-      
       if (button.dataset.act === 'create-shipment') {
         return createGhnShipment(item, button);
       }
@@ -551,6 +673,31 @@
     module.root.addEventListener('input', event => {
       if (event.target.matches('[data-search]')) { module.page = 1; render(module); }
     });
+    if (name === 'artists') {
+      module.root.addEventListener('submit', async event => {
+        const linkForm = event.target.closest('[data-artist-link-form]');
+        if (!linkForm) return;
+        event.preventDefault();
+        const artist = module.items.find(item => String(item.id) === String(module.sel));
+        const userId = Number(new FormData(linkForm).get('userId'));
+        if (!artist || !Number.isInteger(userId) || userId < 1) return toast('Vui lòng nhập ID tài khoản Artist hợp lệ.');
+        const button = $('button[type="submit"]', linkForm);
+        button.disabled = true;
+        try {
+          await apiRequest(`/api/admin/artists/${artist.id}/account`, {
+            method: 'PUT', auth: true, body: { userId }
+          });
+          module.items = await module.load();
+          module.sel = artist.id;
+          render(module);
+          toast(`Đã liên kết tài khoản với ${artist.name}.`);
+        } catch (error) {
+          toast(error.message || 'Không thể liên kết tài khoản nghệ sĩ.');
+        } finally {
+          button.disabled = false;
+        }
+      });
+    }
     module.root.addEventListener('change', event => {
       if (event.target.matches('[data-filter]')) { module.page = 1; render(module); }
     });
@@ -682,8 +829,12 @@
     const logoutLink = event.target.closest('[data-logout]');
     if (logoutLink) {
       event.preventDefault();
-      logout();
-      window.location.href = 'login.html';
+      window.confirmOwniverseLogout('login.html').catch(error => {
+        showAppMessage(error.message || 'Không thể đăng xuất.', {
+          type: 'error',
+          title: 'Đăng xuất'
+        });
+      });
       return;
     }
     const link = event.target.closest('[data-soon]');

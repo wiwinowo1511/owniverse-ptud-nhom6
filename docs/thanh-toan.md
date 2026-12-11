@@ -20,7 +20,7 @@ Hệ thống cho phép người dùng đặt hàng, quét mã QR để chuyển 
 
 Mục tiêu cụ thể:
 
-- Tự động tạo mã QR theo từng đơn hàng.
+- Tạo payment code riêng theo từng đơn hàng; QR tài khoản hiện dùng cho kiểm thử.
 - Tự động nhận diện giao dịch chuyển khoản.
 - Tự động xác nhận trạng thái thanh toán.
 - Hiển thị trạng thái thanh toán trực tiếp trên website.
@@ -78,13 +78,13 @@ Các thông tin về cấu trúc thư mục, endpoint và schema thực tế ph�
 
 ### 3.1. Phương thức thanh toán
 
-Sử dụng SePay Bank Webhook kết hợp Dynamic VietQR.
+Sử dụng SePay Bank Webhook với QR VietinBank được tạo riêng cho từng payment attempt.
 
 Mô hình hoạt động:
 
 - Owniverse tạo thông tin thanh toán.
 - Backend sinh mã thanh toán riêng.
-- Frontend hiển thị QR.
+- Frontend hiển thị QR tài khoản, số tiền và payment code riêng của đơn.
 - Người dùng chuyển khoản qua ứng dụng ngân hàng.
 - SePay tiếp nhận thông tin giao dịch.
 - SePay gửi Webhook đến Backend.
@@ -96,19 +96,15 @@ Mô hình hoạt động:
 
 **Bước 1: Đặt hàng**
 
-Người dùng hoàn tất checkout và tạo đơn hàng thông qua API hiện tại.
+Người dùng hoàn tất checkout. Frontend gửi `variantId` và số lượng; Backend tự xác minh sản phẩm, giá, tồn kho và ưu đãi trong PostgreSQL khi tạo đơn.
 
 **Bước 2: Khởi tạo thanh toán**
 
 Backend kiểm tra đơn hàng, lấy tổng tiền từ Database và tạo Payment Attempt.
 
-**Bước 3: Sinh mã QR**
+**Bước 3: Hiển thị thông tin chuyển khoản**
 
-Hệ thống tạo QR chứa:
-- Ngân hàng nhận.
-- Số tài khoản.
-- Số tiền cần chuyển.
-- Nội dung chuyển khoản duy nhất.
+Frontend tạo QR VietinBank theo số tiền và `paymentCode` do backend trả về. Ảnh QR được tạo qua `vietqr.app`; URL tạo ảnh chứa số tài khoản nhận, số tiền và mã thanh toán. Khi quét, ứng dụng ngân hàng được điền sẵn số tiền và nội dung riêng cho payment attempt.
 
 **Bước 4: Chuyển khoản**
 
@@ -117,6 +113,10 @@ Người dùng quét mã QR và xác nhận chuyển tiền trong ứng dụng n
 **Bước 5: Nhận Webhook**
 
 SePay gửi thông tin giao dịch về Backend Owniverse.
+
+Với luồng QR VietinBank hiện tại, hãy dùng **SePay Bank Webhooks**, không dùng IPN của Cổng thanh toán. Cấu hình URL `https://owniverse-api.onrender.com/api/webhooks/sepay`, chọn xác thực **HMAC-SHA256**, và lưu cùng Secret Key vào biến Render `SePay__BankWebhookSecret`. Đặt `SePay__AccountNumber` thành số tài khoản nhận tiền.
+
+Bật nhận diện mã thanh toán trong SePay với tiền tố `SEVQR`, hậu tố số dài 5–14 ký tự. Một số kênh chuyển tiền có thể thêm nội dung riêng quanh mã, khiến trường `code` của SePay là `null` dù mã vẫn có trong `content`. Vì vậy webhook phải nhận mọi giao dịch **Tiền vào** của đúng tài khoản: không bật **Bỏ qua giao dịch không có mã** và không đặt bộ lọc tiền tố trong cấu hình webhook. Handler xác thực chữ ký/tài khoản/loại giao dịch, sau đó đối chiếu `code` hoặc tìm mã `SEVQR` trong nội dung gốc với mã payment của đơn. Các đơn cũ có mã dạng `SEVQR SP...` cần tạo payment attempt mới.
 
 **Bước 6: Xác minh**
 
@@ -135,7 +135,7 @@ Nếu giao dịch hợp lệ, Backend cập nhật Payment thành Paid.
 
 **Bước 8: Xác nhận trên giao diện**
 
-Frontend polling trạng thái thanh toán và hiển thị thông báo thành công.
+Frontend polling trạng thái thanh toán; khi nhận Paid, tự chuyển cùng trang sang màn hình hoàn tất đơn tương tự luồng COD.
 
 ## 4. THIẾT KẾ BACKEND
 
@@ -252,7 +252,7 @@ Không thay thế các chức năng checkout hiện có.
 
 ### 6.2. Payment Page
 
-Xây dựng giao diện thanh toán gồm:
+Giao diện thanh toán hiển thị:
 
 - Mã QR.
 - Tên ngân hàng.
@@ -264,17 +264,18 @@ Xây dựng giao diện thanh toán gồm:
 - Thời gian còn lại.
 - Trạng thái thanh toán.
 
+QR động được tạo qua `vietqr.app` với số tài khoản nhận, số tiền và payment code riêng của payment attempt. Các giá trị này nằm trong URL tạo ảnh QR.
+
 ### 6.3. Payment Status
 
-Sử dụng API polling để kiểm tra trạng thái thanh toán.
+Khởi tạo thanh toán bằng `POST /api/orders/{id}/payments`, sau đó sử dụng `GET /api/orders/{id}/payment-status` để polling trạng thái thanh toán.
 
 Chu kỳ polling đề xuất: 3 giây/lần.
 
 Khi nhận được Paid:
 - Dừng polling.
-- Hiển thị xác nhận thành công.
-- Hiển thị mã đơn hàng.
-- Điều hướng đến trang chi tiết đơn hàng nếu phù hợp.
+- Ẩn khu vực chuyển khoản và hiển thị màn hình hoàn tất đơn cùng thông tin đơn hàng.
+- Giữ nguyên trang xác nhận; không đổi payment method thành COD.
 
 Frontend không được tự đánh dấu đơn hàng đã thanh toán.
 
@@ -327,8 +328,8 @@ Cấu hình dự kiến:
 - SePay__AccountNumber
 - SePay__AccountHolder
 - SePay__PaymentCodePrefix
-- SePay__WebhookSecret
-- SePay__WebhookTimestampToleranceSeconds
+- SePay__BankWebhookSecret (HMAC-SHA256 cho Bank Webhooks; timestamp cố định ±5 phút)
+- SePay__WebhookSecret (chỉ dùng cho IPN của Cổng thanh toán)
 
 Không commit Secret Key vào GitHub.
 

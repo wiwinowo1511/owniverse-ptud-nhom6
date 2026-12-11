@@ -1,116 +1,5 @@
-
 /* ==========================================================
-   OWNIVERSE - HOMEPAGE
-   File: pages/home.css
-========================================================== */
-
-
-/* ==========================================================
-   1. BANNER SLIDESHOW CŨ (NẾU ĐƯỢC SỬ DỤNG)
-========================================================== */
-
-.index-carousel {
-  position: relative;
-  overflow: hidden;
-  background: var(--bg-black);
-}
-
-.index-carousel_track {
-  position: relative;
-  aspect-ratio: 4 / 1;
-  min-height: 120px;
-}
-
-.index-carousel_slide {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  animation: index-carousel-fade 15s infinite;
-}
-
-.index-carousel_slide--1 { animation-delay: 0s; }
-.index-carousel_slide--2 { animation-delay: 5s; }
-.index-carousel_slide--3 { animation-delay: 10s; }
-
-.index-carousel_link {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.index-carousel_image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  background: var(--img-frame);
-}
-
-.index-carousel_dots {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 12px;
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  pointer-events: none;
-}
-
-.index-carousel_dot {
-  width: 24px;
-  height: 4px;
-  border-radius: var(--radius-pill);
-  background: var(--pure-white);
-  opacity: 0.4;
-  animation: index-carousel-dot 15s infinite;
-}
-
-.index-carousel_dot--1 { animation-delay: 0s; }
-.index-carousel_dot--2 { animation-delay: 5s; }
-.index-carousel_dot--3 { animation-delay: 10s; }
-
-.index-carousel:hover .index-carousel_slide,
-.index-carousel:hover .index-carousel_dot,
-.index-carousel:focus-within .index-carousel_slide,
-.index-carousel:focus-within .index-carousel_dot {
-  animation-play-state: paused;
-}
-
-@keyframes index-carousel-fade {
-  0% { opacity: 1; }
-  28% { opacity: 1; }
-  33.33% { opacity: 0; }
-  94% { opacity: 0; }
-  100% { opacity: 1; }
-}
-
-@keyframes index-carousel-dot {
-  0% {
-    opacity: 1;
-    background: var(--brand-purple);
-  }
-  28% {
-    opacity: 1;
-    background: var(--brand-purple);
-  }
-  33.33% {
-    opacity: 0.4;
-    background: var(--pure-white);
-  }
-  94% {
-    opacity: 0.4;
-    background: var(--pure-white);
-  }
-  100% {
-    opacity: 1;
-    background: var(--brand-purple);
-  }
-}
-
-
-/* ==========================================================
-   2. KHỐI CHUNG CỦA TRANG CHỦ
+   1. KHỐI CHUNG CỦA TRANG CHỦ
 ========================================================== */
 
 .index-section {
@@ -134,9 +23,8 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-
 /* ==========================================================
-   3. HERO BANNER VÀ CAROUSEL
+   2. HERO BANNER VÀ CAROUSEL
 ========================================================== */
 
 .index-hero {
@@ -257,9 +145,8 @@
   width: 32px;
 }
 
-
 /* ==========================================================
-   4. BỘ SƯU TẬP ĐẶC BIỆT
+   3. BỘ SƯU TẬP ĐẶC BIỆT
 ========================================================== */
 
 .index-collection {
@@ -309,14 +196,12 @@
   border-radius: var(--radius-image);
 }
 
-
 /* ==========================================================
-   5. RESPONSIVE - DESKTOP LỚN
+   4. RESPONSIVE - DESKTOP LỚN
    Kích thước: Trên 1440px
 ========================================================== */
 
 @media (min-width: 1441px) {
-
   .index-section {
     padding: 72px 0;
   }
@@ -335,14 +220,12 @@
   }
 }
 
-
 /* ==========================================================
-   6. RESPONSIVE - LAPTOP
+   5. RESPONSIVE - LAPTOP
    Kích thước: 1025px - 1440px
 ========================================================== */
 
 @media (min-width: 1025px) and (max-width: 1440px) {
-
   .index-section {
     padding: 52px 0;
   }
@@ -365,15 +248,13 @@
   }
 }
 
-
 /* ==========================================================
-   7. RESPONSIVE - TABLET
+   6. RESPONSIVE - TABLET
    Kích thước: 601px - 1024px
    Hero luôn nằm ngang
 ========================================================== */
 
 @media (min-width: 601px) and (max-width: 1024px) {
-
   .index-section {
     padding: 44px 0;
   }
@@ -445,15 +326,13 @@
   }
 }
 
-
 /* ==========================================================
-   8. RESPONSIVE - MOBILE LỚN
+   7. RESPONSIVE - MOBILE LỚN
    Kích thước: 376px - 600px
    Hero luôn nằm ngang
 ========================================================== */
 
 @media (min-width: 376px) and (max-width: 600px) {
-
   .index-section {
     padding: 36px 0;
   }
@@ -545,15 +424,13 @@
   }
 }
 
-
 /* ==========================================================
-   9. RESPONSIVE - MOBILE NHỎ
+   8. RESPONSIVE - MOBILE NHỎ
    Kích thước: <= 375px
    Hero vẫn nằm ngang
 ========================================================== */
 
 @media (max-width: 375px) {
-
   .index-section {
     padding: 30px 0;
   }
@@ -646,32 +523,480 @@
   }
 }
 
-
 /* ==========================================================
-   10. HẠN CHẾ CHUYỂN ĐỘNG
+   9. HẠN CHẾ CHUYỂN ĐỘNG
 ========================================================== */
 
 @media (prefers-reduced-motion: reduce) {
-
-  .index-carousel_slide,
-  .index-carousel_dot {
-    animation: none;
-  }
-
-  .index-carousel_slide--1 {
-    opacity: 1;
-  }
-
-  .index-carousel_dot--1 {
-    opacity: 1;
-    background: var(--brand-purple);
-  }
-
   .index-hero_track {
     transition: none;
   }
 
   .index-hero_dot {
     transition: none;
+  }
+}
+
+/* Hero trang chủ Owniverse */
+.home-page .index-hero {
+  color: var(--pure-white);
+
+  border-bottom: 0;
+}
+
+.home-page .index-hero_title {
+  letter-spacing: -0.04em;
+  text-transform: none;
+}
+
+.home-page .index-hero_text {
+  color: var(--brand-purple-soft);
+}
+
+.home-page .index-hero_actions {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.home-page .index-hero_actions .btn {
+  width: auto;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 0.875rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.home-page .index-hero_actions .btn--primary {
+  color: var(--bg-black);
+  background: var(--brand-purple);
+  border-color: var(--brand-purple);
+}
+
+.home-page .index-hero_actions .btn--primary:hover {
+  background: var(--brand-purple-soft);
+  border-color: var(--brand-purple-soft);
+}
+
+.home-page .index-hero_actions .btn--secondary {
+  color: var(--pure-white);
+  background: transparent;
+}
+
+.home-page .index-hero_actions .btn--secondary:hover {
+  color: var(--bg-black);
+  background: var(--brand-purple-soft);
+}
+
+/* Header tối của trang chủ */
+.home-page .site-header {
+  background: var(--bg-black);
+  border-bottom-color: #ffffff24;
+}
+
+.home-page .site-header__brand,
+.home-page .site-header__wordmark,
+.home-page .site-header__subtext,
+.home-page .site-header__nav a,
+.home-page .site-header__action,
+.home-page .site-header__search-toggle,
+.home-page .site-header__notification-trigger {
+  color: var(--pure-white);
+}
+
+.home-page .site-header__logo-mark [fill="#0B0B0F"] {
+  fill: var(--pure-white);
+}
+
+.home-page .site-header__nav a:hover,
+.home-page .site-header__nav a.active,
+.home-page .site-header__action:hover {
+  color: var(--brand-purple-soft);
+}
+
+.home-page .site-header__notification-trigger:hover {
+  background: #ffffff1a;
+}
+
+/* Ảnh và chữ cùng nằm trong một ô lưới */
+.home-page .index-hero {
+  padding: 0;
+  background: var(--bg-black);
+}
+
+.home-page .index-hero_layout {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+}
+
+.home-page .index-hero_carousel,
+.home-page .index-hero_content {
+  grid-area: 1 / 1;
+}
+
+.home-page .index-hero_carousel {
+  position: relative;
+}
+
+.home-page .index-hero_viewport {
+  position: relative;
+  border-radius: 0;
+}
+
+.home-page .index-hero_viewport::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,
+      rgb(11 11 15 / 90%) 0%,
+      rgb(11 11 15 / 48%) 43%,
+      transparent 75%);
+  pointer-events: none;
+  content: "";
+}
+
+.home-page .index-hero_image {
+  height: clamp(440px, 38vw, 680px);
+  aspect-ratio: auto;
+  object-fit: cover;
+  object-position: center;
+}
+
+.home-page .index-hero_content {
+  z-index: 1;
+  align-self: center;
+  justify-self: start;
+  width: min(54%, 720px);
+  padding: 32px 0 56px clamp(24px, 5vw, 96px);
+  pointer-events: none;
+}
+
+.home-page .index-hero_actions a {
+  pointer-events: auto;
+}
+
+.home-page .index-hero_actions .btn--primary {
+  border-radius: 4px;
+}
+
+.home-page .index-hero_actions .btn--secondary {
+  padding-inline: 8px;
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.home-page .index-hero_dots {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 8px;
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .home-page .index-hero_image {
+    height: 500px;
+    object-position: 72% center;
+  }
+
+  .home-page .index-hero_viewport::after {
+    background: linear-gradient(0deg,
+        rgb(11 11 15 / 95%) 3%,
+        rgb(11 11 15 / 72%) 39%,
+        transparent 78%);
+  }
+
+  .home-page .index-hero_content {
+    align-self: end;
+    width: 100%;
+    padding: 20px 20px 48px;
+  }
+}
+
+/* Sản phẩm nổi bật và khám phá nghệ sĩ */
+
+/* Sản phẩm, bộ sưu tập và nghệ sĩ trên trang chủ */
+
+.home-page .index-section>.container {
+  width: 100%;
+  max-width: none;
+  padding-inline: var(--home-gutter);
+}
+
+.home-page .home-featured {
+  background: var(--pure-white);
+}
+
+.home-page .home-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: clamp(16px, 3vw, 28px);
+}
+
+.home-page .home-section-heading h2 {
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 3.5vw, 2.5rem);
+  line-height: 1.14;
+  letter-spacing: -0.035em;
+}
+
+.home-page .home-section-heading a {
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.home-page .home-featured-grid,
+.home-page .home-artist-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 24px);
+}
+
+/* Để hình sản phẩm dẫn mắt, và giữ nút chi tiết gọn */
+.home-page .home-featured-grid .product-card {
+  min-width: 0;
+  padding: 0;
+  gap: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.home-page .home-featured-grid .product-card__image {
+  border-radius: 10px;
+}
+
+.home-page .home-featured-grid .product-card__body {
+  gap: 6px;
+  padding: 12px 0 0;
+}
+
+.home-page .home-featured-grid .product-card__title {
+  font-size: clamp(0.9375rem, 1.6vw, 1.125rem);
+  overflow-wrap: anywhere;
+}
+
+.home-page .home-featured-grid .product-card__button {
+  align-self: flex-start;
+  padding-inline: 0;
+  border-color: transparent;
+
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  text-transform: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.home-page .home-featured-grid .product-card__button:hover {
+  color: #5933a3;
+}
+
+/* Dùng ảnh Rhea làm điểm nhấn giữa trang */
+
+.home-page .index-collection {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  color: var(--pure-white);
+}
+
+.home-page .index-collection_content {
+  padding: clamp(24px, 5vw, 64px);
+}
+
+.home-page .index-collection_title {
+  line-height: 1.03;
+  letter-spacing: -0.045em;
+  text-transform: none;
+}
+
+.home-page .index-collection_text {
+  max-width: 35ch;
+  color: var(--brand-purple-soft);
+}
+
+.home-page .index-collection_content .btn--primary {
+  color: var(--bg-black);
+  background: var(--brand-purple);
+  border-color: var(--brand-purple);
+}
+
+.home-page .index-collection_content .btn--primary:hover {
+  background: var(--brand-purple-soft);
+  border-color: var(--brand-purple-soft);
+}
+
+.home-page .index-collection_image {
+  border-radius: 0;
+}
+
+/* Nghệ sĩ */
+.home-page .home-artists {
+  padding-block: clamp(36px, 5vw, 64px);
+  background: #f6f1ff;
+}
+
+.home-page .home-artist-card {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg-black);
+  color: var(--pure-white);
+}
+
+.home-page .home-artist-card img {
+  width: 100%;
+
+  object-fit: cover;
+}
+
+.home-page .home-artist-card span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 36px 18px 12px;
+  background: linear-gradient(transparent, rgb(11 11 15 / 92%));
+  font-family: var(--font-heading);
+  font-size: clamp(1.125rem, 3vw, 1.75rem);
+  font-weight: 800;
+}
+
+@media (max-width: 767px) {
+  .home-page .home-featured-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-page .index-collection {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .home-page .home-artist-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Bộ sưu tập chạy tràn mép trang chủ */
+.home-page .home-collection {
+  padding: 0;
+}
+
+.home-page .home-collection>.container {
+  padding-inline: 0;
+}
+
+.home-page .home-collection .index-collection {
+  border-radius: 0;
+}
+
+.home-page .home-collection .index-collection_content {
+  padding-inline: var(--home-gutter);
+}
+
+.home-page .home-collection .index-collection_image {
+  aspect-ratio: 16 / 9;
+}
+
+/* Cân lại tỷ lệ các khối trang chủ */
+.home-page {
+  --home-gutter: clamp(16px, 4vw, 72px);
+}
+
+.home-page .index-hero_content {
+  gap: clamp(12px, 1.5vw, 20px);
+}
+
+.home-page .index-hero_title {
+  font-size: clamp(2.125rem, 4.2vw, 4.5rem);
+  line-height: 1.02;
+}
+
+.home-page .index-hero_title span {
+  color: var(--brand-purple-soft);
+}
+
+.home-page .index-hero_text {
+  max-width: 40ch;
+  font-size: clamp(0.9375rem, 1.2vw, 1.125rem);
+  line-height: 1.55;
+}
+
+.home-page .home-featured {
+  padding-block: clamp(32px, 4vw, 56px);
+}
+
+.home-page .home-featured-grid .product-card__image {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #f4f1f8;
+}
+
+/* Bìa album Rhea là ảnh dọc, cần giữ nguyên toàn bộ bìa */
+.home-page .home-featured-grid [data-product-id="2"] .product-card__image {
+  object-fit: contain;
+  padding: 12px;
+  background: radial-gradient(ellipse at center, #43253b, #19111b 80%);
+}
+
+.home-page .home-featured-grid .product-card__button {
+  color: #5933a3;
+  font-weight: 700;
+}
+
+.home-page .index-collection {
+  background: linear-gradient(115deg, #221326, #0e0b13 65%);
+}
+
+.home-page .index-collection_title {
+  max-width: 13ch;
+  font-size: clamp(2rem, 3.6vw, 3.5rem);
+  text-wrap: balance;
+}
+
+.home-page .index-collection_content .btn--primary {
+  border-radius: 6px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.home-page .home-artist-card img {
+  aspect-ratio: 5 / 4;
+  object-position: center 15%;
+}
+
+@media (min-width: 768px) {
+  .home-page .index-hero_image {
+    height: clamp(420px, 33vw, 560px);
+  }
+
+  .home-page .index-hero_content {
+    padding-left: var(--home-gutter);
+  }
+
+  .home-page .index-hero_title span {
+    display: block;
+  }
+}
+
+@media (max-width: 600px) {
+  .home-page .home-artist-card img {
+    aspect-ratio: 4 / 3;
   }
 }

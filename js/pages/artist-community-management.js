@@ -43,8 +43,9 @@
     const path = String(value || "").trim();
     if (!path) return "";
     try {
-      const url = new URL(path, window.location.href);
+      const url = new URL(path, window.location.origin + "/");
       if (url.protocol === "https:" || url.origin === window.location.origin) return url.href;
+      if (url.protocol === "http:" && ["localhost", "127.0.0.1", "::1"].includes(url.hostname)) return url.href;
     } catch (error) {
       return "";
     }
@@ -56,6 +57,7 @@
     if (!element) return;
     element.textContent = message;
     element.classList.toggle("is-error", Boolean(isError));
+    element.classList.remove("is-success");
   }
 
   function setImageOrPlaceholder(image, placeholder, source, alt) {
@@ -97,8 +99,7 @@
     const artistName = String(valueOf(currentArtist, "name") || name);
     const cover = valueOf(data, "cover") || valueOf(data, "coverUrl")
       || valueOf(currentArtist, "cover");
-    const avatar = valueOf(data, "avatar") || valueOf(currentArtist, "avatar")
-      ;
+    const avatar = valueOf(currentArtist, "avatar") || valueOf(data, "avatar");
     document.querySelector("[data-community-name]").textContent = name;
     document.querySelector("[data-community-member-count]").textContent =
       formatCount(valueOf(data, "memberCount")) + " thành viên";
@@ -123,17 +124,42 @@
 
   function renderMembers(members) {
     const list = document.querySelector("[data-community-members]");
+    const status = document.querySelector("[data-members-status]");
     list.replaceChildren();
     if (!Array.isArray(members)) throw new Error("Dữ liệu thành viên cộng đồng không hợp lệ.");
-    members.slice(0, 7).forEach(function (member) {
+    status.textContent = "";
+    status.classList.remove("is-error", "is-empty");
+
+    if (members.length === 0) {
+      status.textContent = "Chưa có thành viên tham gia. Khách hàng có thể tham gia từ trang cộng đồng.";
+      status.classList.add("is-empty");
+      return;
+    }
+
+    status.textContent = "";
+    status.classList.remove("is-empty", "is-error");
+    members.slice(0, 6).forEach(function (member) {
       const name = String(valueOf(member, "fullName") || valueOf(member, "name") || "Thành viên");
+      const item = document.createElement("span");
+      item.className = "artist-community-member";
+      item.title = name;
+      item.setAttribute("aria-label", name);
       const avatar = document.createElement("span");
-      avatar.className = "artist-community-member";
+      avatar.className = "artist-community-member-avatar";
       avatar.textContent = initials(name);
-      avatar.title = name;
-      avatar.setAttribute("aria-label", name);
-      list.appendChild(avatar);
+      const label = document.createElement("span");
+      label.className = "artist-community-member-name";
+      label.textContent = name;
+      item.append(avatar, label);
+      list.appendChild(item);
     });
+    if (members.length > 6) {
+      const overflow = document.createElement("span");
+      overflow.className = "artist-community-member-overflow";
+      overflow.textContent = "+" + (members.length - 6);
+      overflow.setAttribute("aria-label", (members.length - 6) + " thành viên khác");
+      list.appendChild(overflow);
+    }
   }
 
   function makeMediaRequest(post) {
@@ -187,10 +213,26 @@
 
     const header = document.createElement("header");
     header.className = "artist-community-post-header";
-    const avatar = document.createElement("span");
-    avatar.className = "artist-community-post-avatar";
-    avatar.textContent = initials(authorName);
-    avatar.setAttribute("aria-hidden", "true");
+    const avatarSource = isArtistPost ? mediaUrl(valueOf(currentArtist, "avatar")) : "";
+    let avatar;
+    if (avatarSource) {
+      avatar = document.createElement("img");
+      avatar.className = "artist-community-post-avatar artist-community-post-avatar-image";
+      avatar.src = avatarSource;
+      avatar.alt = "Ảnh đại diện " + authorName;
+      avatar.onerror = function () {
+        const fallback = document.createElement("span");
+        fallback.className = "artist-community-post-avatar";
+        fallback.textContent = initials(authorName);
+        fallback.setAttribute("aria-hidden", "true");
+        avatar.replaceWith(fallback);
+      };
+    } else {
+      avatar = document.createElement("span");
+      avatar.className = "artist-community-post-avatar";
+      avatar.textContent = initials(authorName);
+      avatar.setAttribute("aria-hidden", "true");
+    }
     const author = document.createElement("div");
     author.className = "artist-community-post-author";
     const name = document.createElement("strong");
@@ -440,30 +482,30 @@
       status.textContent = error.message || "Không thể tải bình luận.";
       status.classList.add("is-error");
     }
+  }
 
-    async function focusRequestedPost(section) {
-      if (!requestedPostId || requestedSection !== section) return;
-      const card = Array.from(document.querySelectorAll(".artist-community-post"))
-        .find(function (item) { return Number(item.dataset.postId) === requestedPostId; });
-      if (!card) {
-        setStatus("[data-feed-status]", "Không tìm thấy bài viết trong cộng đồng.", true);
-        requestedPostId = null;
-        requestedCommentId = null;
-        return;
-      }
-
-      card.tabIndex = -1;
-      card.focus({ preventScroll: true });
-      card.scrollIntoView({ behavior: "smooth", block: "center" });
-      if (requestedCommentId) {
-        const panel = card.querySelector("[data-comments-panel]");
-        if (panel && panel.hidden) await toggleComments(requestedPostId, card);
-        const comment = card.querySelector('[data-comment-id="' + requestedCommentId + '"]');
-        if (comment) comment.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
+  async function focusRequestedPost(section) {
+    if (!requestedPostId || requestedSection !== section) return;
+    const card = Array.from(document.querySelectorAll(".artist-community-post"))
+      .find(function (item) { return Number(item.dataset.postId) === requestedPostId; });
+    if (!card) {
+      setStatus("[data-feed-status]", "Không tìm thấy bài viết trong cộng đồng.", true);
       requestedPostId = null;
       requestedCommentId = null;
+      return;
     }
+
+    card.tabIndex = -1;
+    card.focus({ preventScroll: true });
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (requestedCommentId) {
+      const panel = card.querySelector("[data-comments-panel]");
+      if (panel && panel.hidden) await toggleComments(requestedPostId, card);
+      const comment = card.querySelector('[data-comment-id="' + requestedCommentId + '"]');
+      if (comment) comment.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    requestedPostId = null;
+    requestedCommentId = null;
   }
 
   async function setPostLike(postId) {
@@ -564,15 +606,21 @@
         const uploaded = await uploadArtistImage(imageFile);
         media = [{ mediaType: "Image", mediaUrl: uploaded.url }];
       }
-      await apiRequest("/api/communities/" + encodeURIComponent(communityId) + "/posts", {
+      const created = await apiRequest("/api/communities/" + encodeURIComponent(communityId) + "/posts", {
         method: "POST",
         auth: true,
         body: { section: "Artist", content: content, media: media }
       });
       form.reset();
       clearComposerImage();
-      setStatus("[data-create-post-status]", "", false);
       await loadPosts("Artist");
+      const postId = valueOf(created, "postId");
+      setStatus(
+        "[data-create-post-status]",
+        postId ? "Đã lưu bài viết #" + postId + " vào máy chủ." : "Bài viết đã được lưu vào máy chủ.",
+        false
+      );
+      document.querySelector("[data-create-post-status]").classList.add("is-success");
     } catch (error) {
       setStatus("[data-create-post-status]", error.message || "Không thể đăng bài.", true);
     } finally {

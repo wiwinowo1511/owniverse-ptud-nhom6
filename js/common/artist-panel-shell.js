@@ -24,32 +24,73 @@
     document.querySelectorAll("[data-artist-initials]").forEach(function (element) {
       element.textContent = initials(name);
     });
-
     const sidebarToggle = document.querySelector("[data-sidebar-toggle]");
-    if (sidebarToggle) {
+    const sidebar = document.querySelector("#artist-panel-sidebar");
+    const openIcon = sidebarToggle?.querySelector("[data-sidebar-toggle-open]");
+    const closeIcon = sidebarToggle?.querySelector("[data-sidebar-toggle-close]");
+
+    if (sidebarToggle && page && sidebar) {
+      const sidebarStorageKey = "owniverse_artist_sidebar_state_v1";
+      const mobileQuery = window.matchMedia("(max-width: 700px)");
+
+      function setSidebar(open, persist) {
+        page.classList.toggle("is-sidebar-open", open);
+
+        sidebarToggle.setAttribute("aria-expanded", String(open));
+        sidebarToggle.setAttribute(
+          "aria-label",
+          open ? "Đóng menu điều hướng" : "Mở menu điều hướng"
+        );
+
+        if (openIcon) openIcon.hidden = open;
+        if (closeIcon) closeIcon.hidden = !open;
+        if (persist && !mobileQuery.matches) {
+          localStorage.setItem(sidebarStorageKey, open ? "open" : "closed");
+        }
+      }
+
+      setSidebar(!mobileQuery.matches &&
+        localStorage.getItem(sidebarStorageKey) === "open", false);
+
       sidebarToggle.addEventListener("click", function () {
-        const expanded = sidebarToggle.getAttribute("aria-expanded") !== "true";
-        sidebarToggle.setAttribute("aria-expanded", String(expanded));
-        sidebarToggle.setAttribute("aria-label", expanded ? "Đóng menu" : "Mở menu");
-        page.classList.toggle("is-nav-open", expanded);
+        const isOpen = page.classList.contains("is-sidebar-open");
+        setSidebar(!isOpen, true);
       });
 
       document.querySelectorAll(".artist-panel-nav a").forEach(function (link) {
         link.addEventListener("click", function () {
-          page.classList.remove("is-nav-open");
-          sidebarToggle.setAttribute("aria-expanded", "false");
-          sidebarToggle.setAttribute("aria-label", "Mở menu");
+          if (mobileQuery.matches) setSidebar(false, false);
         });
       });
 
+      document.addEventListener("keydown", function (event) {
+        if (
+          event.key === "Escape" &&
+          page.classList.contains("is-sidebar-open")
+        ) {
+          setSidebar(false, true);
+        }
+      });
+
       page.addEventListener("click", function (event) {
-        if (page.classList.contains("is-nav-open") && event.target === page) {
-          page.classList.remove("is-nav-open");
-          sidebarToggle.setAttribute("aria-expanded", "false");
-          sidebarToggle.setAttribute("aria-label", "Mở menu");
+        if (mobileQuery.matches &&
+          page.classList.contains("is-sidebar-open") &&
+          !sidebar.contains(event.target) &&
+          !sidebarToggle.contains(event.target)
+        ) {
+          setSidebar(false, false);
+        }
+      });
+
+      window.addEventListener("resize", function () {
+        if (mobileQuery.matches) {
+          setSidebar(false, false);
+        } else {
+          setSidebar(localStorage.getItem(sidebarStorageKey) === "open", false);
         }
       });
     }
+
 
     const notificationButton = document.querySelector("[data-notification-toggle]");
     const notificationPopover = document.querySelector("[data-notification-popover]");
@@ -78,13 +119,52 @@
 
     const logoutButton = document.querySelector("[data-artist-logout]");
     if (logoutButton) {
-      logoutButton.addEventListener("click", async function () {
+      const logoutDialog = document.createElement("dialog");
+      logoutDialog.className = "artist-logout-dialog";
+      logoutDialog.setAttribute("aria-labelledby", "artist-logout-dialog-message");
+      logoutDialog.innerHTML =
+        '<div class="artist-logout-dialog__content">' +
+          '<p id="artist-logout-dialog-message">Bạn có chắc muốn đăng xuất khỏi Owniverse?</p>' +
+          '<div class="artist-logout-dialog__actions">' +
+            '<button class="artist-logout-dialog__cancel" type="button" data-artist-logout-cancel>Hủy</button>' +
+            '<button class="artist-logout-dialog__confirm" type="button" data-artist-logout-confirm>Đăng xuất</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(logoutDialog);
+
+      const cancelLogoutButton = logoutDialog.querySelector("[data-artist-logout-cancel]");
+      const confirmLogoutButton = logoutDialog.querySelector("[data-artist-logout-confirm]");
+
+      cancelLogoutButton.addEventListener("click", function () {
+        logoutDialog.close("cancel");
+      });
+
+      logoutDialog.addEventListener("click", function (event) {
+        if (event.target === logoutDialog) logoutDialog.close("cancel");
+      });
+
+      logoutDialog.addEventListener("close", function () {
+        if (logoutDialog.returnValue !== "logout") {
+          logoutButton.disabled = false;
+          logoutButton.focus();
+        }
+      });
+
+      logoutButton.addEventListener("click", function () {
         logoutButton.disabled = true;
+        logoutDialog.showModal();
+        cancelLogoutButton.focus();
+      });
+
+      confirmLogoutButton.addEventListener("click", async function () {
+        confirmLogoutButton.disabled = true;
         try {
           await logoutAndWait();
-          window.location.replace("../login.html");
+          logoutDialog.close("logout");
+          window.location.href = "../login.html";
         } catch (error) {
-          logoutButton.disabled = false;
+          confirmLogoutButton.disabled = false;
+          logoutDialog.close("error");
           await showAppMessage(error.message || "Không thể đăng xuất.", { type: "error", title: "Đăng xuất" });
         }
       });

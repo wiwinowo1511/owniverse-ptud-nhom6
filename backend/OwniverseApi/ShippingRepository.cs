@@ -22,10 +22,10 @@ public sealed class ShippingRepository(
         public int? GhnShopId { get; set; }
 
         public DateTime? EstimatedDeliveryAt
-            { get; set; }
+        { get; set; }
 
         public DateTime? LastSyncedAt
-            { get; set; }
+        { get; set; }
     }
 
     public sealed class TrackingEventRow
@@ -48,6 +48,7 @@ public sealed class ShippingRepository(
         public string Note { get; set; } = "";
         public string OrderStatus { get; set; } = "";
         public string PaymentMethod { get; set; } = "";
+        public bool HasPaidPayment { get; set; }
         public string ShippingMethod { get; set; } = "";
 
         public decimal TotalAmount { get; set; }
@@ -70,7 +71,7 @@ public sealed class ShippingRepository(
         public string ShipmentStatus { get; set; } = "";
         public string? GhnStatus { get; set; }
         public DateTimeOffset? EstimatedDeliveryAt
-            { get; set; }
+        { get; set; }
         public decimal? GhnShippingFee { get; set; }
     }
 
@@ -686,8 +687,24 @@ public sealed class ShippingRepository(
                             SELECT 1
                             FROM public.payments p
                             WHERE p.orderid = o.orderid
-                              AND p.paymentstatus IN ('Pending', 'Paid')
-                        ) AS "HasActivePayment"
+                                AND p.paymentstatus IN (
+                                    'Pending', 'Paid', 'PartiallyPaid'
+                                )
+                        ) AS "HasActivePayment",
+
+                        COALESCE((
+                            SELECT
+                                p.paymentstatus = 'Paid'
+                                AND p.amount = o.totalamount
+                                AND p.paidat IS NOT NULL
+                                AND pm.code = 'SEPAY_BANK'
+                            FROM public.payments p
+                            JOIN public.paymentmethods pm
+                                ON pm.methodid = p.methodid
+                            WHERE p.orderid = o.orderid
+                            ORDER BY p.createdat DESC, p.paymentid DESC
+                            LIMIT 1
+                        ), FALSE) AS "HasPaidPayment"
                     FROM public.orders o
                     JOIN public.shippingmethods sm
                         ON sm.shippingmethodid =
@@ -759,15 +776,30 @@ public sealed class ShippingRepository(
                 "Đơn hàng không sử dụng GHN.",
                 400);
         }
-
-        if (order.PaymentMethod != "cod"
-            || order.HasActivePayment)
+        if (order.PaymentMethod == "cod")
+        {
+            if (order.HasActivePayment)
+            {
+                return (null,
+                    "Đơn COD đang có giao dịch thanh toán.",
+                    409);
+            }
+        }
+        else if (order.PaymentMethod == "bank_transfer")
+        {
+            if (!order.HasPaidPayment)
+            {
+                return (null,
+                    "Đơn chuyển khoản chưa thanh toán đầy đủ.",
+                    409);
+            }
+        }
+        else
         {
             return (null,
-                "Chỉ hỗ trợ đơn COD chưa thanh toán.",
-                409);
+                "Phương thức thanh toán không được hỗ trợ.",
+                400);
         }
-
         if (order.Weight is null or <= 0 or >= 20000
             || order.Length is null or <= 0 or > 150
             || order.Width is null or <= 0 or > 150
@@ -818,7 +850,9 @@ public sealed class ShippingRepository(
                 payment_type_id = 1,
 
                 cod_amount =
-                    decimal.ToInt32(order.TotalAmount),
+                    order.PaymentMethod == "cod"
+                        ? decimal.ToInt32(order.TotalAmount)
+                        : 0,
 
                 required_note =
                     "CHOXEMHANGKHONGTHU",

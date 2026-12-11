@@ -1035,3 +1035,286 @@
   color: #111;
   font-weight: 500;
 }
+
+/* Trang tổng quan cộng đồng */
+.community-page.container {
+  --community-gutter: clamp(16px, 4vw, 72px);
+  --community-accent-dark: #5933a3;
+  width: 100%;
+  max-width: none;
+  padding: 0 0 clamp(32px, 5vw, 64px);
+  background: #faf8fd;
+}
+
+.community-page>.breadcrumb {
+  margin: 0;
+  padding: 16px var(--community-gutter) 0;
+  color: var(--brand-purple-soft);
+  background: var(--bg-black);
+}
+
+.community-page .breadcrumb :is(.breadcrumb__link, .breadcrumb__item--current) {
+  color: var(--brand-purple-soft);
+}
+
+.community-page .breadcrumb__link:hover {
+  color: var(--pure-white);
+}
+
+.community-page .community-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: clamp(16px, 4vw, 56px);
+  min-height: clamp(240px, 24vw, 340px);
+  margin-bottom: clamp(24px, 3vw, 44px);
+  padding: clamp(22px, 4vw, 56px) var(--community-gutter);
+  border-radius: 0;
+  background:
+    linear-gradient(90deg, #0b0b0f 15%, #0b0b0fe6 42%, #160e2570 72%),
+    url("../../images/banners/Owniverse-stage-hero.png") center 54% / cover no-repeat,
+    var(--bg-black);
+}
+
+.community-page .community-hero__content {
+  max-width: 680px;
+}
+
+.community-page .community-hero .community-eyebrow {
+  margin-bottom: 14px;
+  color: var(--brand-purple-soft);
+  letter-spacing: 0.13em;
+}
+
+.community-page #community-title {
+  margin: 0;
+  font-size: clamp(2rem, 4.4vw, 4rem);
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+}
+
+.community-page .community-hero__content p {
+  margin-top: 14px;
+  color: var(--brand-purple-soft);
+  font-size: clamp(0.95rem, 1.35vw, 1.125rem);
+  line-height: 1.6;
+}
+
+.community-page .community-hero__art {
+  display: flex;
+  align-self: end;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.community-page .community-hero__art :is(.community-orbit, .community-star) {
+  display: none;
+}
+
+.community-page .community-hero__art>span:last-child {
+  color: var(--pure-white);
+  text-align: right;
+  text-shadow: 0 1px 10px var(--bg-black);
+}
+
+.community-page>.community-section {
+  padding-inline: var(--community-gutter);
+}
+
+.community-page .community-section[aria-labelledby="my-communities-title"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 0.72fr);
+  align-items: center;
+  gap: 14px clamp(16px, 3vw, 44px);
+}
+
+.community-page .community-section[aria-labelledby="my-communities-title"]> :is(.joined-community,
+  .community-empty-hint) {
+  grid-column: 1 / -1;
+}
+
+.community-page .community-section__heading h2 {
+  font-size: clamp(1.5rem, 3vw, 2.375rem);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  text-transform: none;
+}
+
+.community-page .community-section__heading p {
+  margin-top: 5px;
+  font-size: 0.9375rem;
+}
+
+.community-page .community-section[aria-labelledby="my-communities-title"]> :is(.community-section__heading,
+  .community-search) {
+  min-width: 0;
+  margin: 0;
+}
+
+.community-page .community-search {
+  gap: 8px;
+  padding: 4px;
+  border-color: #d9cce9;
+  border-radius: 9px;
+  background: var(--pure-white);
+}
+
+.community-page .community-search input {
+  min-width: 0;
+  font-size: 1rem;
+}
+
+.community-page :is(.community-create, .community-search__submit) {
+  flex-basis: 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+}
+
+.community-page .community-search__submit {
+  color: var(--pure-white);
+  background: var(--community-accent-dark);
+}
+
+.community-page .community-search__submit:hover {
+  color: var(--pure-white);
+  background: #48267e;
+}
+
+.community-page .joined-community {
+  gap: clamp(12px, 2vw, 24px);
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  padding: clamp(12px, 2vw, 22px);
+  border-color: #e0d5f0;
+  border-radius: 12px;
+  background: #f0e9fa;
+}
+
+.community-page .joined-community__avatar {
+  flex: 0 0 clamp(64px, 7vw, 92px);
+  width: clamp(64px, 7vw, 92px);
+  height: clamp(64px, 7vw, 92px);
+  border-radius: 50%;
+}
+
+.community-page .community-name-line h3 {
+  font-size: clamp(1.125rem, 2vw, 1.5rem);
+}
+
+.community-page .joined-community__info {
+  width: auto;
+}
+
+.community-page .joined-badge {
+  color: #47247c;
+  background: #e4d7fa;
+}
+
+.community-page .joined-community__link {
+  min-height: 44px;
+  margin-top: 0;
+  border-radius: 8px;
+}
+
+.community-page .community-empty-hint {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 0.875rem;
+}
+
+.community-page .discover-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2.4vw, 32px);
+}
+
+.community-page .discover-card {
+  border-color: #e5d9ee;
+  border-radius: 12px;
+}
+
+.community-page .discover-card__cover {
+  min-height: 0;
+  height: clamp(160px, 16vw, 260px);
+  margin: 0;
+}
+
+.community-page .discover-card__cover img {
+  object-position: center 32%;
+}
+
+.community-page .discover-card__details {
+  padding: clamp(14px, 2vw, 24px);
+}
+
+.community-page .discover-card__members {
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+}
+
+.community-page .discover-card__join {
+  justify-content: flex-start;
+  align-self: flex-start;
+  width: auto;
+  min-height: 44px;
+  border-color: #e0d0f4;
+  border-radius: 8px;
+  color: var(--community-accent-dark);
+  background: #f1e8fb;
+}
+
+.community-page .discover-card__join:hover {
+  border-color: var(--brand-purple);
+  color: #48267e;
+  background: var(--brand-purple-soft);
+}
+
+@media (min-width: 768px) {
+  .community-page .joined-community__info {
+    position: relative;
+    min-height: 78px;
+    justify-content: center;
+    padding-inline-end: 190px;
+  }
+
+  .community-page .joined-community__link {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+  }
+}
+
+@media (max-width: 767px) {
+
+  .community-page .community-hero,
+  .community-page .community-section[aria-labelledby="my-communities-title"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .community-page .community-hero {
+    background-position: center, 64% center, center;
+  }
+
+  .community-page .community-hero__art {
+    margin-top: 12px;
+  }
+
+  .community-page .community-hero__art>span:last-child {
+    text-align: left;
+  }
+}
+
+@media (max-width: 600px) {
+  .community-page .discover-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .community-page .joined-community__link {
+    padding-inline: 12px;
+  }
+}

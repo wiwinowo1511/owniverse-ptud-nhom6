@@ -25,6 +25,7 @@
 // =====================================================
 
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
@@ -84,10 +85,17 @@ app.UseStaticFiles();
 var users = new List<User>();
 var developmentAdmin = await AdminBootstrap.EnsureDevelopmentAdminAsync(
     app.Configuration,
+    app.Environment,
     passwordHasher,
     app.Lifetime.ApplicationStopping);
 if (developmentAdmin is not null)
     users.Add(developmentAdmin);
+if (await ArtistBootstrap.EnsureKairoAccountAsync(
+        app.Configuration,
+        app.Environment,
+        passwordHasher,
+        app.Lifetime.ApplicationStopping))
+    app.Logger.LogWarning("Artist bootstrap is enabled; KAIRO account and community setup were applied.");
 var nextUserId = await userRepository.GetNextUserIdAsync(app.Lifetime.ApplicationStopping);
 
 var artists = SeedData.CreateArtists();
@@ -120,6 +128,10 @@ var passwordResetTokens = new List<PasswordResetToken>();
 
 // Dữ liệu SQL là nguồn chuẩn; metadata không có cột tương ứng được giữ trong bảng ArtistApiData.
 await database.CheckConnectionAsync();
+var updatedArtistSocialLinks = await database.EnsureKairoAndRheaFacebookLinksAsync(
+    app.Lifetime.ApplicationStopping);
+if (updatedArtistSocialLinks > 0)
+    app.Logger.LogInformation("Added Facebook links for KAIRO and RHEA while preserving other social links.");
 await database.LoadAsync(
     users, artists, categories, products, communities, communityMembers,
     passwordResetTokens, carts, orders);
@@ -138,13 +150,89 @@ foreach (var u in users)
 
 // TODO-DB: có thể giữ nguyên, hoặc đổi sang JWT / bảng Sessions
 var sessions = new ConcurrentDictionary<string, SessionEntry>(); // token -> user and last activity
-var sessionIdleTimeout = TimeSpan.FromMinutes(30);
+var sessionIdleTimeout = TimeSpan.FromMinutes(90);
 
 // =====================================================
 // 2. HÀM HỖ TRỢ
 // =====================================================
 
 IResult Msg(int status, string message) => Results.Json(new { message }, statusCode: status);
+
+async Task<NewsArticleWriteDto?> BuildAdminNewsArticleAsync(
+    AdminNewsArticleRequest req,
+    AdminNewsArticleDto? existing,
+    NewsRepository repository,
+    HttpContext ctx)
+{
+    var categories = await repository.GetAdminCategoriesAsync(ctx.RequestAborted);
+    var categoryId = req.CategoryId ?? existing?.CategoryId;
+    if (categoryId is null || !categories.Any(category => category.Id == categoryId.Value))
+        return null;
+
+    var title = req.Title?.Trim() ?? existing?.Title?.Trim();
+    var excerpt = req.Excerpt?.Trim() ?? existing?.Excerpt?.Trim();
+    var content = req.Content?.Trim() ?? existing?.Content?.Trim();
+    var status = req.Status?.Trim().ToLowerInvariant() ?? existing?.Status ?? "draft";
+    if (string.IsNullOrWhiteSpace(title) || title.Length > 255 ||
+        string.IsNullOrWhiteSpace(excerpt) || excerpt.Length > 500 ||
+        string.IsNullOrWhiteSpace(content) ||
+        status is not ("draft" or "published" or "archived"))
+        return null;
+
+    var slugSource = req.Slug?.Trim();
+    var slug = string.IsNullOrWhiteSpace(slugSource)
+        ? Slugify(title)
+        : Slugify(slugSource);
+    if (string.IsNullOrWhiteSpace(slug) || slug.Length > 255)
+        return null;
+
+    var authorName = req.AuthorName?.Trim();
+    if (string.IsNullOrWhiteSpace(authorName))
+        authorName = existing?.AuthorName?.Trim();
+    if (string.IsNullOrWhiteSpace(authorName))
+        authorName = "Owniverse";
+    if (authorName.Length > 100)
+        return null;
+
+    var readingMinutes = req.ReadingMinutes ?? existing?.ReadingMinutes;
+    if (readingMinutes is <= 0)
+        readingMinutes = null;
+
+    var publishedAt = req.PublishedAt;
+    if (status == "published")
+    {
+        publishedAt ??= existing?.PublishedAt ?? DateTime.UtcNow;
+        if (publishedAt.Value.Kind == DateTimeKind.Unspecified)
+            publishedAt = DateTime.SpecifyKind(publishedAt.Value, DateTimeKind.Utc);
+    }
+    else
+    {
+        publishedAt = null;
+    }
+
+    string? nullIfBlank(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    var thumbnailUrl = req.ThumbnailUrl is null ? existing?.ThumbnailUrl : req.ThumbnailUrl;
+    var thumbnailAlt = req.ThumbnailAlt is null ? existing?.ThumbnailAlt : req.ThumbnailAlt;
+    var coverUrl = req.CoverUrl is null ? existing?.CoverUrl : req.CoverUrl;
+    var coverAlt = req.CoverAlt is null ? existing?.CoverAlt : req.CoverAlt;
+
+    return new NewsArticleWriteDto(
+        (short)categoryId.Value,
+        title,
+        slug,
+        excerpt,
+        content,
+        nullIfBlank(thumbnailUrl),
+        nullIfBlank(thumbnailAlt),
+        nullIfBlank(coverUrl),
+        nullIfBlank(coverAlt),
+        authorName,
+        readingMinutes,
+        status,
+        publishedAt);
+}
 
 string NormalizeEmail(string? email) => (email ?? "").Trim().ToLowerInvariant();
 
@@ -322,6 +410,7 @@ void FillMissing(Artist a)
     a.Information ??= new List<TimelineItem>();
     a.Activities ??= new List<ArtistActivity>();
     a.MusicVideos ??= new List<MusicVideo>();
+    a.Photos ??= new List<string>();
 }
 
 bool HasArtistCardContent(Artist artist) =>
@@ -1054,7 +1143,7 @@ app.MapPost("/api/uploads/images", async (HttpContext ctx, IFormFile file) =>
     var fileName = Guid.NewGuid().ToString("N") + "." + extension;
     await using (var output = new FileStream(Path.Combine(directory, fileName), FileMode.CreateNew, FileAccess.Write, FileShare.None))
     await using (var input = file.OpenReadStream()) await input.CopyToAsync(output, ctx.RequestAborted);
-    var url = $"{ctx.Request.Scheme}://{ctx.Request.Host}/uploads/{fileName}";
+    var url = $"/uploads/{fileName}";
     ctx.Items["SkipApiStateSave"] = true;
     return Results.Created(url, new { url, mediaType = "Image" });
 });
@@ -1105,15 +1194,17 @@ app.MapGet("/api/artists/me", IResult (HttpContext ctx) =>
 
 // Nghệ sĩ tự sửa hồ sơ của mình. Chỉ sửa những trường có gửi lên.
 // Không đổi được: id và tài khoản liên kết.
-app.MapPut("/api/artists/me", IResult (HttpContext ctx, ArtistSelfUpdateRequest req) =>
+app.MapPut("/api/artists/me", async Task<IResult> (HttpContext ctx, ArtistSelfUpdateRequest req) =>
 {
     if (CheckRole(ctx, Roles.Artist) is { } denied) return denied;
 
     var artist = GetMyArtist(ctx);
     if (artist is null) return Msg(404, "Tài khoản chưa được liên kết với hồ sơ nghệ sĩ nào");
 
-    if (req.Name is { Length: > 100 } || req.Description is { Length: > 4000 } ||
-        req.Summary is { Length: > 2000 })
+    if (req.Name is { Length: > 100 } || req.RealName is { Length: > 150 } ||
+        req.BirthDate is { Length: > 30 } || req.DebutDate is { Length: > 30 } ||
+        req.Hometown is { Length: > 150 } || req.Description is { Length: > 4000 } ||
+        req.Summary is { Length: > 2000 } || req.Slug is { Length: > 100 })
         return Msg(400, "Nội dung giới thiệu vượt quá độ dài cho phép");
     if (req.Name is not null && string.IsNullOrWhiteSpace(req.Name))
         return Msg(400, "Nghệ danh không được để trống");
@@ -1122,35 +1213,66 @@ app.MapPut("/api/artists/me", IResult (HttpContext ctx, ArtistSelfUpdateRequest 
     if (!IsAllowedArtistImageReference(req.Avatar) || !IsAllowedArtistImageReference(req.Cover) ||
         !IsAllowedArtistImageReference(req.Photo))
         return Msg(400, "Ảnh phải dùng đường dẫn trong website hoặc URL bảo mật HTTPS");
-    if (req.Social is not null && new[] { req.Social.Instagram, req.Social.Youtube, req.Social.Tiktok }
+    var photos = req.Photos?
+        .Where(photo => !string.IsNullOrWhiteSpace(photo))
+        .Select(photo => photo.Trim())
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToList();
+    if (photos is { Count: > 12 })
+        return Msg(400, "Thư viện ảnh chỉ được phép có tối đa 12 ảnh");
+    if (photos?.Any(photo => photo.Length > 500 || !IsAllowedArtistImageReference(photo)) == true)
+        return Msg(400, "Ảnh phải dùng đường dẫn trong website hoặc URL bảo mật HTTPS");
+    if (req.Social is not null && new[] { req.Social.Facebook, req.Social.Instagram, req.Social.Youtube, req.Social.Tiktok }
         .Any(value => !string.IsNullOrWhiteSpace(value) &&
             (!Uri.TryCreate(value, UriKind.Absolute, out var socialUrl) || socialUrl.Scheme != Uri.UriSchemeHttps)))
         return Msg(400, "Liên kết mạng xã hội phải là URL HTTPS hợp lệ");
 
-    if (req.Name is not null && artists.Any(item =>
-        item.Id != artist.Id && item.Name.Equals(req.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
-        return Msg(409, "Nghệ danh đã được sử dụng");
+    var slug = req.Slug is null ? null : Slugify(req.Slug);
+    if (req.Slug is not null && (string.IsNullOrWhiteSpace(slug) || IsReservedSlug(slug)))
+        return Msg(400, "Slug không hợp lệ");
+    var name = req.Name?.Trim();
+    if ((name is not null || slug is not null) &&
+        await database.HasArtistConflictAsync(name, slug, artist.Id, ctx.RequestAborted))
+        return Msg(409, "Nghệ danh hoặc slug đã được sử dụng");
 
-    if (req.Name is not null) artist.Name = req.Name.Trim();
-    if (req.Handle is not null) artist.Handle = req.Handle;
-    if (req.Genre is not null) artist.Genre = req.Genre;
-    if (req.Description is not null) artist.Description = req.Description;
-    if (req.Summary is not null) artist.Summary = req.Summary;
-    if (req.Cover is not null) artist.Cover = req.Cover;
-    if (req.Avatar is not null) artist.Avatar = req.Avatar;
-    if (req.Photo is not null) artist.Photo = req.Photo;
-    if (req.Social is not null) artist.Social = req.Social;
-    if (req.Promotion is not null) artist.Promotion = req.Promotion;
-    if (req.Information is not null) artist.Information = req.Information;
-    if (req.Activities is not null) artist.Activities = req.Activities;
-    if (req.MusicVideos is not null) artist.MusicVideos = req.MusicVideos;
-
-    var community = CommunityForArtist(artist.Id);
-    if (community is not null)
+    lock (dataLock)
     {
-        community.Description = artist.Description;
-        community.Avatar = artist.Avatar;
-        community.Cover = artist.Cover;
+        if (!artists.Contains(artist) || artist.UserId != GetCurrentUser(ctx)?.Id)
+            return Msg(404, "Tài khoản chưa được liên kết với hồ sơ nghệ sĩ nào");
+        if (name is not null && artists.Any(item =>
+            item.Id != artist.Id && item.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            return Msg(409, "Nghệ danh đã được sử dụng");
+        if (slug is not null && artists.Any(item =>
+            item.Id != artist.Id && item.Slug.Equals(slug, StringComparison.OrdinalIgnoreCase)))
+            return Msg(409, "Slug đã được sử dụng");
+
+        if (name is not null) artist.Name = name;
+        if (slug is not null) artist.Slug = slug;
+        if (req.RealName is not null) artist.RealName = req.RealName.Trim();
+        if (req.BirthDate is not null) artist.BirthDate = req.BirthDate.Trim();
+        if (req.Handle is not null) artist.Handle = req.Handle;
+        if (req.Genre is not null) artist.Genre = req.Genre;
+        if (req.DebutDate is not null) artist.DebutDate = req.DebutDate.Trim();
+        if (req.Hometown is not null) artist.Hometown = req.Hometown.Trim();
+        if (req.Description is not null) artist.Description = req.Description;
+        if (req.Summary is not null) artist.Summary = req.Summary;
+        if (req.Cover is not null) artist.Cover = req.Cover;
+        if (req.Avatar is not null) artist.Avatar = req.Avatar;
+        if (req.Photo is not null) artist.Photo = req.Photo;
+        if (photos is not null) artist.Photos = photos;
+        if (req.Social is not null) artist.Social = req.Social;
+        if (req.Promotion is not null) artist.Promotion = req.Promotion;
+        if (req.Information is not null) artist.Information = req.Information;
+        if (req.Activities is not null) artist.Activities = req.Activities;
+        if (req.MusicVideos is not null) artist.MusicVideos = req.MusicVideos;
+
+        var community = CommunityForArtist(artist.Id);
+        if (community is not null)
+        {
+            community.Description = artist.Description;
+            community.Avatar = artist.Avatar;
+            community.Cover = artist.Cover;
+        }
     }
 
     return Results.Ok(artist);
@@ -1529,36 +1651,49 @@ async Task<bool> CanInteractWithCommunityAsync(User user, int communityId, Cance
     user.Role == Roles.Artist &&
     await communityRepository.GetMemberArtistOwnerAsync(communityId, ct) == user.Id;
 
-app.MapPost("/api/artists", IResult (HttpContext ctx, Artist req) =>
+app.MapPost("/api/artists", async Task<IResult> (HttpContext ctx, Artist req) =>
 {
     if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
     if (string.IsNullOrWhiteSpace(req.Name)) return Msg(400, "Vui lòng nhập tên nghệ sĩ");
+    if (req.Name.Length > 100) return Msg(400, "Nghệ danh không được vượt quá 100 ký tự");
     if (string.Equals(req.Status, OwniverseApi.ArtistStatus.Active, StringComparison.OrdinalIgnoreCase) &&
         !HasArtistCardContent(req))
         return Msg(400, "Nghệ sĩ đang hoạt động cần có ảnh (photo) và mô tả ngắn (summary)");
 
     req.Slug = Slugify(string.IsNullOrWhiteSpace(req.Slug) ? req.Name : req.Slug);
-    if (req.Slug == "" || IsReservedSlug(req.Slug)) return Msg(400, "Slug không hợp lệ");
+    if (req.Slug == "" || req.Slug.Length > 100 || IsReservedSlug(req.Slug)) return Msg(400, "Slug không hợp lệ");
+    if (req.UserId is null) return Msg(400, "Vui lòng tạo tài khoản nghệ sĩ trước và cung cấp userId");
 
-    // TODO-DB: kiểm tra slug chưa tồn tại
-    if (artists.Any(a => a.Slug.Equals(req.Slug, StringComparison.OrdinalIgnoreCase)))
-        return Msg(409, "Slug đã được sử dụng");
+    if (await database.HasArtistConflictAsync(req.Name.Trim(), req.Slug, null, ctx.RequestAborted))
+        return Msg(409, "Tên nghệ sĩ hoặc slug đã được sử dụng");
 
     FillMissing(req);
 
-    // TODO-DB: INSERT INTO Artists (...) VALUES (...) (+ các bảng con)
-    req.Id = nextArtistId++;
-    req.UserId = null;
-    artists.Add(req);
-    communities.Add(new Community
+    lock (dataLock)
     {
-        Id = nextCommunityId++,
-        ArtistId = req.Id,
-        Name = $"Cộng đồng {req.Name}",
-        Description = req.Summary,
-        Avatar = req.Avatar,
-        Cover = req.Cover
-    });
+        var account = users.FirstOrDefault(user => user.Id == req.UserId);
+        if (account is null) return Msg(404, "Không tìm thấy tài khoản nghệ sĩ");
+        if (account.Role != Roles.Artist) return Msg(400, "Tài khoản phải có vai trò artist");
+        if (artists.Any(artist => artist.UserId == account.Id))
+            return Msg(409, "Tài khoản này đã liên kết với nghệ sĩ khác");
+        if (artists.Any(artist =>
+            artist.Slug.Equals(req.Slug, StringComparison.OrdinalIgnoreCase) ||
+            artist.Name.Equals(req.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
+            return Msg(409, "Tên nghệ sĩ hoặc slug đã được sử dụng");
+
+        req.Name = req.Name.Trim();
+        req.Id = nextArtistId++;
+        artists.Add(req);
+        communities.Add(new Community
+        {
+            Id = nextCommunityId++,
+            ArtistId = req.Id,
+            Name = $"Cộng đồng {req.Name}",
+            Description = req.Summary,
+            Avatar = req.Avatar,
+            Cover = req.Cover
+        });
+    }
     return Results.Json(req, statusCode: 201);
 });
 
@@ -1570,37 +1705,40 @@ app.MapPut("/api/artists/{id:int}", async Task<IResult> (int id, HttpContext ctx
     var index = artists.FindIndex(a => a.Id == id);
     if (index == -1) return Msg(404, "Không tìm thấy nghệ sĩ");
     if (string.IsNullOrWhiteSpace(req.Name)) return Msg(400, "Vui lòng nhập tên nghệ sĩ");
+    if (req.Name.Length > 100) return Msg(400, "Nghệ danh không được vượt quá 100 ký tự");
     if (string.Equals(artists[index].Status, OwniverseApi.ArtistStatus.Active, StringComparison.OrdinalIgnoreCase) &&
         !HasArtistCardContent(req))
         return Msg(400, "Nghệ sĩ đang hoạt động cần có ảnh (photo) và mô tả ngắn (summary)");
 
     req.Slug = string.IsNullOrWhiteSpace(req.Slug) ? artists[index].Slug : Slugify(req.Slug);
-    if (req.Slug == "" || IsReservedSlug(req.Slug)) return Msg(400, "Slug không hợp lệ");
+    if (req.Slug == "" || req.Slug.Length > 100 || IsReservedSlug(req.Slug)) return Msg(400, "Slug không hợp lệ");
 
-    await using var connection = new NpgsqlConnection(connectionString);
-    await connection.OpenAsync(ctx.RequestAborted);
-    await using var command = new NpgsqlCommand("""
-        SELECT EXISTS (
-            SELECT 1
-            FROM public.artists
-            WHERE LOWER("slug") = LOWER(@slug) AND "artistid" <> @id
-        )
-        """, connection);
-    command.Parameters.AddWithValue("slug", req.Slug);
-    command.Parameters.AddWithValue("id", id);
-    if ((bool)(await command.ExecuteScalarAsync(ctx.RequestAborted) ?? false))
-        return Msg(409, "Slug đã được sử dụng");
-
-    if (artists.Any(a => a.Id != id && a.Slug.Equals(req.Slug, StringComparison.OrdinalIgnoreCase)))
-        return Msg(409, "Slug đã được sử dụng");
+    if (await database.HasArtistConflictAsync(req.Name.Trim(), req.Slug, id, ctx.RequestAborted))
+        return Msg(409, "Tên nghệ sĩ hoặc slug đã được sử dụng");
 
     FillMissing(req);
 
-    // TODO-DB: UPDATE Artists SET ... WHERE Id = @id (+ cập nhật các bảng con)
-    req.Id = id;
-    req.UserId = artists[index].UserId;
-    req.Status = artists[index].Status; // tránh vô tình bật lại nghệ sĩ bị ẩn
-    artists[index] = req;
+    lock (dataLock)
+    {
+        index = artists.FindIndex(artist => artist.Id == id);
+        if (index == -1) return Msg(404, "Không tìm thấy nghệ sĩ");
+        if (artists.Any(artist => artist.Id != id &&
+            (artist.Slug.Equals(req.Slug, StringComparison.OrdinalIgnoreCase) ||
+             artist.Name.Equals(req.Name.Trim(), StringComparison.OrdinalIgnoreCase))))
+            return Msg(409, "Tên nghệ sĩ hoặc slug đã được sử dụng");
+
+        req.Id = id;
+        req.UserId = artists[index].UserId;
+        req.Status = artists[index].Status; // tránh vô tình bật lại nghệ sĩ bị ẩn
+        artists[index] = req;
+        var community = CommunityForArtist(id);
+        if (community is not null)
+        {
+            community.Description = req.Description;
+            community.Avatar = req.Avatar;
+            community.Cover = req.Cover;
+        }
+    }
     return Results.Ok(req);
 });
 
@@ -1736,18 +1874,15 @@ admin.MapPost("/orders/{id:int}/shipment",
 
     ctx.Items["SkipApiStateSave"] = true;
 
-    // Chỉ cho phép trong môi trường GHN Staging
-    if (!builder.Configuration.GetValue<bool>(
-            "Ghn:EnableCheckout")
-        || !builder.Configuration.GetValue<bool>(
-            "Ghn:EnableShipmentCreation")
-        || builder.Configuration["Ghn:BaseUrl"]
-            != "https://dev-online-gateway.ghn.vn")
-    {
-        return Msg(503,
-            "Tính năng tạo vận đơn thử nghiệm chưa được bật.");
-    }
-
+    // Kiểm tra cấu hình tạo vận đơn GHN
+   if (!builder.Configuration.GetValue<bool>(
+        "Ghn:EnableCheckout")
+    || !builder.Configuration.GetValue<bool>(
+        "Ghn:EnableShipmentCreation"))
+{
+    return Msg(503,
+        "Tính năng tạo vận đơn GHN chưa được kích hoạt.");
+}
     if (!int.TryParse(
             builder.Configuration["Ghn:ShopId"],
             out var shopId)
@@ -1811,7 +1946,7 @@ admin.MapPut("/orders/{id:int}/status", async Task<IResult> (int id, HttpContext
     if (status is null) return Msg(400, "Trạng thái đơn hàng không hợp lệ");
 
     var adminUser = GetCurrentUser(ctx)!;
-    
+
     try
     {
         if (!await adminRepository.SetOrderStatusAsync(
@@ -2475,6 +2610,87 @@ app.MapGet("/api/news/{id:long}/related", async Task<IResult> (
     return Results.Ok(result);
 });
 
+// Quản trị tin tức: danh sách đầy đủ, xem draft/archived và thay đổi bài viết.
+app.MapGet("/api/admin/news/categories", async Task<IResult> (HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    var categories = await newsRepository.GetAdminCategoriesAsync(ctx.RequestAborted);
+    return Results.Ok(categories);
+});
+
+app.MapGet("/api/admin/news", async Task<IResult> (
+    HttpContext ctx, string? q, string? category, string? status) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    if (!string.IsNullOrWhiteSpace(status) &&
+        status.Trim().ToLowerInvariant() is not ("draft" or "published" or "archived"))
+        return Msg(400, "Trạng thái bài viết không hợp lệ");
+    var articles = await newsRepository.GetAdminArticlesAsync(
+        q, category, status, ctx.RequestAborted);
+    return Results.Ok(articles);
+});
+
+app.MapGet("/api/admin/news/{id:long}", async Task<IResult> (long id, HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    if (id < 1) return Msg(404, "Không tìm thấy bài viết");
+    var article = await newsRepository.GetAdminArticleAsync(id, ctx.RequestAborted);
+    return article is null
+        ? Msg(404, "Không tìm thấy bài viết")
+        : Results.Ok(article);
+});
+
+app.MapPost("/api/admin/news", async Task<IResult> (
+    HttpContext ctx, AdminNewsArticleRequest req) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    var write = await BuildAdminNewsArticleAsync(req, null, newsRepository, ctx);
+    if (write is not { } article) return Msg(400, "Dữ liệu bài viết không hợp lệ");
+    try
+    {
+        var id = await newsRepository.CreateAsync(article, ctx.RequestAborted);
+        var created = await newsRepository.GetAdminArticleAsync(id, ctx.RequestAborted);
+        ctx.Items["SkipApiStateSave"] = true;
+        return Results.Json(created, statusCode: StatusCodes.Status201Created);
+    }
+    catch (PostgresException ex) when (ex.SqlState == "23505")
+    {
+        return Msg(409, "Slug bài viết đã tồn tại");
+    }
+});
+
+app.MapPut("/api/admin/news/{id:long}", async Task<IResult> (
+    long id, HttpContext ctx, AdminNewsArticleRequest req) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    if (id < 1) return Msg(404, "Không tìm thấy bài viết");
+    var existing = await newsRepository.GetAdminArticleAsync(id, ctx.RequestAborted);
+    if (existing is null) return Msg(404, "Không tìm thấy bài viết");
+    var write = await BuildAdminNewsArticleAsync(req, existing, newsRepository, ctx);
+    if (write is not { } article) return Msg(400, "Dữ liệu bài viết không hợp lệ");
+    try
+    {
+        await newsRepository.UpdateAsync(id, article, ctx.RequestAborted);
+        var updated = await newsRepository.GetAdminArticleAsync(id, ctx.RequestAborted);
+        ctx.Items["SkipApiStateSave"] = true;
+        return Results.Ok(updated);
+    }
+    catch (PostgresException ex) when (ex.SqlState == "23505")
+    {
+        return Msg(409, "Slug bài viết đã tồn tại");
+    }
+});
+
+app.MapDelete("/api/admin/news/{id:long}", async Task<IResult> (
+    long id, HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    if (!await newsRepository.DeleteAsync(id, ctx.RequestAborted))
+        return Msg(404, "Không tìm thấy bài viết");
+    ctx.Items["SkipApiStateSave"] = true;
+    return Results.Ok(new { message = "Đã xóa bài viết" });
+});
+
 // Danh sách sản phẩm công khai. Sản phẩm ẩn không được hiển thị hoặc đặt mua.
 app.MapGet("/api/products", IResult (
     string? q, int? artistId, int? categoryId, int? minPrice, int? maxPrice, string? sort) =>
@@ -2638,6 +2854,17 @@ app.MapPost("/api/coupons/validate", async Task<IResult> (HttpContext ctx, Coupo
 // SHIPPING - GHN API
 // =====================================================
 
+// Frontend must know the checkout mode before placing an order.
+app.MapGet("/api/shipping/config", (HttpContext ctx) =>
+{
+    ctx.Items["SkipApiStateSave"] = true;
+    ctx.Response.Headers["Cache-Control"] = "no-store";
+    return Results.Ok(new
+    {
+        checkoutEnabled = builder.Configuration.GetValue<bool>("Ghn:EnableCheckout")
+    });
+});
+
 // Lấy danh sách tỉnh/thành phố
 app.MapGet("/api/shipping/provinces",
     async Task<IResult> (
@@ -2756,6 +2983,48 @@ app.MapPost("/api/shipping/quote",
 });
 // Tạo đơn trong một transaction; giá, tồn kho và coupon được xác minh trong PostgreSQL.
 
+async Task<IResult> CreateStandardOrderAsync(HttpContext ctx, CreateOrderRequest req)
+{
+    if (CheckRole(ctx, Roles.Customer) is { } denied) return denied;
+
+    ctx.Items["SkipApiStateSave"] = true;
+
+    var receiverName = (req.ReceiverName ?? "").Trim();
+    var receiverPhone = (req.ReceiverPhone ?? "").Trim();
+    var shippingAddress = (req.ShippingAddress ?? "").Trim();
+    var note = (req.Note ?? "").Trim();
+    if (receiverName.Length is < 2 or > 100)
+        return Msg(400, "Tên người nhận phải từ 2 đến 100 ký tự");
+    if (!System.Text.RegularExpressions.Regex.IsMatch(receiverPhone, @"^[0-9+()\-\s]{8,20}$"))
+        return Msg(400, "Số điện thoại người nhận không hợp lệ");
+    if (shippingAddress.Length is < 5 or > 500)
+        return Msg(400, "Địa chỉ nhận hàng phải từ 5 đến 500 ký tự");
+    if (note.Length > 500)
+        return Msg(400, "Ghi chú không được vượt quá 500 ký tự");
+
+    var user = GetCurrentUser(ctx)!;
+    var result = await orderRepository.CreateOrderFromCartAsync(
+        user.Id, receiverName, receiverPhone, shippingAddress, note, req.CouponCode, ctx.RequestAborted, req.Items);
+    if (!result.Success || result.Order is null)
+        return Results.Json(
+            new { message = result.Message },
+            statusCode: result.StatusCode);
+
+    lock (dataLock)
+    {
+        foreach (var stock in result.StockByVariant)
+        {
+            var variant = products.SelectMany(product => product.Variants)
+                .FirstOrDefault(item => item.Id == stock.Key);
+            if (variant is not null) variant.Stock = stock.Value;
+        }
+
+        orders.Add(result.Order);
+        if (req.Items is null) carts.Remove(user.Id);
+    }
+    return Results.Created($"/api/orders/{result.Order.Id}", OrderView(result.Order));
+}
+
 app.MapPost("/api/orders",
     async Task<IResult> (
         HttpContext ctx,
@@ -2769,12 +3038,14 @@ app.MapPost("/api/orders",
     }
 
     ctx.Items["SkipApiStateSave"] = true;
-    // Chỉ bật tạo đơn khi môi trường Shipping đã sẵn sàng
-    if (!builder.Configuration.GetValue<bool>(
-        "Ghn:EnableCheckout"))
+    // Khi GHN đang tắt, giữ luồng checkout hiện tại của main.
+    // Không âm thầm bỏ phí GHN nếu khách đã gửi yêu cầu Shipping.
+    if (!builder.Configuration.GetValue<bool>("Ghn:EnableCheckout"))
     {
-        return Msg(503,
-            "Môi trường kiểm thử Shipping chưa được kích hoạt.");
+        if (req.Shipping is not null)
+            return Msg(503, "Shipping GHN chưa được kích hoạt. Vui lòng tải lại trang.");
+
+        return await CreateStandardOrderAsync(ctx, req);
     }
 
     var receiverName =
@@ -2823,11 +3094,10 @@ app.MapPost("/api/orders",
             "Vui lòng tính phí vận chuyển trước khi đặt hàng.");
     }
 
-    // Tạm thời sử dụng COD để kiểm thử Shipping
-    if (paymentMethod != "cod")
+    // SePay được khởi tạo qua endpoint payments sau khi tạo đơn.
+    if (paymentMethod is not ("cod" or "bank_transfer"))
     {
-        return Msg(400,
-            "Hiện tại chỉ hỗ trợ COD trong bản kiểm thử Shipping.");
+        return Msg(400, "Phương thức thanh toán không hợp lệ.");
     }
 
     var user = GetCurrentUser(ctx)!;
@@ -2835,7 +3105,7 @@ app.MapPost("/api/orders",
     try
     {
         var result =
-            await orderRepository.CreateOrderFromCartAsync(
+            await orderRepository.CreateGhnOrderFromCartAsync(
                 user.Id,
                 receiverName,
                 receiverPhone,
@@ -3067,14 +3337,11 @@ app.MapPost("/api/webhooks/ghn",
 
     // Chưa cho phép webhook khi chưa cấu hình môi trường
     if (!builder.Configuration.GetValue<bool>(
-            "Ghn:EnableWebhook")
-        || builder.Configuration["Ghn:BaseUrl"]
-            != "https://dev-online-gateway.ghn.vn")
+        "Ghn:EnableWebhook"))
     {
-        return Msg(503,
-            "GHN Webhook chưa được kích hoạt.");
+    return Msg(503,
+        "GHN Webhook chưa được kích hoạt.");
     }
-
     // 1. Đọc secret từ cấu hình backend
     var secret =
         builder.Configuration["Ghn:WebhookSecret"];
@@ -3161,41 +3428,164 @@ app.MapPost("/api/webhooks/ghn",
 app.MapPost("/api/webhooks/sepay",
     async Task<IResult> (HttpContext ctx) =>
 {
+    var secret = Environment.GetEnvironmentVariable("SePay__BankWebhookSecret");
+    if (string.IsNullOrWhiteSpace(secret))
+    {
+        app.Logger.LogError("SePay bank webhook HMAC secret is not configured.");
+        return Msg(503, "SePay webhook chua duoc cau hinh");
+    }
+
     using var reader = new StreamReader(ctx.Request.Body);
     var raw = await reader.ReadToEndAsync(ctx.RequestAborted);
+    var timestampHeader = ctx.Request.Headers["X-SePay-Timestamp"].ToString();
+    if (!long.TryParse(timestampHeader, NumberStyles.None, CultureInfo.InvariantCulture, out var timestamp))
+        return Msg(401, "Thoi gian webhook khong hop le");
 
-    var secret = Environment.GetEnvironmentVariable("SePay__WebhookSecret");
-    if (!string.IsNullOrWhiteSpace(secret))
+    const long timestampToleranceSeconds = 300;
+    var currentTimestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+    if (timestamp < currentTimestamp - timestampToleranceSeconds ||
+        timestamp > currentTimestamp + timestampToleranceSeconds)
+        return Msg(401, "Webhook da het han");
+
+    var signature = ctx.Request.Headers["X-SePay-Signature"].ToString();
+    var signedPayload = Encoding.UTF8.GetBytes(timestampHeader + "." + raw);
+    using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
     {
-        var sig = ctx.Request.Headers["X-SePay-Signature"].ToString();
-        using var hmac = new System.Security.Cryptography.HMACSHA256(System.Text.Encoding.UTF8.GetBytes(secret));
-        var hash = Convert.ToHexString(hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(raw))).ToLowerInvariant();
-        if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
-            System.Text.Encoding.UTF8.GetBytes(hash), System.Text.Encoding.UTF8.GetBytes(sig ?? "")))
+        var hash = Convert.ToHexString(hmac.ComputeHash(signedPayload)).ToLowerInvariant();
+        var expectedSignature = Encoding.UTF8.GetBytes("sha256=" + hash);
+        if (!CryptographicOperations.FixedTimeEquals(
+            expectedSignature,
+            Encoding.UTF8.GetBytes(signature)))
             return Msg(401, "Chu ky khong hop le");
     }
 
-    string? paymentCode = null;
-    string? providerId = null;
-    decimal amount = 0;
-    DateTime? txDate = null;
+    string providerId;
+    string? paymentCode;
+    string transactionContent;
+    string accountNumber;
+    string transferType;
+    decimal amount;
+    DateTime transactionDate;
     try
     {
         using var doc = System.Text.Json.JsonDocument.Parse(raw);
         var root = doc.RootElement;
-        if (root.TryGetProperty("content", out var c)) paymentCode = c.GetString();
-        if (root.TryGetProperty("id", out var idEl)) providerId = idEl.ToString();
-        if (root.TryGetProperty("transferAmount", out var amt)) amount = amt.GetDecimal();
-        if (root.TryGetProperty("transactionDate", out var td) && DateTime.TryParse(td.GetString(), out var d)) txDate = d;
+        if (root.ValueKind != System.Text.Json.JsonValueKind.Object ||
+            !root.TryGetProperty("id", out var idElement) ||
+            idElement.ValueKind != System.Text.Json.JsonValueKind.Number ||
+            !idElement.TryGetInt64(out var transactionId) ||
+            transactionId < 0 ||
+            !root.TryGetProperty("accountNumber", out var accountNumberElement) ||
+            accountNumberElement.ValueKind != System.Text.Json.JsonValueKind.String ||
+            string.IsNullOrWhiteSpace(accountNumberElement.GetString()) ||
+            !root.TryGetProperty("transferType", out var transferTypeElement) ||
+            transferTypeElement.ValueKind != System.Text.Json.JsonValueKind.String ||
+            !root.TryGetProperty("transferAmount", out var amountElement) ||
+            amountElement.ValueKind != System.Text.Json.JsonValueKind.Number ||
+            !amountElement.TryGetDecimal(out amount) ||
+            amount <= 0 ||
+            !root.TryGetProperty("content", out var contentElement) ||
+            contentElement.ValueKind != System.Text.Json.JsonValueKind.String ||
+            !root.TryGetProperty("transactionDate", out var transactionDateElement) ||
+            transactionDateElement.ValueKind != System.Text.Json.JsonValueKind.String ||
+            !DateTime.TryParse(
+                transactionDateElement.GetString(),
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out transactionDate) ||
+            !root.TryGetProperty("code", out var paymentCodeElement) ||
+            paymentCodeElement.ValueKind is not (
+                System.Text.Json.JsonValueKind.String or System.Text.Json.JsonValueKind.Null))
+            return Msg(400, "Payload webhook khong hop le");
+
+        providerId = transactionId.ToString(CultureInfo.InvariantCulture);
+        accountNumber = accountNumberElement.GetString()!;
+        transferType = transferTypeElement.GetString()!.Trim();
+        transactionContent = contentElement.GetString()!;
+        paymentCode = paymentCodeElement.ValueKind == System.Text.Json.JsonValueKind.String
+            ? paymentCodeElement.GetString()?.Trim()
+            : null;
     }
-    catch { return Msg(400, "Payload khong hop le"); }
+    catch (System.Text.Json.JsonException)
+    {
+        return Msg(400, "Payload webhook khong hop le");
+    }
 
-    if (string.IsNullOrWhiteSpace(paymentCode) || string.IsNullOrWhiteSpace(providerId))
-        return Msg(400, "Thieu payment code hoac transaction id");
+    if (providerId == "0")
+    {
+        app.Logger.LogInformation("Acknowledging SePay test webhook without processing a payment.");
+        return Results.Ok(new { success = true });
+    }
 
-    var code = paymentCode!.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? paymentCode;
+    var expectedAccountNumber = Environment.GetEnvironmentVariable("SePay__AccountNumber");
+    if (string.IsNullOrWhiteSpace(expectedAccountNumber))
+    {
+        app.Logger.LogError("SePay bank account number is not configured.");
+        return Msg(503, "Tai khoan nhan webhook chua duoc cau hinh");
+    }
+    if (!string.Equals(accountNumber, expectedAccountNumber, StringComparison.Ordinal))
+    {
+        app.Logger.LogWarning(
+            "Ignoring SePay transaction {TransactionId} for an unexpected bank account.",
+            providerId);
+        return Results.Ok(new { success = true });
+    }
 
-    await orderRepository.MarkPaymentPaidAsync(code, providerId!, amount, txDate, raw, ctx.RequestAborted);
+    if (!string.Equals(transferType, "in", StringComparison.OrdinalIgnoreCase))
+    {
+        app.Logger.LogInformation("Ignoring outgoing SePay transaction {TransactionId}.", providerId);
+        return Results.Ok(new { success = true });
+    }
+
+    var paymentCodes = new List<string>();
+    if (!string.IsNullOrWhiteSpace(paymentCode))
+    {
+        if (paymentCode.StartsWith("SP", StringComparison.OrdinalIgnoreCase))
+            paymentCodes.Add("SEVQR " + paymentCode);
+        paymentCodes.Add(paymentCode);
+    }
+
+    var contentCodeMatch = System.Text.RegularExpressions.Regex.Match(
+        transactionContent,
+        @"(?<![A-Z0-9])SEVQR[0-9]{5,14}(?![A-Z0-9])",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase |
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    if (contentCodeMatch.Success &&
+        !paymentCodes.Contains(contentCodeMatch.Value, StringComparer.OrdinalIgnoreCase))
+    {
+        paymentCodes.Add(contentCodeMatch.Value);
+        app.Logger.LogInformation(
+            "Using payment code found in SePay transaction content for transaction {TransactionId}.",
+            providerId);
+    }
+
+    if (paymentCodes.Count == 0)
+    {
+        app.Logger.LogWarning(
+            "Acknowledging SePay transaction {TransactionId} with no recognized payment code.",
+            providerId);
+        return Results.Ok(new { success = true });
+    }
+
+    var paymentUpdated = false;
+    foreach (var code in paymentCodes)
+    {
+        paymentUpdated = await orderRepository.MarkPaymentPaidAsync(
+            code,
+            providerId,
+            amount,
+            transactionDate,
+            raw,
+            ctx.RequestAborted);
+        if (paymentUpdated) break;
+    }
+
+    if (!paymentUpdated)
+        app.Logger.LogWarning(
+            "Acknowledging unmatched or duplicate SePay transaction {TransactionId} with payment code {PaymentCode}.",
+            providerId,
+            paymentCode);
+
     return Results.Ok(new { success = true });
 });
 

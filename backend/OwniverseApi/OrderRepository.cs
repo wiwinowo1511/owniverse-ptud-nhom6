@@ -3,7 +3,7 @@ using Npgsql;
 
 public sealed class OrderRepository(string connectionString)
 {
-    
+
     private sealed class CustomerOrderItemRow
         : OrderItem
     {
@@ -175,8 +175,8 @@ public sealed class OrderRepository(string connectionString)
             || items.Count == 0
             || items.Count > 100
             || items.Any(x =>
-                x.VariantId is null or <= 0
-                || x.Quantity is null or <= 0 or > 100)
+                x is null || x.VariantId is null or <= 0
+                || x.Quantity is null or <= 0 or > 99)
             || items.Select(x => x.VariantId)
                 .Distinct().Count() != items.Count)
         {
@@ -481,8 +481,8 @@ public sealed class OrderRepository(string connectionString)
             lines.Select(ToQuoteLine).ToList());
     }
 
-    
-    public async Task<OrderCreationResult> CreateOrderFromCartAsync(
+
+    public async Task<OrderCreationResult> CreateGhnOrderFromCartAsync(
         int userId,
         string receiverName,
         string receiverPhone,
@@ -496,7 +496,7 @@ public sealed class OrderRepository(string connectionString)
         CancellationToken cancellationToken = default)
 
     {
-       
+
         var couponCode = shipping.CouponCode;
 
         if (!string.IsNullOrWhiteSpace(couponCode)
@@ -510,7 +510,7 @@ public sealed class OrderRepository(string connectionString)
         if (checkoutRequestId == Guid.Empty
             || expectedTotal < 0
             || expectedShippingFee < 0
-            || paymentMethod != "cod")
+            || paymentMethod is not ("cod" or "bank_transfer"))
         {
             return OrderCreationResult.Invalid(
                 "Thông tin đặt hàng không hợp lệ.",
@@ -523,7 +523,7 @@ public sealed class OrderRepository(string connectionString)
 
         try
         {
-            
+
             // 1. Kiểm tra yêu cầu đặt hàng đã được xử lý chưa
             var existingOrderCode =
                 await connection.QuerySingleOrDefaultAsync<string>(
@@ -709,7 +709,7 @@ public sealed class OrderRepository(string connectionString)
                     RETURNING orderid AS Id,
                               createdat AS CreatedAt;
                     """,
-                    
+
                     new
                     {
                         Code = orderCode,
@@ -861,6 +861,274 @@ public sealed class OrderRepository(string connectionString)
                 409);
         }
 
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+
+        async Task<OrderCreationResult> RejectAsync(string message, int statusCode)
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            return OrderCreationResult.Invalid(message, statusCode);
+        }
+    }
+
+    public async Task<OrderCreationResult> CreateOrderFromCartAsync(
+        int userId,
+        string receiverName,
+        string receiverPhone,
+        string shippingAddress,
+        string note,
+        string? couponCode,
+        CancellationToken cancellationToken = default,
+        IReadOnlyCollection<CouponValidationItem>? items = null)
+    {
+        if (!string.IsNullOrWhiteSpace(couponCode) && couponCode.Trim().Length > 30)
+            return OrderCreationResult.Invalid("Mã giảm giá không hợp lệ.", StatusCodes.Status400BadRequest);
+        if (items is not null &&
+            (items.Count == 0 ||
+             items.Any(item => item is null || item.VariantId is null or <= 0 ||
+                               item.Quantity is null or < 1 or > 99) ||
+             items.Select(item => item.VariantId).Distinct().Count() != items.Count))
+            return OrderCreationResult.Invalid("Danh sách sản phẩm hoặc số lượng không hợp lệ.", StatusCodes.Status400BadRequest);
+
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            int? cartId = null;
+            List<CheckoutLine> lines;
+            string? lineError;
+            if (items is not null)
+            {
+                lines = await LoadSelectedLinesAsync(connection, transaction, items, cancellationToken);
+                lineError = ValidateLines(lines, items);
+            }
+            else
+            {
+                cartId = await connection.QuerySingleOrDefaultAsync<int?>(
+                    new CommandDefinition(
+                        """
+                        SELECT "cartid"
+                        FROM public.carts
+                        WHERE "userid" = @UserId
+                        FOR UPDATE;
+                        """,
+                        new { UserId = userId },
+                        transaction,
+                        cancellationToken: cancellationToken));
+                if (cartId is null)
+                    return await RejectAsync("Giỏ hàng đang trống.", StatusCodes.Status409Conflict);
+
+                lines = (await connection.QueryAsync<CheckoutLine>(
+                    new CommandDefinition(
+                        """
+                        SELECT pv."variantid" AS VariantId,
+                               p."productid" AS ProductId,
+                               p."name" AS ProductName,
+                               pv."sku" AS Sku,
+                               pv."size" AS Size,
+                               pv."color" AS Color,
+                               p."baseprice" + pv."pricedelta" AS UnitPrice,
+                               pv."stockquantity" AS Stock,
+                               pv."isactive" AS VariantActive,
+                               LOWER(p."status") AS ProductStatus,
+                               ci."quantity" AS Quantity
+                        FROM public.carts c
+                        JOIN public.cartitems ci ON ci."cartid" = c."cartid"
+                        JOIN public.productvariants pv ON pv."variantid" = ci."variantid"
+                        JOIN public.products p ON p."productid" = pv."productid"
+                        WHERE c."cartid" = @CartId
+                        ORDER BY pv."variantid"
+                        FOR UPDATE OF c, ci, pv, p;
+                        """,
+                        new { CartId = cartId.Value },
+                        transaction,
+                        cancellationToken: cancellationToken))).ToList();
+                if (lines.Count == 0)
+                    return await RejectAsync("Giỏ hàng đang trống.", StatusCodes.Status409Conflict);
+
+                lineError = ValidateCartLines(lines);
+            }
+            if (lineError is not null)
+                return await RejectAsync(lineError, StatusCodes.Status409Conflict);
+
+            var subtotal = lines.Sum(line => line.UnitPrice * line.Quantity);
+            CouponSnapshot? coupon = null;
+            var discountAmount = 0m;
+            if (!string.IsNullOrWhiteSpace(couponCode))
+            {
+                coupon = await LoadCouponAsync(
+                    connection, transaction, couponCode, true, cancellationToken);
+                if (coupon is null)
+                    return await RejectAsync("Không tìm thấy mã giảm giá.", StatusCodes.Status400BadRequest);
+
+                var eligibility = await CheckCouponAsync(
+                    connection, transaction, coupon, userId, subtotal, cancellationToken);
+                if (!eligibility.IsValid)
+                    return await RejectAsync(eligibility.Message, eligibility.StatusCode);
+                discountAmount = eligibility.DiscountAmount;
+            }
+
+            var shippingMethodId = await connection.QuerySingleOrDefaultAsync<int?>(
+                new CommandDefinition(
+                    """
+                    SELECT "shippingmethodid"
+                    FROM public.shippingmethods
+                    WHERE "code" = 'STANDARD' AND "isactive" = TRUE;
+                    """,
+                    transaction: transaction,
+                    cancellationToken: cancellationToken));
+            if (shippingMethodId is null)
+                throw new InvalidOperationException("Phương thức vận chuyển STANDARD chưa được cấu hình.");
+
+            const decimal shippingFee = 0m;
+            var totalAmount = Math.Max(0, subtotal - discountAmount + shippingFee);
+            var orderCode = $"OV{DateTime.UtcNow:yyMMdd}{Guid.NewGuid():N}"[..20].ToUpperInvariant();
+            var created = await connection.QuerySingleAsync<CreatedOrderRow>(
+                new CommandDefinition(
+                    """
+                    INSERT INTO public.orders
+                        ("ordercode", "userid", "shippingmethodid", "couponid", "receivername",
+                         "receiverphone", "shippingaddress", "note", "discountamount",
+                         "shippingfee", "totalamount", "orderstatus")
+                    VALUES
+                        (@Code, @UserId, @ShippingMethodId, @CouponId, @ReceiverName,
+                         @ReceiverPhone, @ShippingAddress, @Note, @DiscountAmount,
+                         @ShippingFee, @TotalAmount, 'Pending')
+                    RETURNING "orderid" AS Id, "createdat" AS CreatedAt;
+                    """,
+                    new
+                    {
+                        Code = orderCode,
+                        UserId = userId,
+                        ShippingMethodId = shippingMethodId.Value,
+                        CouponId = coupon?.CouponId,
+                        ReceiverName = receiverName,
+                        ReceiverPhone = receiverPhone,
+                        ShippingAddress = shippingAddress,
+                        Note = note,
+                        DiscountAmount = discountAmount,
+                        ShippingFee = shippingFee,
+                        TotalAmount = totalAmount,
+                    },
+                    transaction,
+                    cancellationToken: cancellationToken));
+
+            var orderItems = lines.Select(line => new OrderItem
+            {
+                VariantId = line.VariantId,
+                ProductName = line.ProductName,
+                Sku = line.Sku,
+                Size = line.Size,
+                Color = line.Color,
+                UnitPrice = line.UnitPrice,
+                Quantity = line.Quantity,
+            }).ToList();
+
+            foreach (var item in orderItems)
+            {
+                var stockUpdated = await connection.ExecuteAsync(
+                    new CommandDefinition(
+                        """
+                        UPDATE public.productvariants
+                        SET "stockquantity" = "stockquantity" - @Quantity
+                        WHERE "variantid" = @VariantId
+                          AND "isactive" = TRUE
+                          AND "stockquantity" >= @Quantity;
+                        """,
+                        new { item.VariantId, item.Quantity },
+                        transaction,
+                        cancellationToken: cancellationToken));
+                if (stockUpdated != 1)
+                    return await RejectAsync(
+                        "Một sản phẩm vừa hết hàng hoặc không còn khả dụng.",
+                        StatusCodes.Status409Conflict);
+
+                await connection.ExecuteAsync(
+                    new CommandDefinition(
+                        """
+                        INSERT INTO public.orderitems
+                            ("orderid", "variantid", "productname", "sku", "size", "color", "unitprice", "quantity")
+                        VALUES
+                            (@OrderId, @VariantId, @ProductName, @Sku, @Size, @Color, @UnitPrice, @Quantity);
+                        """,
+                        new
+                        {
+                            OrderId = created.Id,
+                            item.VariantId,
+                            item.ProductName,
+                            item.Sku,
+                            item.Size,
+                            item.Color,
+                            item.UnitPrice,
+                            item.Quantity,
+                        },
+                        transaction,
+                        cancellationToken: cancellationToken));
+            }
+
+            await connection.ExecuteAsync(
+                new CommandDefinition(
+                    """
+                    INSERT INTO public.orderstatushistory ("orderid", "status", "changedby", "note")
+                    VALUES (@OrderId, 'Pending', NULL, 'Order created');
+                    """,
+                    new { OrderId = created.Id },
+                    transaction,
+                    cancellationToken: cancellationToken));
+
+            if (cartId is not null)
+            {
+                await connection.ExecuteAsync(
+                    new CommandDefinition(
+                        "DELETE FROM public.cartitems WHERE \"cartid\" = @CartId;",
+                        new { CartId = cartId.Value },
+                        transaction,
+                        cancellationToken: cancellationToken));
+                await connection.ExecuteAsync(
+                    new CommandDefinition(
+                        "DELETE FROM public.carts WHERE \"cartid\" = @CartId;",
+                        new { CartId = cartId.Value },
+                        transaction,
+                        cancellationToken: cancellationToken));
+            }
+
+            var stockRows = await connection.QueryAsync<VariantStockRow>(
+                new CommandDefinition(
+                    """
+                    SELECT "variantid" AS VariantId, "stockquantity" AS Stock
+                    FROM public.productvariants
+                    WHERE "variantid" = ANY(@VariantIds);
+                    """,
+                    new { VariantIds = orderItems.Select(item => item.VariantId).ToArray() },
+                    transaction,
+                    cancellationToken: cancellationToken));
+
+            var order = new Order
+            {
+                Id = created.Id,
+                Code = orderCode,
+                UserId = userId,
+                CouponId = coupon?.CouponId,
+                ReceiverName = receiverName,
+                ReceiverPhone = receiverPhone,
+                ShippingAddress = shippingAddress,
+                Note = note,
+                DiscountAmount = discountAmount,
+                ShippingFee = shippingFee,
+                TotalAmount = totalAmount,
+                Status = "Pending",
+                CreatedAt = created.CreatedAt,
+                Items = orderItems,
+            };
+
+            await transaction.CommitAsync(cancellationToken);
+            return OrderCreationResult.Created(order, stockRows.ToDictionary(row => row.VariantId, row => row.Stock));
+        }
         catch
         {
             await transaction.RollbackAsync(CancellationToken.None);
@@ -1160,7 +1428,7 @@ public sealed class OrderRepository(string connectionString)
 
             var existingPaymentId = await connection.QuerySingleOrDefaultAsync<int?>(
                 new CommandDefinition(
-                    "SELECT \"paymentid\" FROM public.payments WHERE \"orderid\" = @OrderId AND \"paymentstatus\" = 'Pending' ORDER BY \"createdat\" DESC LIMIT 1;",
+                    "SELECT \"paymentid\" FROM public.payments WHERE \"orderid\" = @OrderId ORDER BY \"createdat\" DESC, \"paymentid\" DESC LIMIT 1 FOR UPDATE;",
                     new { OrderId = orderId },
                     transaction,
                     cancellationToken: cancellationToken));
@@ -1188,7 +1456,7 @@ public sealed class OrderRepository(string connectionString)
                 return (existingPaymentId.Value, existingCode, existingAmount, existingExpires);
             }
 
-            var paymentCode = "SP" + orderId + Random.Shared.Next(1000, 9999).ToString();
+            var paymentCode = "SEVQR" + orderId + Random.Shared.Next(1000, 9999).ToString();
             var expiresAt = DateTime.UtcNow.AddMinutes(15);
             var paymentId = await connection.QuerySingleAsync<int>(
                 new CommandDefinition(

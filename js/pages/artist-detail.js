@@ -285,15 +285,8 @@ function renderMusicVideos(videos) {
 }
 
 /* =====================================================
-   5. HIỂN THỊ MERCHANDISE
-   (vẫn dùng PRODUCTS từ js/pages/products.js - phần sản phẩm)
+   5. HIỂN THỊ MERCHANDISE TỪ BACKEND
    ===================================================== */
-
-function getArtistProducts(artistName) {
-    return PRODUCTS.filter(product =>
-        product.artist.toLowerCase() === artistName.toLowerCase()
-    );
-}
 
 function renderProducts(products) {
     const container = document.getElementById("artist-product-list");
@@ -308,6 +301,43 @@ function renderProducts(products) {
             "Bộ sưu tập merchandise chính thức của nghệ sĩ sẽ sớm được cập nhật.";
         container.appendChild(message);
         return;
+    }
+
+    async function loadArtistProducts(artist) {
+        const container = document.getElementById("artist-product-list");
+        if (!container) {
+            console.error("Artist detail initialization failed: product list is missing.");
+            return;
+        }
+        container.replaceChildren();
+        const status = document.createElement("p");
+        status.className = "artist-detail-empty";
+        status.textContent = "Đang tải merchandise...";
+        status.setAttribute("role", "status");
+        container.appendChild(status);
+
+        try {
+            if (!Number.isInteger(Number(artist.id)) || Number(artist.id) < 1) {
+                throw new Error("Không xác định được mã nghệ sĩ để tải merchandise.");
+            }
+            const products = await apiRequest(
+                "/api/products?artistId=" + encodeURIComponent(artist.id)
+            );
+            if (!Array.isArray(products)) {
+                throw new Error("Dữ liệu merchandise từ máy chủ không hợp lệ.");
+            }
+            renderProducts(products.map(product => ({
+                ...product,
+                artist: product.artist || artist.name
+            })));
+        } catch (error) {
+            container.replaceChildren();
+            const message = document.createElement("p");
+            message.className = "artist-detail-empty";
+            message.setAttribute("role", "alert");
+            message.textContent = error.message || "Không thể tải merchandise của nghệ sĩ.";
+            container.appendChild(message);
+        }
     }
     /* Tạo thẻ sản phẩm */
     products.forEach(product => {
@@ -370,6 +400,7 @@ function renderArtist(artist) {
     setLink("artist-community-link", artist.communityLink);
     /* Mạng xã hội */
     const social = artist.social || {};
+    setSocialLink("artist-facebook", social.facebook);
     setSocialLink("artist-youtube", social.youtube);
     setSocialLink("artist-instagram", social.instagram);
     setSocialLink("artist-tiktok", social.tiktok);
@@ -384,7 +415,7 @@ function renderArtist(artist) {
     );
     setLink("artist-promotion-link", promotion.link);
     /* Release và Merchandise */
-    renderProducts(getArtistProducts(artist.name));
+    loadArtistProducts(artist);
 }
 
 /* =====================================================

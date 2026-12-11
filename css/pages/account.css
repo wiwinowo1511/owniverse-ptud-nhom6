@@ -5623,3 +5623,7 @@ body {
     padding-bottom: 0;
     border-left-color: transparent;
 }
+main.account-page.container:not(.artist-account-page) {
+  max-width: none;
+  padding-inline: clamp(16px, 4vw, 72px);
+}

@@ -1,4 +1,3 @@
-
 /* ==========================================================
    OWNIVERSE - FOOTER
    File: chuanFooter.css
@@ -373,6 +372,7 @@
 ========================================================== */
 
 @media (prefers-reduced-motion: reduce) {
+
   .site-footer__column a,
   .site-footer__logo .site-footer__wordmark {
     transition: none;
@@ -384,7 +384,7 @@
 ========================================================== */
 
 /* Đảm bảo các cột không tràn nội dung */
-.site-footer__main > * {
+.site-footer__main>* {
   min-width: 0;
 }
 
@@ -436,4 +436,10 @@
   .site-footer__column:last-child {
     grid-column: 1 / -1;
   }
+}
+
+.site-footer .site-footer__container {
+  width: 100%;
+  max-width: none;
+  padding-inline: clamp(16px, 4vw, 72px);
 }

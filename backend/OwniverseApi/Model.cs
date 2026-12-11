@@ -52,12 +52,17 @@ public class Artist
     public int? UserId { get; set; }                // Artists.UserId (1:1) - tài khoản đăng nhập của nghệ sĩ
     public string Slug { get; set; } = "";          // dùng trên địa chỉ: artist-detail.html?artist=kairo
     public string Name { get; set; } = "";
+    public string RealName { get; set; } = "";
+    public string BirthDate { get; set; } = "";
     public string Handle { get; set; } = "";
     public string Genre { get; set; } = "";
+    public string DebutDate { get; set; } = "";
+    public string Hometown { get; set; } = "";
     public string Description { get; set; } = "";
     public string Cover { get; set; } = "";
     public string Avatar { get; set; } = "";
     public string Photo { get; set; } = "";         // ảnh trên thẻ ở trang danh sách nghệ sĩ (artist.html)
+    public List<string> Photos { get; set; } = new();
     public string Summary { get; set; } = "";       // mô tả ngắn trên thẻ ở trang danh sách nghệ sĩ
     public string CommunityLink { get; set; } = "";
     public SocialLinks Social { get; set; } = new();
@@ -69,6 +74,7 @@ public class Artist
 
 public class SocialLinks
 {
+    public string Facebook { get; set; } = "";
     public string Youtube { get; set; } = "";
     public string Instagram { get; set; } = "";
     public string Tiktok { get; set; } = "";
@@ -188,8 +194,9 @@ record ChangePasswordRequest(string? OldPassword, string? NewPassword);
 
 // ----- Nghệ sĩ tự sửa hồ sơ của mình -----
 record ArtistSelfUpdateRequest(
-    string? Name, string? Handle, string? Genre, string? Description, string? Summary,
-    string? Cover, string? Avatar, string? Photo,
+    string? Name, string? Slug, string? RealName, string? BirthDate, string? Handle,
+    string? Genre, string? DebutDate, string? Hometown, string? Description, string? Summary,
+    string? Cover, string? Avatar, string? Photo, List<string>? Photos,
     SocialLinks? Social, Promotion? Promotion,
     List<TimelineItem>? Information, List<ArtistActivity>? Activities, List<MusicVideo>? MusicVideos);
 
@@ -206,19 +213,36 @@ record ProductRequest(
 record VariantRequest(string? Sku, string? Name, int? Stock);
 record AddCartItemRequest(int? ProductId, int? VariantId, int? Quantity);
 record UpdateCartItemRequest(int? Quantity);
+
 record CreateOrderRequest(
     string? ReceiverName,
     string? ReceiverPhone,
     string? ShippingAddress,
     string? Note,
     string? CouponCode,
+    List<CouponValidationItem>? Items = null,
     ShippingQuoteRequest? Shipping = null,
     decimal? ExpectedTotal = null,
     decimal? ExpectedShippingFee = null,
     string? PaymentMethod = null,
     Guid? CheckoutRequestId = null
 );
+
 record CouponValidationRequest(string? CouponCode, List<CouponValidationItem>? Items);
+record AdminNewsArticleRequest(
+    int? CategoryId,
+    string? Title,
+    string? Slug,
+    string? Excerpt,
+    string? Content,
+    string? ThumbnailUrl,
+    string? ThumbnailAlt,
+    string? CoverUrl,
+    string? CoverAlt,
+    string? AuthorName,
+    int? ReadingMinutes,
+    string? Status,
+    DateTime? PublishedAt);
 public sealed record CouponValidationItem(int? VariantId, int? Quantity);
 // Thêm các kiểu này vào dự án cùng Models.cs. Không tạo trùng tên class.
 record ForgotPasswordRequest(string? Email);
@@ -310,3 +334,8 @@ public class PaymentTransaction
     public string? RawPayload { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
+
+public record ArtistNotificationView(
+    int NotificationId, string Type, int? PostId, int? CommentId, int? ActorId,
+    string? ActorName, string? PostContent, string? CommentContent,
+    bool IsRead, DateTime CreatedAt);

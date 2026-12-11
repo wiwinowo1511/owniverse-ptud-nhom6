@@ -45,6 +45,7 @@
 
   function setStatus(message, isError) {
     const status = document.querySelector("[data-dashboard-status]");
+    if (!status) return;
     status.textContent = message;
     status.classList.toggle("is-error", Boolean(isError));
   }
@@ -58,12 +59,12 @@
     });
   }
 
-  function renderActivities(notifications) {
+  function renderActivities(notifications, errorMessage) {
     const list = document.querySelector("[data-activity-list]");
     list.replaceChildren();
     const summary = document.querySelector("[data-activity-summary]");
     const unread = notifications.filter(function (row) { return !Boolean(valueOf(row, "isRead")); }).length;
-    if (summary) summary.textContent = unread ? unread + " thông báo chưa đọc" : (notifications.length ? "Tất cả thông báo đã đọc" : "Chưa có thông báo mới");
+    if (summary) summary.textContent = errorMessage || (unread ? unread + " thông báo chưa đọc" : (notifications.length ? "Tất cả thông báo đã đọc" : "Chưa có thông báo mới"));
     notifications.slice(0, 5).forEach(function (notification) {
       const item = document.createElement("li");
       if (!Boolean(valueOf(notification, "isRead"))) item.classList.add("is-unread");
@@ -170,28 +171,46 @@
     postList.replaceChildren();
     artistPosts.slice(0, 3).forEach(function (post) { postList.appendChild(renderPost(post)); });
     document.querySelector("[data-posts-empty]").hidden = artistPosts.length > 0;
-    const notifications = await apiRequest("/api/users/me/notifications?limit=10", { auth: true });
-    renderActivities(Array.isArray(notifications) ? notifications : []);
     const events = await apiRequest("/api/artists/me/events", { auth: true });
-    renderEvents(Array.isArray(events) ? events : [], String(valueOf(artist, "slug") || ""));
+    renderEvents(Array.isArray(events) ? events : []);
     setStatus("", false);
   }
 
-  function renderEvents(events, slug) {
+  function renderEvents(events) {
     const list = document.querySelector("[data-upcoming-events]");
     if (!list) return;
     list.replaceChildren();
     events.forEach(function (event) {
-      const card = document.createElement("a");
+      const card = document.createElement("article");
       card.className = "artist-panel-event-card";
-      card.href = "../artist-detail.html?artist=" + encodeURIComponent(slug) + "&event=" + encodeURIComponent(valueOf(event, "eventId"));
-      const title = document.createElement("strong");
-      title.textContent = valueOf(event, "title") || "Hoạt động nghệ sĩ";
+      const titleText = valueOf(event, "title") || "Hoạt động nghệ sĩ";
+      const poster = document.createElement("div");
+      poster.className = "artist-panel-event-poster";
+      const source = mediaUrl(valueOf(event, "image"));
+      if (source) {
+        const image = document.createElement("img");
+        image.src = source;
+        image.alt = titleText;
+        image.loading = "lazy";
+        image.onerror = function () {
+          const placeholder = document.createElement("span");
+          placeholder.textContent = "Ảnh sự kiện";
+          poster.replaceChildren(placeholder);
+        };
+        poster.appendChild(image);
+      } else {
+        const placeholder = document.createElement("span");
+        placeholder.textContent = "Ảnh sự kiện";
+        poster.appendChild(placeholder);
+      }
+      const title = document.createElement("h3");
+      title.textContent = titleText;
       const date = document.createElement("time");
       date.textContent = valueOf(event, "date") || "Chưa cập nhật thời gian";
       const description = document.createElement("span");
+      description.className = "artist-panel-event-description";
       description.textContent = valueOf(event, "description") || "";
-      card.append(title, date, description);
+      card.append(poster, title, date, description);
       list.appendChild(card);
     });
     const empty = document.querySelector("[data-events-empty]");
@@ -201,61 +220,19 @@
   document.addEventListener("DOMContentLoaded", function () {
     const name = artistName();
     renderIdentity(name);
-    renderActivities([]);
-
-    const page = document.querySelector(".artist-panel-page");
-    const sidebarToggle = document.querySelector("[data-sidebar-toggle]");
-    sidebarToggle.addEventListener("click", function () {
-      const expanded = sidebarToggle.getAttribute("aria-expanded") !== "true";
-      sidebarToggle.setAttribute("aria-expanded", String(expanded));
-      page.classList.toggle("is-nav-open", expanded);
-    });
-    document.querySelectorAll(".artist-panel-nav a").forEach(function (link) {
-      link.addEventListener("click", function () {
-        page.classList.remove("is-nav-open");
-        sidebarToggle.setAttribute("aria-expanded", "false");
-      });
-    });
-    page.addEventListener("click", function (event) {
-      if (page.classList.contains("is-nav-open") && event.target === page) {
-        page.classList.remove("is-nav-open");
-        sidebarToggle.setAttribute("aria-expanded", "false");
-      }
+    window.addEventListener("owniverse-notifications-updated", function (event) {
+      const detail = event.detail || {};
+      renderActivities(Array.isArray(detail.rows) ? detail.rows.slice(0, 10) : [], detail.errorMessage || "");
     });
 
-    const notificationButton = document.querySelector("[data-notification-toggle]");
-    const notificationPopover = document.querySelector("[data-notification-popover]");
-    notificationButton.addEventListener("click", function () {
-      const expanded = notificationButton.getAttribute("aria-expanded") !== "true";
-      notificationButton.setAttribute("aria-expanded", String(expanded));
-      notificationPopover.hidden = !expanded;
-    });
-    document.addEventListener("click", function (event) {
-      if (!event.target.closest(".artist-panel-notification-wrap")) {
-        notificationButton.setAttribute("aria-expanded", "false");
-        notificationPopover.hidden = true;
-      }
-    });
-
-    document.querySelector("[data-panel-search]").addEventListener("submit", function (event) {
-      event.preventDefault();
-      const query = document.querySelector("#artist-panel-search-input").value.trim();
-      const target = new URL("community.html", window.location.href);
+    window.addEventListener("artist-panel-search", function (event) {
+      const path = window.location.pathname.toLowerCase().includes("/artist-panel/")
+        ? "community.html"
+        : "artist-panel/community.html";
+      const target = new URL(path, window.location.href);
+      const query = String(event.detail?.query || "").trim();
       if (query) target.searchParams.set("q", query);
       window.location.assign(target.href);
-    });
-
-    document.querySelector("[data-artist-logout]").addEventListener("click", async function (event) {
-      const button = event.currentTarget;
-      button.disabled = true;
-      try {
-        await logoutAndWait();
-      } catch (error) {
-        button.disabled = false;
-        setStatus(error.message || "Không thể đăng xuất.", true);
-        return;
-      }
-      window.location.replace("../login.html");
     });
 
     loadDashboard().catch(function (error) {

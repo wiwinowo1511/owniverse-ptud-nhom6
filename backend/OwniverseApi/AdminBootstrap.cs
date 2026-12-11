@@ -9,17 +9,34 @@ static class AdminBootstrap
 
     public static async Task<User?> EnsureDevelopmentAdminAsync(
         IConfiguration configuration,
+        IHostEnvironment environment,
         IPasswordHasher<User> passwordHasher,
         CancellationToken cancellationToken = default)
     {
         var connectionString = configuration.GetConnectionString("Owniverse");
         if (string.IsNullOrWhiteSpace(connectionString))
-            throw new InvalidOperationException("Development admin bootstrap requires ConnectionStrings:Owniverse.");
+            throw new InvalidOperationException("Admin bootstrap requires ConnectionStrings:Owniverse.");
 
-        // User-secrets can override the predictable local demo account when needed.
+        var allowDevelopmentDemo = environment.IsDevelopment() &&
+            OwniverseApi.TestDataBootstrap.IsLocalDatabase(connectionString);
+        if (!allowDevelopmentDemo && !configuration.GetValue<bool>("AdminBootstrap:Enabled"))
+            return null;
+
         var email = configuration["AdminBootstrap:Email"]?.Trim();
-        if (string.IsNullOrWhiteSpace(email)) email = DemoAdminEmail;
         var password = configuration["AdminBootstrap:Password"];
+        if (allowDevelopmentDemo)
+        {
+            if (string.IsNullOrWhiteSpace(email)) email = DemoAdminEmail;
+            if (string.IsNullOrWhiteSpace(password)) password = DemoAdminPassword;
+        }
+        else if (string.IsNullOrWhiteSpace(email) ||
+                 string.IsNullOrWhiteSpace(password) ||
+                 password.Length < 16)
+        {
+            throw new InvalidOperationException(
+                "Remote admin bootstrap requires AdminBootstrap:Email and a password of at least 16 characters.");
+        }
+
         if (string.IsNullOrWhiteSpace(password)) password = DemoAdminPassword;
         var fullName = configuration["AdminBootstrap:FullName"]?.Trim();
         if (string.IsNullOrWhiteSpace(fullName)) fullName = DemoAdminName;
@@ -60,7 +77,13 @@ static class AdminBootstrap
             if (admin is not null)
             {
                 if (!string.Equals(admin.Role, Roles.Admin, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidOperationException($"Development demo email {email} is already assigned to a non-admin account.");
+                    throw new InvalidOperationException($"Configured admin email {email} is already assigned to a non-admin account.");
+
+                if (!allowDevelopmentDemo)
+                {
+                    await transaction.CommitAsync(cancellationToken);
+                    return admin;
+                }
 
                 var passwordMatches = false;
                 try

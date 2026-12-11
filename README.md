@@ -110,20 +110,31 @@ Các trang frontend tĩnh không yêu cầu cài đặt Node.js. Những luồng
 
 **Khởi tạo PostgreSQL:** cấu hình `ConnectionStrings__Owniverse` cho database PostgreSQL, sau đó chạy các schema/seed tương ứng trong thư mục `database` trên chính database đó. Để bật tin tức, chạy lần lượt `news-postgresql.sql` và `seed-news-articles-postgresql.sql` bằng `psql` hoặc SQL Editor của Neon. Các bài viết mẫu được thêm ở trạng thái `draft`; cần tải ảnh lên, cập nhật URL và xuất bản sau khi duyệt.
 
-Với database PostgreSQL đã có dữ liệu, chạy `database/migration-wishlist-product-catalog-ids-postgresql.sql` một lần để chuyển wishlist cũ sang đúng khóa sản phẩm và `database/migration-product-image-case-postgresql.sql` để sửa đường dẫn ảnh đã lưu.
+Với database PostgreSQL đã có dữ liệu, chạy `database/migration-wishlist-product-catalog-ids-postgresql.sql` một lần để chuyển wishlist cũ sang đúng khóa sản phẩm và `database/migration-product-image-case-postgresql.sql` để sửa đường dẫn ảnh đã lưu. Backend tự bổ sung Facebook cho KAIRO/RHEA khi khởi động, chỉ cập nhật trường Facebook và giữ nguyên các liên kết mạng xã hội khác; SQL tương ứng nằm trong `database/migration-kairo-rhea-facebook-links-postgresql.sql` nếu cần áp dụng thủ công.
 
 **Chạy backend API (cần .NET 10 SDK và PostgreSQL):**
 
 ```powershell
 Set-Location .\backend\OwniverseApi
+dotnet user-secrets set "ConnectionStrings:Owniverse" "<postgresql-connection-string>"
 dotnet run
 ```
 
-Backend kết nối PostgreSQL qua `ConnectionStrings__Owniverse` và tự thêm tài khoản demo trong Development nếu chưa có. Endpoint, payload, cấu hình database và kiểm thử được mô tả trong [docs/backend-api.md](docs/backend-api.md). Chạy test trong một terminal khác bằng:
+Backend kết nối PostgreSQL qua User Secrets khi chạy local hoặc `ConnectionStrings__Owniverse` trên hosting. Cổng mặc định local là `3000`; hosting dùng cổng được cấp qua biến môi trường `PORT` (nếu có). Chỉ tài khoản demo trong Development mới được tự tạo; không dùng thông tin admin demo trên hosting. Endpoint, payload, cấu hình database và kiểm thử được mô tả trong [docs/backend-api.md](docs/backend-api.md). Chạy test trong một terminal khác bằng:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\backend\test-api.ps1
 ```
+
+### Deploy frontend lên Vercel
+
+1. Import repository trên Vercel và chọn thư mục gốc của repository làm **Root Directory**.
+2. Chọn framework **Other**; website là static HTML/CSS/JavaScript nên không cần build command hay cài Node.js.
+3. Giữ backend ASP.NET Core và PostgreSQL trên dịch vụ riêng. Frontend mặc định gọi `https://owniverse-api.onrender.com`; URL này có thể được ghi đè bằng thẻ `<meta name="owniverse-api-base" content="https://api.example.com">` trên trang cần cấu hình.
+4. Backend đã cho phép các domain `*.vercel.app` qua CORS. Nếu dùng domain riêng, cấu hình `CorsOrigins__0` (và các chỉ số tiếp theo nếu cần) thành origin đầy đủ, ví dụ `https://owniverse.example.com`.
+5. Đảm bảo backend đã được deploy và có `ConnectionStrings__Owniverse` hợp lệ trước khi kiểm tra đăng nhập hoặc các chức năng gọi API. Không đặt connection string hay bí mật backend trong frontend/Vercel static assets.
+
+Với frontend host trên Render, đặt `CorsOrigins__0` ở backend thành origin HTTPS chính xác của frontend.
 
 ## 7. Vấn đề đã gặp và hướng khắc phục
 

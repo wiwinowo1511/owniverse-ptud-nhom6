@@ -1,230 +1,341 @@
-/* OWNIVERSE | Order confirmation page. */
+/* OWNIVERSE | Order confirmation and SePay transfer status. */
 (function () {
   "use strict";
-  const KEY = "owniverse_checkout_preview";
-  const BANK_QR_CONFIG = {
-    bankBin: "",
-    bankName: "",
-    accountNumber: "",
-    accountName: ""
+
+  const POLL_INTERVAL_MS = 3000;
+  const BANK = {
+    name: "VietinBank",
+    bankCode: "ICB",
+    accountNumber: "106889040750",
+    accountName: "NGUYEN THI ANH HANG"
   };
 
   document.addEventListener("DOMContentLoaded", async function () {
-    const panel = document.getElementById("preview-details");
-    if (!panel) return;
+    const params = new URLSearchParams(window.location.search);
+    const orderId = Number(params.get("orderId"));
+    const paymentMethod = params.get("paymentMethod");
+    const title = document.getElementById("order-title");
+    const intro = document.getElementById("order-intro");
+    const status = document.getElementById("order-status");
+    const details = document.getElementById("order-details");
+    const orderSummary = document.getElementById("order-summary");
+    const confirmationGrid = document.getElementById("confirmation-grid");
+    const message = document.getElementById("confirmation-message");
+    const paymentPanel = document.getElementById("bank-transfer-panel");
+    const paymentNote = document.getElementById("payment-status-note");
+    const qrImage = document.querySelector(".ow-bank-qr-image");
+    const qrError = document.getElementById("bank-qr-error");
+    const retryButton = document.getElementById("payment-retry");
+    const checkButton = document.getElementById("payment-check");
+    let orderCode = "";
+    let paymentCode = "";
+    let paymentAmount = "";
+    let expiryTimer = null;
+    let pollTimer = null;
+    let pollingStopped = false;
+    let statusRequestPending = false;
 
-    // ============================================
-    // HIỂN THỊ ĐƠN HÀNG THẬT TỪ BACKEND
-    // ============================================
+    function setMessage(text, visible) {
+      message.textContent = text;
+      message.hidden = !visible;
+    }
 
-    const orderId = new URLSearchParams(
-      window.location.search
-    ).get("orderId");
+    function formatMoney(value) {
+      return new Intl.NumberFormat("vi-VN").format(Number(value)) + "đ";
+    }
 
-    if (orderId !== null) {
-      const setText = (id, text) => {
-        document.getElementById(id).textContent =
-          String(text ?? "");
+    function setText(id, value) {
+      document.getElementById(id).textContent = String(value == null ? "" : value);
+    }
+
+    function renderPaymentQr(amount, code) {
+      const qrUrl = new URL("https://vietqr.app/img");
+      qrUrl.searchParams.set("acc", BANK.accountNumber);
+      qrUrl.searchParams.set("bank", BANK.bankCode);
+      qrUrl.searchParams.set("amount", String(Number(amount)));
+      qrUrl.searchParams.set("des", code);
+      qrUrl.searchParams.set("template", "qronly");
+      qrUrl.searchParams.set("showinfo", "true");
+      qrUrl.searchParams.set("fullacc", "true");
+      qrUrl.searchParams.set("holder", BANK.accountName);
+
+      qrImage.hidden = true;
+      qrImage.style.display = "none";
+      qrError.hidden = true;
+      qrImage.onload = function () {
+        qrImage.hidden = false;
+        qrImage.style.display = "";
       };
+      qrImage.onerror = function () {
+        qrError.hidden = false;
+      };
+      qrImage.src = qrUrl.toString();
+    }
 
-      const formatMoney = amount =>
-        new Intl.NumberFormat("vi-VN")
-          .format(Number(amount)) + "đ";
+    function stopPolling() {
+      pollingStopped = true;
+      if (pollTimer !== null) window.clearTimeout(pollTimer);
+      pollTimer = null;
+    }
 
-      if (!/^[1-9]\d*$/.test(orderId)) {
-        setText(
-          "preview-intro",
-          "Mã đơn hàng không hợp lệ."
-        );
-        return;
-      }
+    function stopExpiryTimer() {
+      if (expiryTimer !== null) window.clearInterval(expiryTimer);
+      expiryTimer = null;
+    }
 
-      if (!isLoggedIn()) {
-        setText(
-          "preview-intro",
-          "Vui lòng đăng nhập để xem đơn hàng."
-        );
-        return;
-      }
+    function renderOrder(order) {
+      orderCode = String(order.code || "");
+      const items = Array.isArray(order.items) ? order.items : [];
+      setText("order-code", orderCode);
+      setText("order-recipient", order.receiverName);
+      setText("order-phone", order.receiverPhone);
+      setText("order-address", order.shippingAddress);
+      setText("order-items", items.map(function (item) {
+        return String(item.productName || "Sản phẩm") + " × " +
+          String(item.quantity) + " (" + formatMoney(Number(item.unitPrice) * Number(item.quantity)) + ")";
+      }).join("; "));
+      setText("order-state", order.statusLabel || order.status);
+      setText("order-shipping-fee",
+        order.shippingFee != null && Number.isFinite(Number(order.shippingFee))
+          ? formatMoney(order.shippingFee) : "Chưa có thông tin");
+      setText("order-total", formatMoney(order.totalAmount));
+      details.hidden = false;
+      orderSummary.hidden = false;
+    }
 
-      try {
-        // Backend kiểm tra quyền sở hữu đơn hàng
-        const order = await apiRequest(
-          "/api/orders/" +
-          encodeURIComponent(orderId),
-          {
-            auth: true
-          }
-        );
-
-        if (!order || !Array.isArray(order.items)) {
-          throw new Error(
-            "Dữ liệu đơn hàng không hợp lệ."
-          );
+    function renderExpiry(expiresAt) {
+      const expiry = new Date(expiresAt).getTime();
+      if (!Number.isFinite(expiry)) throw new Error("Backend trả về thời hạn thanh toán không hợp lệ.");
+      setText("bank-expiry", new Date(expiry).toLocaleString("vi-VN"));
+      stopExpiryTimer();
+      const update = function () {
+        const remaining = Math.max(0, Math.ceil((expiry - Date.now()) / 1000));
+        if (remaining === 0) {
+          setText("bank-expiry", "Đã quá hạn — cần đối soát với bộ phận hỗ trợ");
+          stopExpiryTimer();
+          stopPolling();
+          return;
         }
+        const minutes = Math.floor(remaining / 60);
+        const seconds = remaining % 60;
+        setText("bank-expiry", "Còn " + minutes + " phút " + String(seconds).padStart(2, "0") + " giây");
+      };
+      update();
+      if (expiry > Date.now()) expiryTimer = window.setInterval(update, 1000);
+    }
 
-        setText(
-          "preview-status",
-          order.statusLabel || order.status
+    function applyPaymentStatus(paymentStatus) {
+      const normalized = String(paymentStatus || "").trim().toLowerCase();
+      const messages = {
+        pending: "Đang chờ SePay xác nhận giao dịch. Trang sẽ tự kiểm tra trạng thái mỗi 3 giây.",
+        partiallypaid: "Đã ghi nhận một phần giao dịch. Vui lòng kiểm tra lại số tiền và liên hệ hỗ trợ nếu cần.",
+        paid: "Thanh toán thành công. SePay đã xác nhận giao dịch cho đơn hàng này.",
+        expired: "Thanh toán đã hết hạn. Vui lòng liên hệ hỗ trợ để được đối soát.",
+        failed: "Giao dịch thanh toán không thành công. Vui lòng liên hệ hỗ trợ.",
+        needsreview: "Giao dịch cần được đối soát. Vui lòng liên hệ hỗ trợ.",
+        refunded: "Giao dịch đã được hoàn tiền."
+      };
+      if (!Object.prototype.hasOwnProperty.call(messages, normalized)) {
+        throw new Error("Backend trả về trạng thái thanh toán không được hỗ trợ.");
+      }
+
+      paymentNote.textContent = messages[normalized];
+      paymentNote.closest(".ow-payment-status").dataset.paymentState = normalized;
+      status.dataset.paymentState = normalized;
+      if (normalized === "paid") {
+        status.textContent = "ĐÃ THANH TOÁN";
+        title.textContent = "Đặt hàng thành công";
+        intro.textContent = "Đơn hàng đã được tạo và SePay xác nhận thanh toán thành công.";
+        paymentPanel.hidden = true;
+        confirmationGrid.classList.add("is-cod");
+        stopPolling();
+        stopExpiryTimer();
+      } else if (normalized === "expired" || normalized === "failed" ||
+                 normalized === "needsreview" || normalized === "refunded") {
+        status.textContent = normalized === "needsreview" ? "ĐANG ĐỐI SOÁT" : "CẦN HỖ TRỢ";
+        stopPolling();
+        stopExpiryTimer();
+      } else {
+        status.textContent = normalized === "partiallypaid" ? "ĐÃ NHẬN MỘT PHẦN" : "CHỜ THANH TOÁN";
+      }
+      return normalized;
+    }
+
+    async function refreshPaymentStatus() {
+      if (statusRequestPending) return;
+      statusRequestPending = true;
+      checkButton.disabled = true;
+      try {
+        const result = await apiRequest(
+          "/api/orders/" + encodeURIComponent(orderId) + "/payment-status",
+          { auth: true }
         );
+        if (!result || typeof result.paymentStatus !== "string") {
+          throw new Error("Backend trả về trạng thái thanh toán không hợp lệ.");
+        }
+        return applyPaymentStatus(result.paymentStatus);
+      } finally {
+        statusRequestPending = false;
+        checkButton.disabled = false;
+      }
+    }
 
-        setText(
-          "preview-title",
-          "Thông tin đơn hàng"
+    function scheduleStatusCheck(delay) {
+      if (pollingStopped || pollTimer !== null) return;
+      pollTimer = window.setTimeout(async function () {
+        pollTimer = null;
+        try {
+          const currentStatus = await refreshPaymentStatus();
+          if (currentStatus !== "paid" && currentStatus !== "expired" &&
+              currentStatus !== "failed" && currentStatus !== "needsreview" &&
+              currentStatus !== "refunded") {
+            scheduleStatusCheck(POLL_INTERVAL_MS);
+          }
+        } catch (error) {
+          paymentNote.textContent = "Chưa thể kiểm tra trạng thái: " +
+            (error && error.message ? error.message : "lỗi kết nối") +
+            " Đang thử lại tự động.";
+          scheduleStatusCheck(POLL_INTERVAL_MS);
+        }
+      }, delay);
+    }
+
+    async function initializePayment() {
+      retryButton.hidden = true;
+      paymentNote.textContent = "Đang khởi tạo mã thanh toán...";
+      try {
+        const payment = await apiRequest(
+          "/api/orders/" + encodeURIComponent(orderId) + "/payments",
+          { method: "POST", auth: true }
         );
-
-        setText(
-          "preview-intro",
-          "Đơn hàng đã được ghi nhận. " +
-          "Bạn có thể theo dõi trong tài khoản."
-        );
-
-        setText(
-          "confirmed-order-code",
-          order.code
-        );
-
-        setText(
-          "preview-recipient",
-          order.receiverName
-        );
-
-        setText(
-          "preview-phone",
-          order.receiverPhone
-        );
-
-        setText(
-          "preview-address",
-          order.shippingAddress
-        );
-
-        setText(
-          "preview-items",
-          order.items.map(item =>
-            item.productName +
-            " × " +
-            item.quantity
-          ).join("; ")
-        );
-
-        // Phạm vi bản kiểm thử Shipping: COD
-        setText(
-          "preview-payment",
-          "Thanh toán khi nhận hàng (COD)"
-        );
-
-        setText(
-          "preview-voucher",
-          Number(order.discountAmount) > 0
-            ? "−" + formatMoney(
-                order.discountAmount
-              )
-            : "Không áp dụng"
-        );
-
-        setText(
-          "confirmed-carrier",
-          "Giao Hàng Nhanh (GHN)"
-        );
-
-        setText(
-          "confirmed-shipping-fee",
-          formatMoney(order.shippingFee)
-        );
-
-        setText(
-          "preview-total",
-          formatMoney(order.totalAmount)
-        );
-
-        document.getElementById(
-          "preview-warning"
-        ).hidden = true;
-
-        document.getElementById(
-          "bank-transfer-panel"
-        ).hidden = true;
-
-        panel.hidden = false;
-
+        if (!payment || typeof payment.paymentCode !== "string" ||
+            !Number.isFinite(Number(payment.amount)) ||
+            !payment.expiresAt) {
+          throw new Error("Backend trả về thông tin thanh toán không hợp lệ.");
+        }
+        paymentCode = payment.paymentCode;
+        paymentAmount = String(Number(payment.amount));
+        setText("bank-name", BANK.name);
+        setText("bank-account", BANK.accountNumber);
+        setText("bank-holder", BANK.accountName);
+        setText("bank-amount", formatMoney(payment.amount));
+        setText("bank-order-code", orderCode);
+        setText("bank-payment-code", paymentCode);
+        renderPaymentQr(payment.amount, paymentCode);
+        pollingStopped = false;
+        renderExpiry(payment.expiresAt);
+        paymentPanel.hidden = false;
+        setMessage("", false);
+        try {
+          const currentStatus = await refreshPaymentStatus();
+          if (currentStatus !== "paid" && currentStatus !== "expired" &&
+              currentStatus !== "failed" && currentStatus !== "needsreview" &&
+              currentStatus !== "refunded") {
+            scheduleStatusCheck(POLL_INTERVAL_MS);
+          }
+        } catch (error) {
+          paymentNote.textContent = "Mã chuyển khoản đã sẵn sàng, nhưng chưa thể đọc trạng thái: " +
+            (error && error.message ? error.message : "lỗi kết nối");
+          scheduleStatusCheck(POLL_INTERVAL_MS);
+        }
       } catch (error) {
-        setText(
-          "preview-intro",
-          error.message ||
-          "Không thể tải thông tin đơn hàng."
+        paymentNote.textContent = "Không thể khởi tạo thanh toán.";
+        setMessage(
+          "Không thể tạo thông tin thanh toán: " +
+            (error && error.message ? error.message : "vui lòng thử lại."),
+          true
         );
+        retryButton.hidden = false;
       }
+    }
 
-      return;
-    }
-    let order = null;
-    try { order = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (_) { /* no preview */ }
-    if (!order || order.mode !== "preview" || !order.recipient || !order.shippingAddress || !order.totals || !Array.isArray(order.items)) {
-      document.getElementById("preview-intro").textContent = "Không tìm thấy thông tin đơn hàng. Vui lòng quay lại trang thanh toán.";
-      return;
-    }
-    const user = typeof getCurrentUser === "function" ? getCurrentUser() : null;
-    if (typeof isLoggedIn !== "function" || !isLoggedIn() || !user || String(user.id) !== String(order.customerId)) {
-      // Never show private recipient data from a different browser user.
-      document.getElementById("preview-intro").textContent = "Bạn cần đăng nhập bằng đúng tài khoản đã đặt hàng để xem thông tin.";
-      return;
-    }
-    const format = function (value) { return new Intl.NumberFormat("vi-VN").format(Number(value) || 0) + "đ"; };
-    const setText = function (id, text) { document.getElementById(id).textContent = String(text || ""); };
-    setText("preview-recipient", order.recipient.fullName);
-    setText("preview-phone", order.recipient.phone);
-    const a = order.shippingAddress;
-    setText("preview-address", [a.addressLine, a.ward, a.city].filter(Boolean).join(", "));
-    setText("preview-items", order.items.map(function (item) { return (item.name || "Sản phẩm") + " × " + item.quantity; }).join("; "));
-    setText("preview-payment", order.paymentMethod === "cod" ? "Thanh toán khi nhận hàng (COD)" : "Chuyển khoản ngân hàng");
-    setText("preview-voucher", order.voucherCode || "Không áp dụng");
-    setText("preview-total", format(order.totals.total));
-    const warning = document.getElementById("preview-warning");
-    warning.hidden = false;
-    if (order.paymentMethod === "bank_transfer") {
-      setText("preview-status", "CHỜ THANH TOÁN CHUYỂN KHOẢN");
-      setText("preview-title", "Hoàn tất thanh toán chuyển khoản");
-      setText("preview-intro", "Kiểm tra lại thông tin đơn hàng và thanh toán theo hướng dẫn bên dưới.");
-      document.getElementById("bank-transfer-panel").hidden = false;
-
-      const hasBankConfig = /^[A-Za-z0-9_-]+$/.test(BANK_QR_CONFIG.bankBin) &&
-        /^\d+$/.test(BANK_QR_CONFIG.accountNumber) &&
-        BANK_QR_CONFIG.bankName.trim().length > 0 &&
-        BANK_QR_CONFIG.accountName.trim().length > 0;
-      if (hasBankConfig) {
-        const qrImage = document.getElementById("bank-qr-image");
-        const placeholder = document.getElementById("bank-qr-placeholder");
-        const amount = Math.round(Number(order.totals.total));
-        setText("bank-name", BANK_QR_CONFIG.bankName);
-        setText("bank-account", BANK_QR_CONFIG.accountNumber);
-        setText("bank-holder", BANK_QR_CONFIG.accountName);
-        setText("bank-amount", format(amount));
-        document.getElementById("bank-details").hidden = false;
-        placeholder.textContent = "Đang tạo mã QR thanh toán...";
-        qrImage.addEventListener("load", function () {
-          qrImage.hidden = false;
-          placeholder.hidden = true;
-        }, { once: true });
-        qrImage.addEventListener("error", function () {
-          qrImage.hidden = true;
-          placeholder.hidden = false;
-          placeholder.textContent = "Không thể tải mã QR. Vui lòng thử tải lại trang hoặc liên hệ hỗ trợ.";
-        }, { once: true });
-        const params = new URLSearchParams({
-          amount: String(amount),
-          addInfo: "OWNIVERSE THANH TOAN",
-          accountName: BANK_QR_CONFIG.accountName
-        });
-        qrImage.src = "https://img.vietqr.io/image/" +
-          encodeURIComponent(BANK_QR_CONFIG.bankBin) + "-" +
-          encodeURIComponent(BANK_QR_CONFIG.accountNumber) + "-compact2.png?" + params.toString();
+    retryButton.addEventListener("click", initializePayment);
+    checkButton.addEventListener("click", async function () {
+      try {
+        await refreshPaymentStatus();
+      } catch (error) {
+        setMessage("Không thể kiểm tra trạng thái: " +
+          (error && error.message ? error.message : "lỗi kết nối"), true);
       }
-    } else {
-      setText("preview-status", "COD - XÁC NHẬN ĐẶT HÀNG");
-      setText("preview-title", "Thông tin đơn hàng COD");
-      setText("preview-intro", "Đơn hàng COD sẽ được thanh toán cho đơn vị giao hàng khi nhận sản phẩm.");
+    });
+    async function copyValue(value, label) {
+      try {
+        await navigator.clipboard.writeText(value);
+        paymentNote.textContent = "Đã sao chép " + label + ".";
+      } catch (error) {
+        setMessage("Không thể sao chép tự động. Vui lòng chọn và sao chép " + label + " bằng tay.", true);
+      }
     }
-    panel.hidden = false;
+    document.getElementById("copy-payment-code").addEventListener("click", function () {
+      return copyValue(paymentCode, "nội dung chuyển khoản");
+    });
+    document.getElementById("copy-payment-amount").addEventListener("click", function () {
+      return copyValue(paymentAmount, "số tiền");
+    });
+    document.getElementById("copy-bank-name").addEventListener("click", function () {
+      return copyValue(document.getElementById("bank-name").textContent, "tên ngân hàng");
+    });
+    document.getElementById("copy-bank-account").addEventListener("click", function () {
+      return copyValue(document.getElementById("bank-account").textContent, "số tài khoản");
+    });
+    document.getElementById("copy-bank-holder").addEventListener("click", function () {
+      return copyValue(document.getElementById("bank-holder").textContent, "tên chủ tài khoản");
+    });
+    window.addEventListener("pagehide", function () {
+      stopPolling();
+      stopExpiryTimer();
+    }, { once: true });
+
+    if (!Number.isInteger(orderId) || orderId <= 0) {
+      title.textContent = "Không tìm thấy đơn hàng";
+      intro.textContent = "Liên kết xác nhận thiếu mã đơn hàng hợp lệ.";
+      status.textContent = "KHÔNG CÓ ĐƠN HÀNG";
+      return;
+    }
+    if (typeof isLoggedIn !== "function" || !isLoggedIn()) {
+      if (typeof goToLogin === "function") {
+        goToLogin("order-confirmation.html" + window.location.search);
+      } else {
+        setMessage("Vui lòng đăng nhập để xem đơn hàng.", true);
+      }
+      return;
+    }
+    if (typeof apiRequest !== "function") {
+      setMessage("Không khởi tạo được kết nối Backend.", true);
+      return;
+    }
+
+    try {
+      const order = await apiRequest("/api/orders/" + encodeURIComponent(orderId), { auth: true });
+      if (!order || Number(order.id) !== orderId || !Array.isArray(order.items) ||
+          !Number.isFinite(Number(order.totalAmount))) {
+        throw new Error("Backend trả về dữ liệu đơn hàng không hợp lệ.");
+      }
+      renderOrder(order);
+      if (paymentMethod === "bank_transfer") {
+        confirmationGrid.classList.remove("is-cod");
+        title.textContent = "Hoàn tất thanh toán chuyển khoản";
+        intro.textContent = "Đơn hàng đã được tạo. Hãy chuyển đúng số tiền và nội dung bên dưới; trạng thái chỉ được xác nhận bởi SePay.";
+        paymentPanel.hidden = false;
+        await initializePayment();
+      } else if (paymentMethod === "cod") {
+        confirmationGrid.classList.add("is-cod");
+        status.dataset.paymentState = "paid";
+        status.textContent = "ĐƠN HÀNG ĐÃ ĐƯỢC TẠO";
+        title.textContent = "Đặt hàng thành công";
+        intro.textContent = "Đơn hàng được lưu trên hệ thống. Bạn sẽ thanh toán khi nhận hàng.";
+      } else {
+        confirmationGrid.classList.add("is-cod");
+        status.dataset.paymentState = "paid";
+        status.textContent = "ĐÃ TẠO ĐƠN HÀNG";
+        title.textContent = "Thông tin đơn hàng";
+        intro.textContent = "Đơn hàng đã được lưu. Mở mục đơn hàng trong tài khoản để xem trạng thái.";
+      }
+    } catch (error) {
+      title.textContent = "Không thể tải đơn hàng";
+      intro.textContent = "Vui lòng đăng nhập đúng tài khoản đặt hàng và thử tải lại trang.";
+      setMessage(error && error.message ? error.message : "Không thể tải thông tin đơn hàng.", true);
+    }
+
   });
 })();

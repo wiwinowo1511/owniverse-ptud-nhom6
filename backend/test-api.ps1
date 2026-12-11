@@ -11,7 +11,7 @@ $base = if ($env:OWNIVERSE_API_BASE) {
     $env:OWNIVERSE_API_BASE.TrimEnd("/")
 }
 else {
-    "http://localhost:5055"
+    "http://localhost:3000"
 }
 $script:pass = 0
 $script:fail = 0
@@ -226,6 +226,17 @@ $usersAtStart = Invoke-Api GET "/api/admin/users" -Token $adminToken
 $customerUserId = (@($usersAtStart.Data) | Where-Object { $_.email -eq "customer@owniverse.com" } | Select-Object -First 1).id
 $kairoUserId = (@($usersAtStart.Data) | Where-Object { $_.email -eq "kairo@owniverse.com" } | Select-Object -First 1).id
 
+$initialArtistEmail = "initial-artist$rand@owniverse.com"
+$r = Invoke-Api POST "/api/admin/users" @{
+    fullName = "Nghe si thu nghiem"
+    email = $initialArtistEmail
+    password = "Artist12345"
+    role = "artist"
+} -Token $adminToken
+Check "Tao tai khoan Artist cho ho so thu nghiem -> 201" ($r.Status -eq 201 -and $r.Data.role -eq "artist")
+$initialArtistUserId = $r.Data.id
+$newArtist.userId = $initialArtistUserId
+
 $missingPhoto = @{
     name = "Missing Photo $rand"
     summary = "Artist profile summary"
@@ -240,8 +251,28 @@ $missingSummary = @{
 $r = Invoke-Api POST "/api/artists" $missingSummary -Token $adminToken
 Check "Tu choi tao nghe si active thieu summary -> 400" ($r.Status -eq 400)
 
+$r = Invoke-Api POST "/api/artists" @{
+    name = "Missing account $rand"
+    photo = "images/avatar/default.jpg"
+    summary = "Artist profile summary"
+} -Token $adminToken
+Check "Tu choi tao ho so nghe si chua co tai khoan -> 400" ($r.Status -eq 400)
+
+$artistWithCustomerAccount = $newArtist.Clone()
+$artistWithCustomerAccount.userId = $customerUserId
+$r = Invoke-Api POST "/api/artists" $artistWithCustomerAccount -Token $adminToken
+Check "Tu choi gan tai khoan customer cho ho so nghe si -> 400" ($r.Status -eq 400)
+
+$artistWithUsedAccount = $newArtist.Clone()
+$artistWithUsedAccount.userId = $kairoUserId
+$r = Invoke-Api POST "/api/artists" $artistWithUsedAccount -Token $adminToken
+Check "Tu choi tai khoan Artist da gan cho nghe si khac -> 409" ($r.Status -eq 409)
+
 $r = Invoke-Api POST "/api/artists" $newArtist -Token $adminToken
-Check "Admin them nghe si -> 201, co id va slug tu dong" ($r.Status -eq 201 -and $r.Data.id -gt 0 -and $r.Data.slug -eq "test-artist-$rand")
+Check "Admin them nghe si co tai khoan -> 201, co id va slug tu dong" (
+    $r.Status -eq 201 -and $r.Data.id -gt 0 -and
+    $r.Data.slug -eq "test-artist-$rand" -and $r.Data.userId -eq $initialArtistUserId
+)
 $newId = $r.Data.id
 
 $r = Invoke-Api POST "/api/artists" $newArtist -Token $adminToken
@@ -280,6 +311,9 @@ Check "Nghe si da xoa khong con -> 404" ($r.Status -eq 404)
 $r = Invoke-Api DELETE "/api/artists/$newId" -Token $adminToken
 Check "Xoa lai nghe si da xoa -> 404" ($r.Status -eq 404)
 
+$r = Invoke-Api DELETE "/api/admin/users/$initialArtistUserId" -Token $adminToken
+Check "Don dep: xoa tai khoan Artist thu nghiem -> 200" ($r.Status -eq 200)
+
 # =====================================================
 Write-Host ""
 Write-Host "=== DANG NHAP NGHE SI ===" -ForegroundColor Cyan
@@ -304,6 +338,12 @@ Check "Nghe si xem ho so cua minh -> 200, ra KAIRO" ($r.Status -eq 200 -and $r.D
 $origDescription = $r.Data.description
 $origName = $r.Data.name
 $origSlug = $r.Data.slug
+$origRealName = $r.Data.realName
+$origBirthDate = $r.Data.birthDate
+$origDebutDate = $r.Data.debutDate
+$origHometown = $r.Data.hometown
+$origPhotos = @($r.Data.photos)
+$origSocial = $r.Data.social
 $updatedArtistName = "KAIRO Test $rand"
 $updatedArtistSlug = "kairo-test-$rand"
 
@@ -311,18 +351,52 @@ $r = Invoke-Api PUT "/api/artists/me" @{
     description = "Mo ta thu nghiem $rand"
     name = $updatedArtistName
     slug = $updatedArtistSlug
+    realName = "Nguyen Kairo $rand"
+    birthDate = "1998-05-21"
+    debutDate = "2020-03-15"
+    hometown = "Da Nang"
+    photos = @("https://images.example.com/artist-$rand-1.jpg", "images/avatar/default.jpg")
+    social = @{
+        facebook = "https://facebook.com/kairo-test"
+        instagram = $origSocial.instagram
+        youtube = $origSocial.youtube
+        tiktok = $origSocial.tiktok
+    }
 } -Token $artistToken
 Check "Nghe si sua mo ta -> 200, mo ta moi" ($r.Status -eq 200 -and $r.Data.description -eq "Mo ta thu nghiem $rand")
 Check "Nghe si sua duoc ten va slug" ($r.Data.name -eq $updatedArtistName -and $r.Data.slug -eq $updatedArtistSlug)
+Check "Luu day du thong tin ca nhan, mang xa hoi va thu vien anh" (
+    $r.Data.realName -eq "Nguyen Kairo $rand" -and
+    $r.Data.birthDate -eq "1998-05-21" -and $r.Data.debutDate -eq "2020-03-15" -and
+    $r.Data.hometown -eq "Da Nang" -and @($r.Data.photos).Count -eq 2 -and
+    $r.Data.social.facebook -eq "https://facebook.com/kairo-test"
+)
+
+$r = Invoke-Api PUT "/api/artists/me" @{ slug = "me" } -Token $artistToken
+Check "Tu choi slug dung danh rieng -> 400" ($r.Status -eq 400)
+
+$r = Invoke-Api PUT "/api/artists/me" @{ slug = "rhea" } -Token $artistToken
+Check "Tu choi slug da duoc nghe si khac su dung -> 409" ($r.Status -eq 409)
 
 $r = Invoke-Api GET "/api/artists/$updatedArtistSlug"
 Check "Trang cong khai thay doi slug va mo ta moi" ($r.Status -eq 200 -and $r.Data.description -eq "Mo ta thu nghiem $rand")
 Check "Cac phan khac cua ho so van con (5 dau an)" (@($r.Data.information).Count -eq 5)
+Check "Trang cong khai nhan cac truong profile va gallery moi" (
+    $r.Data.realName -eq "Nguyen Kairo $rand" -and
+    $r.Data.social.facebook -eq "https://facebook.com/kairo-test" -and
+    @($r.Data.photos).Count -eq 2
+)
 
 $r = Invoke-Api PUT "/api/artists/me" @{
     description = $origDescription
     name = $origName
     slug = $origSlug
+    realName = $origRealName
+    birthDate = $origBirthDate
+    debutDate = $origDebutDate
+    hometown = $origHometown
+    photos = $origPhotos
+    social = $origSocial
 } -Token $artistToken
 Check "Khoi phuc ho so ban dau -> 200" (
     $r.Status -eq 200 -and $r.Data.description -eq $origDescription -and
@@ -397,24 +471,15 @@ $r = Invoke-Api PUT "/api/admin/users/$newUserId" @{ role = "superman" } -Token 
 Check "Doi sang vai tro khong hop le -> 400" ($r.Status -eq 400)
 
 # ----- Lien ket tai khoan nghe si -----
-$linkArtist = Invoke-Api POST "/api/artists" @{ name = "Link Artist $rand"; genre = "Indie"; photo = "images/avatar/default.jpg"; summary = "Ho so nghe si lien ket duoc tao boi kiem thu API." } -Token $adminToken
+$linkArtist = Invoke-Api POST "/api/artists" @{
+    userId = $newUserId
+    name = "Link Artist $rand"
+    genre = "Indie"
+    photo = "images/avatar/default.jpg"
+    summary = "Ho so nghe si lien ket duoc tao boi kiem thu API."
+} -Token $adminToken
 $linkId = $linkArtist.Data.id
-Check "Nghe si moi tao chua co tai khoan lien ket" ($linkArtist.Status -eq 201 -and $null -eq $linkArtist.Data.userId)
-
-$categoriesForLinkedArtist = Invoke-Api GET "/api/admin/categories" -Token $adminToken
-$categoryForUnlinkedArtistId = (@($categoriesForLinkedArtist.Data) | Select-Object -First 1).id
-if ($null -eq $categoryForUnlinkedArtistId) {
-    Check "Can category co san de kiem thu nghe si chua lien ket" $false
-}
-else {
-    $r = Invoke-Api POST "/api/admin/products" @{
-        name = "San pham artist chua lien ket $rand"
-        price = 100000
-        artistId = $linkId
-        categoryId = $categoryForUnlinkedArtistId
-    } -Token $adminToken
-    Check "Khong tao san pham voi nghe si chua lien ket tai khoan -> 400" ($r.Status -eq 400)
-}
+Check "Tao nghe si kem tai khoan lien ket -> 201" ($linkArtist.Status -eq 201 -and $linkArtist.Data.userId -eq $newUserId)
 
 $r = Invoke-Api PUT "/api/admin/artists/$linkId/account" @{ userId = $newUserId } -Token $token
 Check "Khach hang gan tai khoan cho nghe si -> 403" ($r.Status -eq 403)
