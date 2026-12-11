@@ -15,6 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/pages/admin.css">
 <link rel="stylesheet" href="css/pages/admin-onepage.css">
+<link rel="stylesheet" href="css/pages/admin-charts.css">
 </head>
 <body class="admin">
 
@@ -75,7 +76,7 @@
     <label class="ow-period-label">Khoảng thời gian <select id="ow-db-range"><option value="7">7 ngày gần nhất</option><option value="30" selected>30 ngày gần nhất</option><option value="90">90 ngày gần nhất</option></select></label>
   </div>
   <div class="ow-kpis">
-    <article class="ow-kpi"><span>DOANH THU</span><strong id="ow-db-revenue">—</strong><small>Giá trị đơn đã thanh toán trong kỳ</small></article>
+    <article class="ow-kpi"><span>DOANH THU</span><strong id="ow-db-revenue">—</strong><small>Doanh thu ghi nhận khi xác nhận đơn (gồm COD)</small></article>
     <article class="ow-kpi"><span>ĐƠN HÀNG</span><strong id="ow-db-orders">—</strong><small>Số đơn hàng trong kỳ</small></article>
     <article class="ow-kpi"><span>NGƯỜI DÙNG</span><strong id="ow-db-users">—</strong><small>Tài khoản đã đăng ký</small></article>
     <article class="ow-kpi"><span>SẢN PHẨM</span><strong id="ow-db-products">—</strong><small>Sản phẩm trong danh mục quản lý</small></article>
@@ -281,9 +282,11 @@
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="js/common/feedback.js"></script>
   <script src="js/auth/auth.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script src="js/pages/admin.js"></script>
 <script src="js/common/account-menu.js"></script>
 <script src="js/pages/admin-onepage.js" defer></script>
 <script src="js/pages/admin-sidebar-compat.js" defer></script>
+<script src="js/pages/admin-charts.js" defer></script>
 </body>
 </html>

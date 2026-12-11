@@ -278,73 +278,10 @@
     return date >= start && date <= new Date();
   }
 
-  function drawRevenueChart(orders, days) {
-    const chart = $('ow-db-chart');
-    chart.replaceChildren();
-    const width = 700, height = 220, left = 20, right = 12, top = 14, bottom = 35;
-    const plotHeight = height - top - bottom;
-    const count = 7;
-    const bucketWidth = (width - left - right) / count;
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    start.setDate(start.getDate() - days + 1);
-    const buckets = Array.from({ length: count }, () => 0);
-    orders.forEach(order => {
-      if (String(order.paymentStatus).toLowerCase() !== 'paid') return;
-      const created = new Date(order.createdAt);
-      const elapsed = created.getTime() - start.getTime();
-      const index = Math.floor(elapsed / (days * 86400000 / count));
-      if (index >= 0 && index < count) buckets[index] += Number(order.total) || 0;
-    });
-    const max = Math.max(1, ...buckets);
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'Doanh thu đã thanh toán theo 7 giai đoạn trong kỳ');
-    for (let line = 0; line < 4; line++) {
-      const y = top + plotHeight * line / 3;
-      const grid = document.createElementNS(svg.namespaceURI, 'line');
-      grid.setAttribute('x1', left);
-      grid.setAttribute('x2', width - right);
-      grid.setAttribute('y1', y);
-      grid.setAttribute('y2', y);
-      grid.setAttribute('class', 'ow-db-gridline');
-      svg.appendChild(grid);
-    }
-    buckets.forEach((value, index) => {
-      const barHeight = value ? Math.max(2, plotHeight * value / max) : 0;
-      const x = left + index * bucketWidth + bucketWidth * 0.26;
-      const rect = document.createElementNS(svg.namespaceURI, 'rect');
-      rect.setAttribute('x', x);
-      rect.setAttribute('y', top + plotHeight - barHeight);
-      rect.setAttribute('width', bucketWidth * 0.48);
-      rect.setAttribute('height', barHeight);
-      rect.setAttribute('rx', '2');
-      rect.setAttribute('class', 'ow-db-bar');
-      const title = document.createElementNS(svg.namespaceURI, 'title');
-      title.textContent = money(value);
-      rect.appendChild(title);
-      svg.appendChild(rect);
-
-      const label = document.createElementNS(svg.namespaceURI, 'text');
-      label.setAttribute('x', left + index * bucketWidth + bucketWidth / 2);
-      label.setAttribute('y', height - 8);
-      label.setAttribute('text-anchor', 'middle');
-      label.setAttribute('class', 'ow-db-axis-label');
-      const bucketDate = new Date(start.getTime() + days * 86400000 * index / count);
-      label.textContent = bucketDate.getDate() + '/' + (bucketDate.getMonth() + 1);
-      svg.appendChild(label);
-    });
-    chart.appendChild(svg);
-  }
-
   function updateDashboard() {
     const days = Number($('ow-db-range').value) || 30;
     $('ow-db-chart-period').textContent = 'Trong ' + days + ' ngày gần nhất';
     const periodOrders = state.orders.filter(order => dateInRange(order.createdAt, days));
-    const paidOrders = periodOrders.filter(order => String(order.paymentStatus).toLowerCase() === 'paid');
-    const revenue = paidOrders.reduce((sum, order) => sum + (Number(order.total) || 0), 0);
-    $('ow-db-revenue').textContent = state.errors.orders ? '—' : money(revenue);
     $('ow-db-orders').textContent = state.errors.orders ? '—' : numberFormat.format(periodOrders.length);
     $('ow-db-users').textContent = state.errors.users ? '—' : numberFormat.format(state.users.length);
     $('ow-db-products').textContent = state.errors.products ? '—' : numberFormat.format(state.products.length);
@@ -382,10 +319,7 @@
         recent.appendChild(row);
       });
     }
-    if (state.errors.orders) {
-      const chart = $('ow-db-chart');
-      chart.replaceChildren(el('div', 'Không thể tải dữ liệu doanh thu: ' + state.errors.orders, 'ow-db-chart-placeholder'));
-    } else drawRevenueChart(state.orders, days);
+    // Biểu đồ và KPI doanh thu được cập nhật bởi admin-charts.js từ /api/admin/stats/dashboard.
   }
 
   function selectedProduct() {

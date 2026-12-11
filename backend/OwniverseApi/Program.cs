@@ -39,6 +39,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Thiếu cấu hình ConnectionStrings:Owniverse. Hãy đặt ConnectionStrings__Owniverse bằng biến môi trường hoặc .NET User Secrets.");
 var database = new SqlDatabase(connectionString);
 var adminRepository = new AdminRepository(connectionString);
+var adminStatsRepository = new AdminStatsRepository(connectionString);
 
 var configuredCorsOrigins = builder.Configuration.GetSection("CorsOrigins").Get<string[]>()
     ?? Array.Empty<string>();
@@ -1851,6 +1852,62 @@ admin.MapGet("/orders", async Task<IResult> (HttpContext ctx) =>
 {
     if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
     return Results.Ok(await adminRepository.GetOrdersAsync(ctx.RequestAborted));
+});
+admin.MapGet("/stats/dashboard", async Task<IResult> (int? days, HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    var selectedDays = days ?? 30;
+    if (selectedDays is not (7 or 30 or 90)) return Msg(400, "days chỉ nhận giá trị 7, 30 hoặc 90");
+    try { return Results.Ok(await adminStatsRepository.GetDashboardAsync(selectedDays, ctx.RequestAborted)); }
+    catch (NpgsqlException) { return Msg(500, "Không thể tải thống kê tổng quan"); }
+});
+admin.MapGet("/stats/orders", async Task<IResult> (int? days, HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    var selectedDays = days ?? 30;
+    if (selectedDays is not (7 or 30 or 90)) return Msg(400, "days chỉ nhận giá trị 7, 30 hoặc 90");
+    try { return Results.Ok(await adminStatsRepository.GetOrdersAsync(selectedDays, ctx.RequestAborted)); }
+    catch (NpgsqlException) { return Msg(500, "Không thể tải thống kê đơn hàng"); }
+});
+admin.MapGet("/stats/products", async Task<IResult> (HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    try { return Results.Ok(await adminStatsRepository.GetProductsAsync(ctx.RequestAborted)); }
+    catch (NpgsqlException) { return Msg(500, "Không thể tải thống kê sản phẩm"); }
+});
+admin.MapGet("/stats/categories", async Task<IResult> (HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    try { return Results.Ok(await adminStatsRepository.GetCategoriesAsync(ctx.RequestAborted)); }
+    catch (NpgsqlException) { return Msg(500, "Không thể tải thống kê danh mục"); }
+});
+admin.MapGet("/stats/artists", async Task<IResult> (int? days, HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    var selectedDays = days ?? 30;
+    if (selectedDays is not (7 or 30 or 90)) return Msg(400, "days chỉ nhận giá trị 7, 30 hoặc 90");
+    try { return Results.Ok(await adminStatsRepository.GetArtistsAsync(selectedDays, ctx.RequestAborted)); }
+    catch (NpgsqlException) { return Msg(500, "Không thể tải thống kê nghệ sĩ"); }
+});
+admin.MapGet("/stats/users", async Task<IResult> (int? days, HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    var selectedDays = days ?? 30;
+    if (selectedDays is not (7 or 30 or 90)) return Msg(400, "days chỉ nhận giá trị 7, 30 hoặc 90");
+    try { return Results.Ok(await adminStatsRepository.GetUsersAsync(selectedDays, ctx.RequestAborted)); }
+    catch (NpgsqlException) { return Msg(500, "Không thể tải thống kê người dùng"); }
+});
+admin.MapGet("/stats/promotions", async Task<IResult> (HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    try { return Results.Ok(await adminStatsRepository.GetPromotionsAsync(ctx.RequestAborted)); }
+    catch (NpgsqlException) { return Msg(500, "Không thể tải thống kê khuyến mãi"); }
+});
+admin.MapGet("/stats/news", async Task<IResult> (HttpContext ctx) =>
+{
+    if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
+    try { return Results.Ok(await adminStatsRepository.GetNewsAsync(ctx.RequestAborted)); }
+    catch (NpgsqlException) { return Msg(500, "Không thể tải thống kê tin tức"); }
 });
 admin.MapGet("/orders/{id:int}", async Task<IResult> (int id, HttpContext ctx) =>
 {

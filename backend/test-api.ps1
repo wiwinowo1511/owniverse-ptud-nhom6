@@ -911,6 +911,43 @@ Check "Dat hang tru ton kho -> ton kho giam chinh xac" ($r.Status -eq 200 -and $
 
 # =====================================================
 Write-Host ""
+Write-Host "=== THONG KE ADMIN ===" -ForegroundColor Cyan
+# =====================================================
+
+$statsPaths = @(
+    "/api/admin/stats/dashboard?days=30",
+    "/api/admin/stats/orders?days=30",
+    "/api/admin/stats/products",
+    "/api/admin/stats/categories",
+    "/api/admin/stats/artists?days=30",
+    "/api/admin/stats/users?days=30",
+    "/api/admin/stats/promotions",
+    "/api/admin/stats/news"
+)
+foreach ($statsPath in $statsPaths) {
+    $r = Invoke-Api GET $statsPath
+    Check "Thong ke $statsPath chua dang nhap -> 401" ($r.Status -eq 401)
+
+    $r = Invoke-Api GET $statsPath -Token $token
+    Check "Thong ke $statsPath voi tai khoan khong phai admin -> 403" ($r.Status -eq 403)
+
+    $r = Invoke-Api GET $statsPath -Token $adminToken
+    Check "Thong ke $statsPath voi admin -> 200" ($r.Status -eq 200 -and $null -ne $r.Data)
+}
+
+$r = Invoke-Api GET "/api/admin/stats/dashboard?days=5" -Token $adminToken
+Check "Thong ke dashboard voi days=5 -> 400" ($r.Status -eq 400)
+
+$r = Invoke-Api GET "/api/admin/stats/dashboard?days=30" -Token $adminToken
+Check "Dashboard tra ve KPI va mang chuoi ngay" (
+    $r.Status -eq 200 -and
+    $null -ne $r.Data.revenue -and
+    $null -ne $r.Data.trend -and
+    @($r.Data.trend).Count -eq 30
+)
+
+# =====================================================
+Write-Host ""
 $total = $script:pass + $script:fail
 if ($script:fail -eq 0) {
     Write-Host "KET QUA: $($script:pass)/$total dat. API hoat dong day du." -ForegroundColor Green

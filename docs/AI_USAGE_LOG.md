@@ -1,5 +1,8 @@
 # AI Usage Log – BTLMS1
 
+## Thay đổi hiện tại
+- GitHub Copilot hỗ trợ chuyển quy tắc doanh thu Admin sang doanh thu ghi nhận khi xác nhận đơn (kể cả COD), bổ sung endpoint thống kê và biểu đồ Admin bằng dữ liệu PostgreSQL.
+
 ## Lần sử dụng 1: Phân tích yêu cầu dự án
 
 ### Công cụ
