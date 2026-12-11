@@ -68,7 +68,7 @@ public sealed class CommunityRepository(string connectionString)
 
         const string sql = """
             SELECT p."postid",p."communityid",p."authorid",u."fullname" AS AuthorName,p."section",p."content",p."ispinned",p."status",
-                   p."createdat",p."updatedat",
+                   p."createdat",p."updatedat",p."sharedpostid" AS "SharedPostId",
                    (SELECT COUNT(1) FROM public.postlikes l WHERE l."postid"=p."postid") AS LikeCount,
                    (SELECT COUNT(1) FROM public.comments c WHERE c."postid"=p."postid" AND c."status"='Visible') AS CommentCount,
                    CAST(CASE WHEN @UserId IS NOT NULL AND EXISTS
@@ -91,6 +91,33 @@ public sealed class CommunityRepository(string connectionString)
         {
             var post = posts.FirstOrDefault(item => item.PostId == (int)row.PostId);
             post?.Media.Add(new CommunityMediaView((int)row.MediaId, (string)row.MediaType, (string)row.MediaUrl, (int)row.SortOrder));
+        }
+
+        var sharedPostIds = posts
+            .Where(post => post.SharedPostId.HasValue)
+            .Select(post => post.SharedPostId!.Value)
+            .Distinct()
+            .ToArray();
+        if (sharedPostIds.Length == 0) return posts;
+
+        var sharedPosts = (await db.QueryAsync<CommunitySharedPostView>("""
+            SELECT p."postid",p."authorid",u."fullname" AS "AuthorName",p."section",p."content",p."createdat"
+            FROM public.posts p
+            JOIN public.users u ON u."userid"=p."authorid"
+            WHERE p."postid"=ANY(@PostIds) AND p."status"='Visible';
+            """, new { PostIds = sharedPostIds })).ToDictionary(post => post.PostId);
+        var sharedMediaRows = await db.QueryAsync<dynamic>(
+            "SELECT \"postid\" AS \"PostId\",\"mediaid\" AS \"MediaId\",\"mediatype\" AS \"MediaType\",\"mediaurl\" AS \"MediaUrl\",\"sortorder\" AS \"SortOrder\" FROM public.postmedia WHERE \"postid\" = ANY(@PostIds) ORDER BY \"sortorder\",\"mediaid\"",
+            new { PostIds = sharedPostIds });
+        foreach (var row in sharedMediaRows)
+        {
+            if (sharedPosts.TryGetValue((int)row.PostId, out var sharedPost))
+                sharedPost.Media.Add(new CommunityMediaView((int)row.MediaId, (string)row.MediaType, (string)row.MediaUrl, (int)row.SortOrder));
+        }
+        foreach (var post in posts)
+        {
+            if (post.SharedPostId is { } sharedPostId && sharedPosts.TryGetValue(sharedPostId, out var sharedPost))
+                post.SharedPost = sharedPost;
         }
         return posts;
     }
@@ -149,6 +176,44 @@ public sealed class CommunityRepository(string connectionString)
                 """, new { CommunityId = communityId, AuthorId = authorId, PostId = postId }, tx);
         await tx.CommitAsync(ct);
         return postId;
+    }
+
+    public async Task<int?> CreateArtistRepostAsync(int sourcePostId, int artistUserId, string? caption, CancellationToken ct)
+    {
+        await using var db = new NpgsqlConnection(connectionString);
+        await db.OpenAsync(ct);
+        await using var tx = await db.BeginTransactionAsync(ct);
+
+        var source = await db.QuerySingleOrDefaultAsync<ArtistRepostSource>("""
+            SELECT p."communityid" AS "CommunityId",p."section" AS "Section",p."status" AS "Status",
+                   a."userid" AS "ArtistUserId"
+            FROM public.posts p
+            JOIN public.communities c ON c."communityid"=p."communityid"
+            JOIN public.artists a ON a."artistid"=c."artistid"
+            WHERE p."postid"=@PostId;
+            """, new { PostId = sourcePostId }, tx);
+        if (source is null || source.Section != "Fan" || source.Status != "Visible" || source.ArtistUserId != artistUserId)
+            return null;
+
+        var repostId = await db.ExecuteScalarAsync<int>("""
+            INSERT INTO public.posts("communityid","authorid","section","content","sharedpostid")
+            VALUES(@CommunityId,@ArtistUserId,'Artist',@Caption,@SourcePostId)
+            RETURNING "postid";
+            """, new
+        {
+            source.CommunityId,
+            ArtistUserId = artistUserId,
+            Caption = caption,
+            SourcePostId = sourcePostId
+        }, tx);
+        await db.ExecuteAsync("""
+            INSERT INTO public.notifications("userid","actorid","type","postid")
+            SELECT cm."userid",@ArtistUserId,'ArtistPost',@RepostId
+            FROM public.communitymembers cm
+            WHERE cm."communityid"=@CommunityId AND cm."userid"<>@ArtistUserId;
+            """, new { source.CommunityId, ArtistUserId = artistUserId, RepostId = repostId }, tx);
+        await tx.CommitAsync(ct);
+        return repostId;
     }
 
     public async Task<(int? CommunityId, int? AuthorId, string? Section, string? Status)> GetPostPermissionAsync(int postId, CancellationToken ct)
@@ -395,6 +460,8 @@ public sealed class CommunityRepository(string connectionString)
                     MediaType = item.MediaType?.Equals("Video", StringComparison.OrdinalIgnoreCase) == true ? "Video" : "Image",
                     MediaUrl = item.MediaUrl?.Trim(), SortOrder = order++ }, tx);
     }
+
+    private sealed record ArtistRepostSource(int CommunityId, string Section, string Status, int ArtistUserId);
 
     private static List<string> ParseRules(string? json) =>
         string.IsNullOrWhiteSpace(json) ? new List<string>() : JsonSerializer.Deserialize<List<string>>(json) ?? new List<string>();

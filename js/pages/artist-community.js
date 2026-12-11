@@ -208,6 +208,7 @@ function initCommunityTabs() {
 
 let communityMembershipState = { communityId: null, artistId: null, isMember: false, memberCount: 0 };
 let isFanCustomer = false;
+let communityCurrentUserId = null;
 
 function canFanInteract() {
   return isFanCustomer &&
@@ -216,6 +217,7 @@ function canFanInteract() {
 
 async function loadFanPermission() {
   isFanCustomer = false;
+  communityCurrentUserId = null;
 
   try {
     if (!isLoggedIn()) return;
@@ -232,6 +234,12 @@ async function loadFanPermission() {
 
     isFanCustomer =
       String(role || "").toLowerCase() === "customer";
+    if (isFanCustomer) {
+      const userId = Number(communityApiField(user, "id"));
+      communityCurrentUserId = Number.isSafeInteger(userId) && userId > 0
+        ? userId
+        : null;
+    }
 
   } catch (error) {
     console.warn(
@@ -273,11 +281,18 @@ function mapApiCommunityPost(row, artist, isOfficial) {
   const mediaField = function (key) { return firstMedia && (firstMedia[key] ?? firstMedia[key.charAt(0).toUpperCase() + key.slice(1)]); };
   return {
     apiPostId: field("postId"),
+    authorId: Number(field("authorId")) || null,
     author: field("authorName") || "Thành viên " + artist.fandom,
     time: field("createdAt") ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(field("createdAt"))) : "",
     text: field("content") || "",
     image: mediaField("mediaUrl") || "",
     mediaType: String(mediaField("mediaType") || "").toLowerCase(),
+    media: Array.isArray(media) ? media.map(function (item) {
+      return {
+        mediaType: item.mediaType ?? item.MediaType,
+        mediaUrl: item.mediaUrl ?? item.MediaUrl
+      };
+    }) : [],
     likes: Number(field("likeCount")) || 0,
     comments: Number(field("commentCount")) || 0,
     likedByMe: Boolean(field("likedByMe")),
@@ -487,12 +502,18 @@ function renderPostAction(button, iconName, label, count) {
 
   button.innerHTML = COMMUNITY_POST_ICONS[iconName];
 
-  const text = document.createElement("span");
-  text.className = "post-action-label";
+  const iconOnly = iconName === "heart" || iconName === "comment";
+  button.setAttribute(
+    "aria-label",
+    label + (Number.isFinite(count) ? " (" + count.toLocaleString("vi-VN") + ")" : "")
+  );
 
-  text.textContent = label;
-
-  button.appendChild(text);
+  if (!iconOnly) {
+    const text = document.createElement("span");
+    text.className = "post-action-label";
+    text.textContent = label;
+    button.appendChild(text);
+  }
 
   if (Number.isFinite(count)) {
 
@@ -515,7 +536,7 @@ function createCommunityPost(post, artist, isOfficial) {
   header.className = "community-post-header";
   const avatar = document.createElement("img");
   avatar.className = "feed-avatar";
-  avatar.src = isOfficial ? artist.avatar : "images/artists/" + artist.name.toLocaleLowerCase("vi") + ".png";
+  avatar.src = isOfficial ? artist.avatar : "images/avatar/default.jpg";
   avatar.alt = "";
 
   const authorBlock = document.createElement("div");
@@ -537,6 +558,75 @@ function createCommunityPost(post, artist, isOfficial) {
   authorLine.appendChild(timestamp);
   authorBlock.appendChild(authorLine);
   header.append(avatar, authorBlock);
+
+  if (!isOfficial && post.apiPostId && post.authorId === communityCurrentUserId) {
+    const menu = document.createElement("details");
+    menu.className = "community-post-owner-menu";
+    const trigger = document.createElement("summary");
+    trigger.textContent = "•••";
+    trigger.setAttribute("aria-label", "Thao tác bài viết");
+    const menuItems = document.createElement("div");
+    menuItems.className = "community-post-owner-menu-items";
+
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.textContent = "Chỉnh sửa";
+    editButton.addEventListener("click", async function () {
+      menu.open = false;
+      const updatedContent = window.prompt("Chỉnh sửa nội dung bài viết:", post.text);
+      if (updatedContent === null) return;
+      const content = updatedContent.trim();
+      if (content.length > 5000) {
+        window.alert("Nội dung bài viết tối đa 5000 ký tự.");
+        return;
+      }
+      if (!content && post.media.length === 0) {
+        window.alert("Bài viết cần có nội dung hoặc hình ảnh.");
+        return;
+      }
+
+      editButton.disabled = true;
+      try {
+        await apiRequest("/api/posts/" + encodeURIComponent(post.apiPostId), {
+          method: "PUT",
+          auth: true,
+          body: { content: content, media: post.media }
+        });
+        post.text = content;
+        body.textContent = content;
+        body.hidden = !content;
+      } catch (error) {
+        window.alert(error.message || "Không thể cập nhật bài viết.");
+      } finally {
+        editButton.disabled = false;
+      }
+    });
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "Xóa bài viết";
+    deleteButton.addEventListener("click", async function () {
+      menu.open = false;
+      if (!window.confirm("Bạn có chắc muốn xóa bài viết này?")) return;
+
+      deleteButton.disabled = true;
+      try {
+        await apiRequest("/api/posts/" + encodeURIComponent(post.apiPostId), {
+          method: "DELETE",
+          auth: true
+        });
+        article.remove();
+      } catch (error) {
+        window.alert(error.message || "Không thể xóa bài viết.");
+      } finally {
+        deleteButton.disabled = false;
+      }
+    });
+
+    menuItems.append(editButton, deleteButton);
+    menu.append(trigger, menuItems);
+    header.appendChild(menu);
+  }
 
   const body = document.createElement("p");
   body.className = "community-post-text";
@@ -994,10 +1084,12 @@ async function initArtistCommunity() {
 
   initCommunityTabs();
   initCommunityJoin(artist, membership);
+  const shopPromise = initCommunityShop(artist, requestedId);
+  await loadFanPermission();
   initFanCommunity(artist);
   initArtistCommunityFeed(artist);
   updateCommunityInteractionAccess();
-  await Promise.all([initCommunityShop(artist, requestedId), loadFanPermission()]);
+  await shopPromise;
 }
 
 document.addEventListener("DOMContentLoaded", function () { initArtistCommunity().catch(console.error); });
