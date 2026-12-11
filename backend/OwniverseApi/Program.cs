@@ -60,6 +60,11 @@ builder.Services.AddCors(options => options.AddPolicy("FrontendPreview", policy 
         .AllowAnyHeader()
         .AllowAnyMethod()));
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+// GHN Shipping Service
+builder.Services.AddHttpClient<GhnService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(20);
+});
 var app = builder.Build();
 var passwordHasher = app.Services.GetRequiredService<IPasswordHasher<User>>();
 var userRepository = new UserRepository(connectionString);
@@ -67,6 +72,8 @@ var wishlistRepository = new WishlistRepository(connectionString);
 var addressRepository = new AddressRepository(connectionString);
 var communityRepository = new CommunityRepository(connectionString);
 var orderRepository = new OrderRepository(connectionString);
+var shippingRepository =
+    new ShippingRepository(connectionString);
 var newsRepository = new NewsRepository(connectionString);
 app.UseCors("FrontendPreview");
 app.UseStaticFiles();
@@ -1851,6 +1858,77 @@ admin.MapGet("/orders/{id:int}", async Task<IResult> (int id, HttpContext ctx) =
     var order = await adminRepository.GetOrderAsync(id, ctx.RequestAborted);
     return order is null ? Msg(404, "Không tìm thấy đơn hàng") : Results.Ok(order);
 });
+
+// ADMIN - Tạo vận đơn GHN
+admin.MapPost("/orders/{id:int}/shipment",
+    async Task<IResult> (
+        int id,
+        HttpContext ctx,
+        GhnService ghnService) =>
+{
+    if (CheckRole(ctx, Roles.Admin)
+        is { } denied)
+    {
+        return denied;
+    }
+
+    ctx.Items["SkipApiStateSave"] = true;
+
+    // Kiểm tra cấu hình tạo vận đơn GHN
+   if (!builder.Configuration.GetValue<bool>(
+        "Ghn:EnableCheckout")
+    || !builder.Configuration.GetValue<bool>(
+        "Ghn:EnableShipmentCreation"))
+{
+    return Msg(503,
+        "Tính năng tạo vận đơn GHN chưa được kích hoạt.");
+}
+    if (!int.TryParse(
+            builder.Configuration["Ghn:ShopId"],
+            out var shopId)
+        || shopId <= 0)
+    {
+        return Msg(503,
+            "Chưa cấu hình GHN ShopId.");
+    }
+
+    if (id <= 0)
+    {
+        return Msg(400,
+            "Mã đơn hàng không hợp lệ.");
+    }
+
+    try
+    {
+        var result =
+            await shippingRepository.CreateShipmentAsync(
+                id,
+                shopId,
+                ghnService,
+                ctx.RequestAborted);
+
+        if (result.Error is not null)
+        {
+            return Results.Json(
+                new { message = result.Error },
+                statusCode: result.StatusCode
+            );
+        }
+
+        return Results.Ok(result.Data);
+    }
+    catch (Exception ex)
+        when (ex is HttpRequestException
+                 or InvalidOperationException
+                 or System.Text.Json.JsonException
+                 or TaskCanceledException
+                 or Npgsql.NpgsqlException)
+    {
+        return Msg(502,
+            "Chưa xác nhận được kết quả tạo vận đơn. "
+            + "Hãy kiểm tra GHN trước khi thử lại.");
+    }
+});
 admin.MapPut("/orders/{id:int}/status", async Task<IResult> (int id, HttpContext ctx, AdminOrderStatusRequest req) =>
 {
     if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
@@ -1868,8 +1946,24 @@ admin.MapPut("/orders/{id:int}/status", async Task<IResult> (int id, HttpContext
     if (status is null) return Msg(400, "Trạng thái đơn hàng không hợp lệ");
 
     var adminUser = GetCurrentUser(ctx)!;
-    if (!await adminRepository.SetOrderStatusAsync(id, status, adminUser.Id, ctx.RequestAborted))
-        return Msg(404, "Không tìm thấy đơn hàng");
+
+    try
+    {
+        if (!await adminRepository.SetOrderStatusAsync(
+            id,
+            status,
+            adminUser.Id,
+            ctx.RequestAborted))
+        {
+            return Msg(404,
+                "Không tìm thấy đơn hàng");
+        }
+    }
+    catch (ShippingStatusConflictException ex)
+    {
+        return Msg(409, ex.Message);
+    }
+
     lock (dataLock)
     {
         var cachedOrder = orders.FirstOrDefault(o => o.Id == id);
@@ -2756,10 +2850,144 @@ app.MapPost("/api/coupons/validate", async Task<IResult> (HttpContext ctx, Coupo
     return Results.Ok(result);
 });
 
+// =====================================================
+// SHIPPING - GHN API
+// =====================================================
+
+// Frontend must know the checkout mode before placing an order.
+app.MapGet("/api/shipping/config", (HttpContext ctx) =>
+{
+    ctx.Items["SkipApiStateSave"] = true;
+    ctx.Response.Headers["Cache-Control"] = "no-store";
+    return Results.Ok(new
+    {
+        checkoutEnabled = builder.Configuration.GetValue<bool>("Ghn:EnableCheckout")
+    });
+});
+
+// Lấy danh sách tỉnh/thành phố
+app.MapGet("/api/shipping/provinces",
+    async Task<IResult> (
+        GhnService ghnService,
+        HttpContext ctx) =>
+{
+    try
+    {
+        var data = await ghnService.GetProvincesAsync(
+            ctx.RequestAborted
+        );
+
+        return Results.Ok(data);
+    }
+    catch (Exception ex)
+        when (ex is HttpRequestException
+                 or InvalidOperationException
+                 or System.Text.Json.JsonException
+                 or TaskCanceledException)
+    {
+        return Results.Problem(
+            "Không thể lấy danh sách tỉnh/thành từ GHN.",
+            statusCode: 502
+        );
+    }
+});
+
+// Lấy danh sách phường/xã theo tỉnh/thành
+app.MapGet("/api/shipping/wards",
+    async Task<IResult> (
+        int provinceId,
+        GhnService ghnService,
+        HttpContext ctx) =>
+{
+    if (provinceId <= 0)
+    {
+        return Results.BadRequest(
+            new
+            {
+                message = "ProvinceId không hợp lệ."
+            }
+        );
+    }
+
+    try
+    {
+        var data = await ghnService.GetWardsAsync(
+            provinceId,
+            ctx.RequestAborted
+        );
+
+        return Results.Ok(data);
+    }
+    catch (Exception ex)
+        when (ex is HttpRequestException
+                 or InvalidOperationException
+                 or System.Text.Json.JsonException
+                 or TaskCanceledException)
+    {
+        return Results.Problem(
+            "Không thể lấy danh sách phường/xã từ GHN.",
+            statusCode: 502
+        );
+    }
+});
+
+// Tính phí vận chuyển GHN và Freeship
+app.MapPost("/api/shipping/quote",
+    async Task<IResult> (
+        HttpContext ctx,
+        ShippingQuoteRequest req,
+        GhnService ghnService) =>
+{
+    if (CheckRole(ctx, Roles.Customer)
+        is { } denied)
+    {
+        return denied;
+    }
+
+    ctx.Items["SkipApiStateSave"] = true;
+
+    var user = GetCurrentUser(ctx)!;
+
+    try
+    {
+        var result =
+            await orderRepository.GetShippingQuoteAsync(
+                user.Id,
+                req,
+                ghnService,
+                ctx.RequestAborted
+            );
+
+        if (result.Error is not null)
+        {
+            return Results.Json(
+                new { message = result.Error },
+                statusCode: result.StatusCode
+            );
+        }
+
+        return Results.Ok(result.Data);
+    }
+    catch (Exception ex)
+        when (ex is HttpRequestException
+                 or InvalidOperationException
+                 or System.Text.Json.JsonException
+                 or TaskCanceledException)
+    {
+        return Results.Problem(
+            "Không thể tính phí vận chuyển từ GHN. "
+            + "Vui lòng thử lại.",
+            statusCode: 502
+        );
+    }
+});
 // Tạo đơn trong một transaction; giá, tồn kho và coupon được xác minh trong PostgreSQL.
-app.MapPost("/api/orders", async Task<IResult> (HttpContext ctx, CreateOrderRequest req) =>
+
+async Task<IResult> CreateStandardOrderAsync(HttpContext ctx, CreateOrderRequest req)
 {
     if (CheckRole(ctx, Roles.Customer) is { } denied) return denied;
+
+    ctx.Items["SkipApiStateSave"] = true;
 
     var receiverName = (req.ReceiverName ?? "").Trim();
     var receiverPhone = (req.ReceiverPhone ?? "").Trim();
@@ -2794,29 +3022,264 @@ app.MapPost("/api/orders", async Task<IResult> (HttpContext ctx, CreateOrderRequ
         orders.Add(result.Order);
         if (req.Items is null) carts.Remove(user.Id);
     }
-    ctx.Items["SkipApiStateSave"] = true;
     return Results.Created($"/api/orders/{result.Order.Id}", OrderView(result.Order));
+}
+
+app.MapPost("/api/orders",
+    async Task<IResult> (
+        HttpContext ctx,
+        CreateOrderRequest req,
+        GhnService ghnService) =>
+{
+    if (CheckRole(ctx, Roles.Customer)
+        is { } denied)
+    {
+        return denied;
+    }
+
+    ctx.Items["SkipApiStateSave"] = true;
+    // Khi GHN đang tắt, giữ luồng checkout hiện tại của main.
+    // Không âm thầm bỏ phí GHN nếu khách đã gửi yêu cầu Shipping.
+    if (!builder.Configuration.GetValue<bool>("Ghn:EnableCheckout"))
+    {
+        if (req.Shipping is not null)
+            return Msg(503, "Shipping GHN chưa được kích hoạt. Vui lòng tải lại trang.");
+
+        return await CreateStandardOrderAsync(ctx, req);
+    }
+
+    var receiverName =
+        (req.ReceiverName ?? "").Trim();
+
+    var receiverPhone =
+        (req.ReceiverPhone ?? "").Trim();
+
+    var note =
+        (req.Note ?? "").Trim();
+
+    var paymentMethod =
+        (req.PaymentMethod ?? "")
+            .Trim()
+            .ToLowerInvariant();
+
+    // Kiểm tra thông tin người nhận
+    if (receiverName.Length is < 2 or > 100)
+    {
+        return Msg(400,
+            "Tên người nhận phải từ 2 đến 100 ký tự.");
+    }
+
+    if (!System.Text.RegularExpressions.Regex.IsMatch(
+        receiverPhone,
+        @"^[0-9+()\-\s]{8,20}$"))
+    {
+        return Msg(400,
+            "Số điện thoại người nhận không hợp lệ.");
+    }
+
+    if (note.Length > 500)
+    {
+        return Msg(400,
+            "Ghi chú không được vượt quá 500 ký tự.");
+    }
+
+    // Kiểm tra dữ liệu Shipping
+    if (req.Shipping is null
+        || req.ExpectedTotal is null
+        || req.ExpectedShippingFee is null
+        || req.CheckoutRequestId is null
+        || req.CheckoutRequestId == Guid.Empty)
+    {
+        return Msg(400,
+            "Vui lòng tính phí vận chuyển trước khi đặt hàng.");
+    }
+
+    // SePay được khởi tạo qua endpoint payments sau khi tạo đơn.
+    if (paymentMethod is not ("cod" or "bank_transfer"))
+    {
+        return Msg(400, "Phương thức thanh toán không hợp lệ.");
+    }
+
+    var user = GetCurrentUser(ctx)!;
+
+    try
+    {
+        var result =
+            await orderRepository.CreateGhnOrderFromCartAsync(
+                user.Id,
+                receiverName,
+                receiverPhone,
+                note,
+                req.Shipping,
+                req.ExpectedTotal.Value,
+                req.ExpectedShippingFee.Value,
+                paymentMethod,
+                req.CheckoutRequestId.Value,
+                ghnService,
+                ctx.RequestAborted);
+
+        if (!result.Success || result.Order is null)
+        {
+            return Results.Json(
+                new { message = result.Message },
+                statusCode: result.StatusCode);
+        }
+
+        // Đồng bộ dữ liệu với bộ nhớ backend hiện có
+        lock (dataLock)
+        {
+            foreach (var stock in result.StockByVariant)
+            {
+                var variant = products
+                    .SelectMany(product => product.Variants)
+                    .FirstOrDefault(item =>
+                        item.Id == stock.Key);
+
+                if (variant is not null)
+                {
+                    variant.Stock = stock.Value;
+                }
+            }
+
+            if (!orders.Any(
+                order => order.Id == result.Order.Id))
+            {
+                orders.Add(result.Order);
+            }
+        }
+
+        return Results.Created(
+            $"/api/orders/{result.Order.Id}",
+            OrderView(result.Order));
+    }
+    catch (Exception ex)
+        when (ex is HttpRequestException
+                 or InvalidOperationException
+                 or System.Text.Json.JsonException
+                 or TaskCanceledException)
+    {
+        return Results.Problem(
+            "Không thể hoàn tất đơn hàng. "
+            + "Vui lòng kiểm tra lịch sử đơn "
+            + "trước khi thử lại.",
+            statusCode: 502);
+    }
 });
 
 // Danh sách đơn của người dùng hiện tại
-app.MapGet("/api/orders", IResult (HttpContext ctx) =>
+
+// Danh sách đơn hàng lấy trực tiếp từ PostgreSQL
+app.MapGet("/api/orders",
+    async Task<IResult> (HttpContext ctx) =>
 {
-    if (CheckRole(ctx, Roles.Customer) is { } denied) return denied;
+    if (CheckRole(ctx, Roles.Customer)
+        is { } denied)
+    {
+        return denied;
+    }
+
     var user = GetCurrentUser(ctx)!;
-    lock (dataLock)
-        return Results.Ok(orders.Where(order => order.UserId == user.Id)
-            .OrderByDescending(order => order.CreatedAt).Select(OrderView).ToList());
+
+    ctx.Response.Headers["Cache-Control"] =
+        "no-store";
+
+    var customerOrders =
+        await orderRepository.GetCustomerOrdersAsync(
+            user.Id,
+            ct: ctx.RequestAborted);
+
+    return Results.Ok(
+        customerOrders
+            .Select(OrderView)
+            .ToList());
 });
 
-// Chi tiết đơn hàng chỉ chủ đơn mới xem được
-app.MapGet("/api/orders/{id:int}", IResult (int id, HttpContext ctx) =>
+// Chi tiết đơn hàng lấy trực tiếp từ PostgreSQL
+app.MapGet("/api/orders/{id:int}",
+    async Task<IResult> (
+        int id,
+        HttpContext ctx) =>
 {
-    if (CheckRole(ctx, Roles.Customer) is { } denied) return denied;
-    var user = GetCurrentUser(ctx)!;
-    lock (dataLock)
+    if (CheckRole(ctx, Roles.Customer)
+        is { } denied)
     {
-        var order = orders.FirstOrDefault(item => item.Id == id && item.UserId == user.Id);
-        return order is null ? Msg(404, "Không tìm thấy đơn hàng") : Results.Ok(OrderView(order));
+        return denied;
+    }
+
+    if (id <= 0)
+        return Msg(400, "Mã đơn không hợp lệ.");
+
+    var user = GetCurrentUser(ctx)!;
+
+    ctx.Response.Headers["Cache-Control"] =
+        "no-store";
+
+    var customerOrders =
+        await orderRepository.GetCustomerOrdersAsync(
+            user.Id,
+            id,
+            ctx.RequestAborted);
+
+    var order = customerOrders.FirstOrDefault();
+
+    return order is null
+        ? Msg(404, "Không tìm thấy đơn hàng")
+        : Results.Ok(OrderView(order));
+});
+// CUSTOMER - Theo dõi vận đơn GHN
+app.MapGet("/api/orders/{id:int}/tracking",
+    async Task<IResult> (
+        int id,
+        HttpContext ctx,
+        GhnService ghnService) =>
+{
+    if (CheckRole(ctx, Roles.Customer)
+        is { } denied)
+    {
+        return denied;
+    }
+
+    ctx.Items["SkipApiStateSave"] = true;
+
+    ctx.Response.Headers["Cache-Control"] =
+        "no-store";
+
+    if (id <= 0)
+    {
+        return Msg(400,
+            "Mã đơn hàng không hợp lệ.");
+    }
+
+    var user = GetCurrentUser(ctx)!;
+
+    int.TryParse(
+        builder.Configuration["Ghn:ShopId"],
+        out var shopId);
+
+    try
+    {
+        var result =
+            await shippingRepository.GetTrackingAsync(
+                id,
+                user.Id,
+                shopId,
+                ghnService,
+                ctx.RequestAborted);
+
+        if (result.Error is not null)
+        {
+            return Results.Json(
+                new { message = result.Error },
+                statusCode: result.StatusCode
+            );
+        }
+
+        return Results.Ok(result.Data);
+    }
+    catch (Npgsql.NpgsqlException)
+    {
+        return Msg(503,
+            "Không thể tải thông tin vận chuyển.");
     }
 });
 
@@ -2859,6 +3322,107 @@ app.MapGet("/api/orders/{id:int}/payment-status",
     var status = await orderRepository.GetPaymentStatusAsync(id, user.Id, ctx.RequestAborted);
     if (status is null) return Msg(404, "Khong tim thay thanh toan");
     return Results.Ok(status);
+});
+
+// =====================================================
+// GHN SHIPPING WEBHOOK
+// =====================================================
+
+app.MapPost("/api/webhooks/ghn",
+    async Task<IResult> (
+        HttpContext ctx,
+        GhnWebhookRequest req) =>
+{
+    ctx.Items["SkipApiStateSave"] = true;
+
+    // Chưa cho phép webhook khi chưa cấu hình môi trường
+    if (!builder.Configuration.GetValue<bool>(
+        "Ghn:EnableWebhook"))
+    {
+    return Msg(503,
+        "GHN Webhook chưa được kích hoạt.");
+    }
+    // 1. Đọc secret từ cấu hình backend
+    var secret =
+        builder.Configuration["Ghn:WebhookSecret"];
+
+    if (string.IsNullOrWhiteSpace(secret)
+        || secret.Length < 32)
+    {
+        return Msg(503,
+            "GHN Webhook chưa được cấu hình.");
+    }
+
+    // 2. Xác minh custom header từ GHN
+    var receivedSecret =
+        ctx.Request.Headers[
+            "X-Owniverse-GHN-Secret"
+        ].ToString();
+
+    var validSecret =
+        System.Security.Cryptography
+            .CryptographicOperations
+            .FixedTimeEquals(
+                System.Text.Encoding.UTF8
+                    .GetBytes(secret),
+
+                System.Text.Encoding.UTF8
+                    .GetBytes(receivedSecret)
+            );
+
+    if (!validSecret)
+    {
+        return Msg(401,
+            "Webhook không được xác thực.");
+    }
+
+    // 3. Kiểm tra ShopId
+    if (!int.TryParse(
+            builder.Configuration["Ghn:ShopId"],
+            out var configuredShopId)
+        || configuredShopId <= 0)
+    {
+        return Msg(503,
+            "Chưa cấu hình GHN ShopId.");
+    }
+
+    if (req.ShopID != configuredShopId)
+    {
+        return Msg(403,
+            "GHN ShopId không hợp lệ.");
+    }
+
+    // 4. Xử lý và lưu webhook
+    try
+    {
+        var statusCode =
+            await shippingRepository
+                .ApplyGhnWebhookAsync(
+                    req,
+                    ctx.RequestAborted
+                );
+
+        if (statusCode == 400)
+        {
+            return Msg(400,
+                "Dữ liệu webhook không hợp lệ.");
+        }
+
+        if (statusCode == 503)
+        {
+            return Msg(503,
+                "Vận đơn chưa được đồng bộ.");
+        }
+
+        return Results.Ok(
+            new { success = true }
+        );
+    }
+    catch (Npgsql.NpgsqlException)
+    {
+        return Msg(503,
+            "Không thể lưu trạng thái vận chuyển.");
+    }
 });
 
 app.MapPost("/api/webhooks/sepay",

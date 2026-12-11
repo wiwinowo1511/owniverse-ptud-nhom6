@@ -95,6 +95,9 @@
           String(item.quantity) + " (" + formatMoney(Number(item.unitPrice) * Number(item.quantity)) + ")";
       }).join("; "));
       setText("order-state", order.statusLabel || order.status);
+      setText("order-shipping-fee",
+        order.shippingFee != null && Number.isFinite(Number(order.shippingFee))
+          ? formatMoney(order.shippingFee) : "Chưa có thông tin");
       setText("order-total", formatMoney(order.totalAmount));
       details.hidden = false;
       orderSummary.hidden = false;

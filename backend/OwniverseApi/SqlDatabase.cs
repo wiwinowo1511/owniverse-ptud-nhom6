@@ -742,6 +742,26 @@ sealed class SqlDatabase(string connectionString)
     {
         foreach (var order in orders)
         {
+            // Đơn GHN sử dụng PostgreSQL làm nguồn dữ liệu chính.
+            // Không ghi đè trạng thái từ bộ nhớ backend.
+            var isGhnOrder =
+                await connection.ExecuteScalarAsync<bool>(
+                    """
+                    SELECT EXISTS (
+                        SELECT 1
+                        FROM public.orders o
+                        JOIN public.shippingmethods sm
+                          ON sm.shippingmethodid =
+                             o.shippingmethodid
+                        WHERE o.orderid = @OrderId
+                          AND sm.code = 'GHN'
+                    );
+                    """,
+                    new { OrderId = order.Id },
+                    transaction);
+
+            if (isGhnOrder)
+                continue;
             var args = new
             {
                 order.Id, order.Code, order.UserId, order.CouponId, order.ReceiverName, order.ReceiverPhone,

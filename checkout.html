@@ -195,6 +195,18 @@
               <input id="checkout-address-line" name="addressLine" type="text" autocomplete="street-address" placeholder="Nhập địa chỉ giao hàng cụ thể" maxlength="220" required>
               <small class="ow-field-error" data-error-for="addressLine" aria-live="polite"></small>
             </div>
+<div class="ow-field ow-field--full" data-ghn-only hidden style="display:none">
+                <label>Đơn vị vận chuyển</label>
+
+                <div class="ow-shipping-provider">
+                  <strong>Giao Hàng Nhanh (GHN)</strong>
+                  <p>Giao hàng tiêu chuẩn</p>
+
+                  <p id="shipping-address-status" role="status" aria-live="polite">
+                    Vui lòng chọn địa chỉ nhận hàng.
+                  </p>
+                </div>
+              </div>
             <div class="ow-field ow-field--full">
               <label for="checkout-note">Ghi chú giao hàng (không bắt buộc)</label>
               <textarea id="checkout-note" name="note" rows="2" maxlength="500" placeholder="Ví dụ: Giao trong giờ hành chính"></textarea>
@@ -243,6 +255,24 @@
             <button id="checkout-voucher-remove" type="button" class="ow-link-button" hidden>Bỏ mã giảm giá</button>
           </div>
 
+          <div class="ow-freeship-box" data-ghn-only hidden style="display:none">
+              <strong>ƯU ĐÃI VẬN CHUYỂN</strong>
+
+              <p id="shipping-freeship-message">
+                Miễn phí vận chuyển cho đơn trên 1.000.000đ.
+              </p>
+
+              <progress id="shipping-freeship-progress" value="0" max="1000001">
+              </progress>
+
+              <p id="shipping-quote-status" role="status" aria-live="polite">
+                Chưa tính phí vận chuyển.
+              </p>
+
+              <button id="shipping-quote-button" type="button">
+                TÍNH PHÍ VẬN CHUYỂN
+              </button>
+            </div>
           <dl class="ow-totals">
             <div><dt>Tạm tính</dt><dd id="checkout-subtotal">0đ</dd></div>
             <div><dt>Phí vận chuyển</dt><dd id="checkout-shipping">0đ</dd></div>
