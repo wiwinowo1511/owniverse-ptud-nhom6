@@ -603,14 +603,13 @@ body.admin::before {
 .user-card{background:var(--glass);border:1px solid var(--edge);color:var(--ink);border-radius:14px;box-shadow:none}
 .user-card small,.user-card>a{color:var(--muted)}
 .avatar,.admin-avatar{background:var(--grad);color:#fff;border:0;border-radius:50%;display:grid;place-items:center;font-weight:800}
-.topbar{min-height:72px;background:rgba(7,6,28,.66);border-bottom:1px solid var(--edge);backdrop-filter:blur(16px);box-shadow:none}
-.topbar_title{color:var(--muted);font-size:12px;letter-spacing:.12em}.topbar_title span{color:var(--ink)}
-.quick-search-wrap{flex:1 1 520px;max-width:520px;margin-left:auto;height:40px;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:9999px;background:var(--glass);border:1px solid var(--edge)}
+.topbar{min-width:0;min-height:72px;background:rgba(7,6,28,.66);border-bottom:1px solid var(--edge);backdrop-filter:blur(16px);box-shadow:none}
+.topbar_title{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px;letter-spacing:.12em}.topbar_title span{color:var(--ink)}
+.quick-search-wrap{flex:1 1 240px;min-width:0;max-width:780px;margin-left:auto;height:40px;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:9999px;background:var(--glass);border:1px solid var(--edge)}
 .quick-search-wrap:focus-within{border-color:var(--lilac);box-shadow:0 0 0 3px rgba(167,139,250,.20)}
 .quick-search-wrap svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
 .quick-search-wrap input{flex:1;min-width:0;height:auto;border:0!important;background:none!important;color:var(--ink)!important;box-shadow:none!important}
 .quick-search-wrap input::placeholder{color:var(--dim)}
-.quick-search-wrap kbd{padding:2px 7px;border:1px solid var(--edge);border-radius:6px;color:var(--muted);font-size:11px}
 .icon-btn{background:var(--glass);border:1px solid var(--edge);color:var(--ink);border-radius:12px}
 .icon-btn:hover{background:var(--glass2);border-color:var(--lilac);color:#fff}
 #btn-alert{border-radius:12px;position:relative;background:var(--glass)}
@@ -676,9 +675,10 @@ dialog::backdrop{background:rgba(4,3,20,.72);backdrop-filter:blur(6px)}@keyframe
 .ow-status-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:9999px;font-size:12px;font-weight:700}.ow-status-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .ow-status-pill.pending{background:rgba(252,211,77,.14);color:var(--warn)}.ow-status-pill.shipping{background:rgba(147,197,253,.14);color:var(--info)}.ow-status-pill.done{background:rgba(110,231,183,.14);color:var(--ok)}.ow-status-pill.cancel{background:rgba(253,164,175,.14);color:var(--bad)}
 @media(max-width:1100px){.ow-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ow-dashboard-grid{grid-template-columns:1fr}}
-@media(max-width:900px){body.admin{grid-template-columns:1fr}.sidebar{background:rgba(8,6,32,.94)}.topbar{padding-inline:16px}.quick-search-wrap{order:5;flex-basis:100%;max-width:none}.topbar_title{flex:1}.sidebar-backdrop{background:rgba(4,3,20,.72)!important;backdrop-filter:blur(5px)}}
+@media(max-width:1100px){.topbar{flex-wrap:wrap}.quick-search-wrap{order:5;flex:1 0 100%;max-width:none;margin-left:0}.topbar_title{flex:1}}
+@media(max-width:900px){body.admin{grid-template-columns:1fr}.sidebar{background:rgba(8,6,32,.94)}.topbar{padding-inline:16px}.sidebar-backdrop{background:rgba(4,3,20,.72)!important;backdrop-filter:blur(5px)}}
 @media(max-width:760px){.ow-kpis{grid-template-columns:1fr 1fr}.content{padding:24px 16px 32px}.ow-period-label{align-items:flex-start!important}.ow-range-segment button{padding-inline:10px}.ow-db-donut{flex-wrap:wrap}}
-@media(max-width:390px){.ow-kpis{grid-template-columns:1fr}.topbar_title{display:none}.quick-search-wrap kbd{display:none}}
+@media(max-width:390px){.ow-kpis{grid-template-columns:1fr}.topbar_title{display:none}}
 @media(prefers-reduced-motion:reduce){body.admin::before{animation:none}dialog{animation:none}}
 
 /* Improve contrast on the dark admin surfaces and keep charts readable. */
@@ -689,7 +689,6 @@ textarea::placeholder{color:#B9AFE2}
 .sidebar nav a,
 .sidebar nav a i,
 .topbar_title,
-.quick-search-wrap kbd,
 .panel_head span,
 .panel_foot,
 .ow-chart-summary,
