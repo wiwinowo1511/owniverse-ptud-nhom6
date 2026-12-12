@@ -172,6 +172,7 @@ public class Order
 
 public class OrderItem
 {
+    public int ProductId { get; set; }
     public int VariantId { get; set; }
     public string ProductName { get; set; } = "";
     public string Sku { get; set; } = "";
@@ -250,6 +251,7 @@ record ResetPasswordRequest(string? Token, string? NewPassword);
 record ArtistStatusRequest(string? Status);
 record AdminArtistNoteRequest(string? Note);
 record AdminOrderStatusRequest(string? Status);
+record CancelOrderRequest(string? Reason);
 record AdminPromotionRequest(
     string? Code, string? Name, string? Type, decimal? Value, decimal? MinimumOrder,
     int? UsageLimit, string? Start, string? End, string? Release);

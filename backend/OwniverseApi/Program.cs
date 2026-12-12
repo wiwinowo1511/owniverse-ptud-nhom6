@@ -3312,6 +3312,93 @@ app.MapGet("/api/orders/{id:int}",
         ? Msg(404, "Không tìm thấy đơn hàng")
         : Results.Ok(OrderView(order));
 });
+
+// CUSTOMER - Hủy đơn hàng (chỉ chủ đơn, khi đơn còn Pending/Confirmed,
+// chưa có vận đơn GHN và chưa thanh toán)
+app.MapPost("/api/orders/{id:int}/cancel",
+    async Task<IResult> (
+        int id,
+        HttpContext ctx,
+        CancelOrderRequest? req) =>
+{
+    if (CheckRole(ctx, Roles.Customer)
+        is { } denied)
+    {
+        return denied;
+    }
+
+    if (id <= 0)
+        return Msg(400, "Mã đơn hàng không hợp lệ.");
+
+    if (req?.Reason is { Length: > 500 })
+        return Msg(400, "Lý do hủy quá dài.");
+
+    var user = GetCurrentUser(ctx)!;
+
+    var customerOrders =
+        await orderRepository.GetCustomerOrdersAsync(
+            user.Id,
+            id,
+            ctx.RequestAborted);
+
+    var order = customerOrders.FirstOrDefault();
+
+    if (order is null)
+        return Msg(404, "Không tìm thấy đơn hàng");
+
+    var currentStatus = (order.Status ?? "").Trim();
+
+    if (!currentStatus.Equals("Pending", StringComparison.OrdinalIgnoreCase)
+        && !currentStatus.Equals("Confirmed", StringComparison.OrdinalIgnoreCase))
+    {
+        return Msg(409,
+            "Đơn hàng đã được xử lý nên không thể hủy trực tiếp. "
+            + "Vui lòng liên hệ shop nếu cần hỗ trợ.");
+    }
+
+    var paymentStatus = (await orderRepository.GetCustomerPaymentStatusAsync(
+        id,
+        user.Id,
+        ctx.RequestAborted))?.Trim().ToLowerInvariant();
+
+    if (paymentStatus is "paid" or "success" or "completed")
+    {
+        return Msg(409,
+            "Đơn hàng đã được thanh toán. "
+            + "Vui lòng liên hệ shop để được hoàn tiền.");
+    }
+
+    try
+    {
+        var changed = await adminRepository.SetOrderStatusAsync(
+            id,
+            "Cancelled",
+            user.Id,
+            ctx.RequestAborted);
+
+        if (!changed)
+            return Msg(404, "Không tìm thấy đơn hàng");
+    }
+    catch (ShippingStatusConflictException ex)
+    {
+        return Msg(409, ex.Message);
+    }
+
+    lock (dataLock)
+    {
+        var cachedOrder = orders.FirstOrDefault(o => o.Id == id);
+        if (cachedOrder is not null) cachedOrder.Status = "Cancelled";
+    }
+
+    ctx.Items["SkipApiStateSave"] = true;
+
+    return Results.Ok(new
+    {
+        message = "Đã hủy đơn hàng",
+        status = "Cancelled"
+    });
+});
+
 // CUSTOMER - Theo dõi vận đơn GHN
 app.MapGet("/api/orders/{id:int}/tracking",
     async Task<IResult> (

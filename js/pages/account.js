@@ -900,464 +900,112 @@ function renderAccountOrderDetail(order) {
     }).format(Number(value));
   }
 
-  function addRow(parent, label, value) {
+  const ICON_PATHS = {
+    package: "M21 8 12 3 3 8v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8",
+    truck: "M2 6h12v10H2zM14 10h5l3 3v3h-8zM7 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+    user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+    phone: "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z",
+    pin: "M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+    note: "M4 6h16M4 12h16M4 18h10",
+    card: "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18",
+    wallet: "M3 7a2 2 0 0 1 2-2h13v3H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z",
+    clock: "M12 6v6l4 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
+    refresh: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
+    x: "M6 6l12 12M18 6L6 18",
+    cart: "M9 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM20 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"
+  };
+
+  function icon(name) {
+    const svg = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "svg"
+    );
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", "od-ic");
+    svg.setAttribute("aria-hidden", "true");
+
+    const path = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "path"
+    );
+    path.setAttribute("d", ICON_PATHS[name] || "");
+    svg.appendChild(path);
+
+    return svg;
+  }
+
+  function starThumb() {
+    const svg = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "svg"
+    );
+    svg.setAttribute("viewBox", "0 0 64 48");
+    svg.setAttribute("aria-hidden", "true");
+
+    const path = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "path"
+    );
+    path.setAttribute(
+      "d",
+      "M32 4C33.8 16.5 37.5 20.2 50 22C37.5 23.8 33.8 27.5 32 40C30.2 27.5 26.5 23.8 14 22C26.5 20.2 30.2 16.5 32 4Z"
+    );
+    svg.appendChild(path);
+
+    return svg;
+  }
+
+  const COPY_SVG = '<svg class="c" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><svg class="t" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  function copyButton(value, label) {
+    const button = element("button", undefined, "od-cp");
+    button.type = "button";
+    button.title = label || "Sao chép";
+    button.setAttribute("aria-label", label || "Sao chép");
+    button.innerHTML = COPY_SVG;
+
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(String(value));
+      } catch {
+        /* vẫn hiện trạng thái đã bấm */
+      }
+
+      button.classList.add("ok");
+      window.setTimeout(() => button.classList.remove("ok"), 1500);
+    });
+
+    return button;
+  }
+
+  function cardWithTitle(iconName, title) {
+    const card = element("section", undefined, "od-card");
+    const heading = element("h3");
+    heading.append(icon(iconName), element("span", title));
+    card.appendChild(heading);
+    return card;
+  }
+
+  function addRow(parent, label, value, extraClass) {
     const row = element(
       "div",
       undefined,
-      "order-detail-row"
+      "od-row" + (extraClass ? " " + extraClass : "")
     );
 
     row.append(
       element("span", label),
-      element("strong", value ?? "—")
+      element("span", value ?? "—")
     );
 
     parent.appendChild(row);
   }
 
-  function createSection(title) {
-    const section = element(
-      "section",
-      undefined,
-      "order-detail-section"
-    );
-
-    section.appendChild(
-      element("h3", title)
-    );
-
-    content.appendChild(section);
-
-    return section;
-  }
-
-  /* THÔNG TIN CHUNG */
-
-  const header = element(
-    "div",
-    undefined,
-    "order-detail-banner"
-  );
-
-  header.append(
-    element("p", "MÃ ĐƠN HÀNG"),
-    element("h3", order.code || `#${order.id}`),
-    element(
-      "span",
-      order.statusLabel || order.status || "—",
-      "order-detail-badge"
-    )
-  );
-
-  content.appendChild(header);
-
-  const orderDate = new Date(order.createdAt);
-
-  if (
-    order.createdAt &&
-    !Number.isNaN(orderDate.getTime())
-  ) {
-    addRow(
-      content,
-      "Ngày đặt hàng",
-      orderDate.toLocaleString("vi-VN")
-    );
-  }
-
-  /* THEO DÕI TRẠNG THÁI */
-
-  const tracking = createSection(
-  "Trạng thái xử lý đơn hàng"
-);
-
   const status = String(
     order.status || ""
   ).toLowerCase();
 
-  const stages = [
-    {
-      key: "pending",
-      label: "Đã đặt hàng"
-    },
-    {
-      key: "confirmed",
-      label: "Đã xác nhận"
-    },
-    {
-      key: "processing",
-      label: "Đang chuẩn bị hàng"
-    },
-    {
-      key: "shipping",
-      label: "Đang vận chuyển"
-    },
-    {
-      key: "completed",
-      label: "Hoàn thành"
-    }
-  ];
-
-  if (status === "cancelled" || status === "canceled") {
-
-    tracking.appendChild(
-      element(
-        "p",
-        "Đơn hàng đã được hủy.",
-        "order-detail-cancelled"
-      )
-    );
-
-  } else {
-
-    const normalizedStatus =
-      status === "delivered"
-        ? "completed"
-        : status;
-
-    const currentIndex = stages.findIndex(
-      stage => stage.key === normalizedStatus
-    );
-
-    if (currentIndex < 0) {
-
-      tracking.appendChild(
-        element(
-          "p",
-          order.statusLabel ||
-          order.status ||
-          "Chưa xác định trạng thái"
-        )
-      );
-
-    } else {
-
-      const timeline = element(
-        "ol",
-        undefined,
-        "order-tracking"
-      );
-
-      stages.forEach((stage, index) => {
-
-        const item = element(
-          "li",
-          undefined,
-          "order-tracking-step"
-        );
-
-        if (index <= currentIndex) {
-          item.classList.add("is-complete");
-        }
-
-        if (index === currentIndex) {
-          item.classList.add("is-current");
-
-          item.setAttribute(
-            "aria-current",
-            "step"
-          );
-        }
-
-        const circle = element(
-          "span",
-          index < currentIndex
-            ? "✓"
-            : String(index + 1),
-          "order-tracking-circle"
-        );
-
-        item.append(
-          circle,
-          element("span", stage.label)
-        );
-
-        timeline.appendChild(item);
-      });
-
-      tracking.appendChild(timeline);
-    }
-  }
-
-  /* =====================================
-     TRACKING VẬN ĐƠN GHN
-     ===================================== */
-
-  const carrierTracking = createSection(
-    "Theo dõi vận chuyển"
-  );
-
-  const shipment = order.shippingTracking;
-
-  if (order.trackingLoadError) {
-
-    carrierTracking.appendChild(
-      element(
-        "p",
-        "Chưa tải được thông tin vận chuyển. "
-        + "Vui lòng cập nhật lại trạng thái."
-      )
-    );
-
-  } else if (!shipment || !shipment.hasShipment) {
-
-    carrierTracking.appendChild(
-      element(
-        "p",
-        "Đơn hàng chưa có vận đơn. "
-        + "Thông tin sẽ xuất hiện sau khi "
-        + "cửa hàng bàn giao xử lý vận chuyển."
-      )
-    );
-
-  } else {
-
-    addRow(
-      carrierTracking,
-      "Đơn vị vận chuyển",
-      shipment.carrier === "GHN"
-        ? "Giao Hàng Nhanh (GHN)"
-        : shipment.carrier
-    );
-
-    addRow(
-      carrierTracking,
-      "Mã vận đơn",
-      shipment.trackingCode || "Chưa có"
-    );
-
-    if (shipment.trackingCode) {
-      const copyButton = element(
-        "button",
-        "Sao chép mã vận đơn",
-        "account-button account-button--outline"
-      );
-
-      copyButton.type = "button";
-
-      copyButton.addEventListener(
-        "click",
-        async () => {
-          try {
-            await navigator.clipboard.writeText(
-              shipment.trackingCode
-            );
-
-            copyButton.textContent =
-              "Đã sao chép mã vận đơn";
-
-          } catch {
-            copyButton.textContent =
-              "Vui lòng sao chép mã thủ công";
-          }
-        }
-      );
-
-      carrierTracking.appendChild(copyButton);
-    }
-
-    // Trạng thái vận chuyển hiện tại
-    const currentStatus = ghnTrackingStatusLabel(
-      shipment.providerStatus ||
-      shipment.shipmentStatus
-    );
-
-    const statusBox = element(
-      "div",
-      undefined,
-      "ghn-tracking-status"
-    );
-
-    statusBox.append(
-      element("p", "TRẠNG THÁI VẬN CHUYỂN"),
-      element("strong", currentStatus),
-      element(
-        "small",
-        shipment.source === "ghn"
-          ? "Đã tra cứu trực tiếp từ GHN"
-          : "Dữ liệu đã lưu, chưa cập nhật từ GHN"
-      )
-    );
-
-    carrierTracking.appendChild(statusBox);
-
-    addRow(
-      carrierTracking,
-      "Thời gian giao dự kiến",
-      formatTrackingTime(
-        shipment.estimatedDeliveryAt
-      )
-    );
-
-    if (shipment.source === "ghn") {
-      addRow(
-        carrierTracking,
-        "GHN cập nhật lần cuối",
-        formatTrackingTime(
-          shipment.providerUpdatedAt
-        )
-      );
-    } else {
-      addRow(
-        carrierTracking,
-        "Lần đồng bộ gần nhất",
-        formatTrackingTime(
-          shipment.lastSyncedAt
-        )
-      );
-    }
-
-    // Lịch sử vận chuyển đã lưu
-    carrierTracking.appendChild(
-      element("h4", "Lịch sử vận chuyển")
-    );
-
-    const events = Array.isArray(shipment.events)
-      ? shipment.events
-      : [];
-
-    if (events.length === 0) {
-
-      carrierTracking.appendChild(
-        element(
-          "p",
-          "Chưa có lịch sử vận chuyển."
-        )
-      );
-
-    } else {
-
-      const timeline = element(
-        "ol",
-        undefined,
-        "ghn-tracking-timeline"
-      );
-
-      events.forEach(event => {
-
-        const item = element(
-          "li",
-          undefined,
-          "ghn-tracking-event"
-        );
-
-        item.append(
-          element(
-            "strong",
-            ghnTrackingStatusLabel(
-              event.providerStatus ||
-              event.status
-            )
-          ),
-
-          element(
-            "small",
-            formatTrackingTime(event.eventAt)
-          )
-        );
-
-        timeline.appendChild(item);
-      });
-
-      carrierTracking.appendChild(timeline);
-    }
-  }
-
-  /* DANH SÁCH SẢN PHẨM */
-
-  const products = createSection(
-    "Sản phẩm đã đặt"
-  );
-
-  const items = Array.isArray(order.items)
-    ? order.items
-    : [];
-
-  if (items.length === 0) {
-    products.appendChild(
-      element("p", "Chưa có dữ liệu sản phẩm.")
-    );
-  }
-
-  items.forEach(item => {
-
-    const card = element(
-      "div",
-      undefined,
-      "order-detail-product"
-    );
-
-    const info = element("div");
-
-    info.appendChild(
-      element(
-        "strong",
-        item.productName || "Sản phẩm"
-      )
-    );
-
-    const variants = [
-      item.size ? `Size: ${item.size}` : "",
-      item.color ? `Màu: ${item.color}` : "",
-      item.sku ? `SKU: ${item.sku}` : ""
-    ].filter(Boolean);
-
-    if (variants.length) {
-      info.appendChild(
-        element("p", variants.join(" · "))
-      );
-    }
-
-    info.appendChild(
-      element(
-        "p",
-        `${money(item.unitPrice)} × ${item.quantity}`
-      )
-    );
-
-    card.append(
-      info,
-      element(
-        "strong",
-        money(item.lineTotal)
-      )
-    );
-
-    products.appendChild(card);
-  });
-
-  /* THÔNG TIN GIAO HÀNG */
-
-  const shipping = createSection(
-    "Thông tin nhận hàng"
-  );
-
-  addRow(
-    shipping,
-    "Người nhận",
-    order.receiverName
-  );
-
-  addRow(
-    shipping,
-    "Số điện thoại",
-    order.receiverPhone
-  );
-
-  addRow(
-    shipping,
-    "Địa chỉ",
-    order.shippingAddress
-  );
-
-  if (order.note) {
-    addRow(shipping, "Ghi chú", order.note);
-  }
-
-  /* THÔNG TIN THANH TOÁN */
-
-  const paymentInfo = createSection(
-    "Thông tin thanh toán"
-  );
+  const cancelled = status === "cancelled" || status === "canceled";
 
   const paymentLabels = {
     pending: "Chờ thanh toán",
@@ -1369,50 +1017,481 @@ function renderAccountOrderDetail(order) {
     refunded: "Đã hoàn tiền"
   };
 
-  if (order.paymentLoadError) {
+  const paymentStatusKey = String(
+    order.payment?.paymentStatus || ""
+  ).toLowerCase();
 
-    paymentInfo.appendChild(
+  /* HERO: MÃ ĐƠN + CHIP + TỔNG */
+
+  const hero = element("div", undefined, "od-hero");
+
+  const heroLeft = element("div");
+  heroLeft.appendChild(
+    element("p", "MÃ ĐƠN HÀNG", "od-lbl")
+  );
+
+  const orderCode = order.code || `#${order.id}`;
+  const codeLine = element("div", undefined, "od-code");
+  codeLine.append(
+    element("b", orderCode),
+    copyButton(orderCode, "Sao chép mã đơn hàng")
+  );
+  heroLeft.appendChild(codeLine);
+
+  const chips = element("div", undefined, "od-chips");
+
+  const statusChip = element(
+    "span",
+    undefined,
+    "od-chip" + (cancelled ? " bad" : "")
+  );
+  const statusDot = element("span", undefined, "d");
+  statusChip.append(
+    statusDot,
+    element("span", order.statusLabel || order.status || "—")
+  );
+  chips.appendChild(statusChip);
+
+  if (!order.paymentLoadError && order.payment) {
+    const paidOk = ["paid", "success", "completed"].includes(paymentStatusKey);
+    const paidBad = ["failed", "cancelled", "refunded"].includes(paymentStatusKey);
+    const paymentChip = element(
+      "span",
+      undefined,
+      "od-chip" + (paidOk ? " ok" : paidBad ? " bad" : "")
+    );
+    paymentChip.append(
+      element("span", undefined, "d"),
+      element(
+        "span",
+        paymentLabels[paymentStatusKey] ||
+          order.payment.paymentStatus ||
+          "Chưa xác định"
+      )
+    );
+    chips.appendChild(paymentChip);
+  }
+
+  heroLeft.appendChild(chips);
+
+  const orderDate = order.createdAt
+    ? new Date(order.createdAt)
+    : null;
+
+  if (orderDate && !Number.isNaN(orderDate.getTime())) {
+    heroLeft.appendChild(
+      element(
+        "span",
+        "Đặt lúc " + orderDate.toLocaleString("vi-VN"),
+        "od-date"
+      )
+    );
+  }
+
+  const heroTotal = element("div", undefined, "od-tot");
+  heroTotal.appendChild(
+    element("span", "Tổng thanh toán", "od-lbl")
+  );
+  const totalValue = element("b", money(order.totalAmount));
+  heroTotal.appendChild(totalValue);
+
+  hero.append(heroLeft, heroTotal);
+  content.appendChild(hero);
+
+  /* TIẾN TRÌNH TRẠNG THÁI */
+
+  const progressCard = cardWithTitle(
+    "package",
+    "Trạng thái đơn hàng"
+  );
+
+  const progressList = element(
+    "ol",
+    undefined,
+    "od-steps" + (cancelled ? " off" : "")
+  );
+
+  if (!cancelled) {
+    const stages = [
+      { key: "pending", label: "Đã đặt hàng" },
+      { key: "confirmed", label: "Đã xác nhận" },
+      { key: "processing", label: "Đang chuẩn bị hàng" },
+      { key: "shipping", label: "Đang vận chuyển" },
+      { key: "completed", label: "Hoàn thành" }
+    ];
+
+    const normalizedStatus =
+      status === "delivered" ? "completed" : status;
+
+    const currentIndex = stages.findIndex(
+      (stage) => stage.key === normalizedStatus
+    );
+
+    if (currentIndex >= 0) {
+      progressList.style.setProperty(
+        "--od-p",
+        String(currentIndex / (stages.length - 1))
+      );
+
+      stages.forEach((stage, index) => {
+        const item = element("li");
+
+        if (index < currentIndex) {
+          item.className = "done";
+        }
+
+        if (index === currentIndex) {
+          item.classList.add("cur");
+          item.setAttribute("aria-current", "step");
+        }
+
+        item.append(
+          element(
+            "span",
+            index < currentIndex ? "✓" : String(index + 1),
+            "n"
+          ),
+          element("span", stage.label, "t")
+        );
+
+        progressList.appendChild(item);
+      });
+    } else {
+      progressCard.appendChild(
+        element(
+          "p",
+          order.statusLabel ||
+            order.status ||
+            "Chưa xác định trạng thái",
+          "od-note od-note-neutral"
+        )
+      );
+    }
+  } else {
+    ["Đã đặt hàng", "Đã xác nhận", "Chuẩn bị hàng", "Vận chuyển", "Hoàn thành"]
+      .forEach((label, index) => {
+        const item = element("li");
+        item.append(
+          element("span", String(index + 1), "n"),
+          element("span", label, "t")
+        );
+        progressList.appendChild(item);
+      });
+  }
+
+  progressCard.appendChild(progressList);
+
+  if (cancelled) {
+    progressCard.appendChild(
+      element("p", "Đơn hàng đã được hủy.", "od-note")
+    );
+  }
+
+  content.appendChild(progressCard);
+
+  /* VẬN CHUYỂN GHN */
+
+  const shippingCard = cardWithTitle("truck", "Vận chuyển");
+
+  const shipment = order.shippingTracking;
+
+  if (order.trackingLoadError) {
+    const empty = element("div", undefined, "od-empty");
+    empty.append(
+      (() => {
+        const box = element("div", undefined, "tr");
+        box.appendChild(icon("clock"));
+        return box;
+      })(),
+      element(
+        "div",
+        "Chưa tải được thông tin vận chuyển. " +
+          "Vui lòng bấm Cập nhật trạng thái để thử lại."
+      )
+    );
+    shippingCard.appendChild(empty);
+
+  } else if (!shipment || !shipment.hasShipment) {
+    const empty = element("div", undefined, "od-empty");
+    empty.append(
+      (() => {
+        const box = element("div", undefined, "tr");
+        box.appendChild(icon("clock"));
+        return box;
+      })(),
+      element(
+        "div",
+        cancelled
+          ? "Đơn đã hủy nên không có vận chuyển."
+          : "Chưa có vận đơn. Mã vận đơn sẽ hiện ở đây ngay khi cửa hàng bàn giao cho đơn vị vận chuyển."
+      )
+    );
+    shippingCard.appendChild(empty);
+
+  } else {
+    const live = element("div", undefined, "od-ship-live");
+
+    const truckBox = element("div", undefined, "tr");
+    truckBox.appendChild(icon("truck"));
+
+    const liveInfo = element("div");
+    liveInfo.appendChild(
+      element(
+        "b",
+        shipment.carrier === "GHN"
+          ? "Giao Hàng Nhanh (GHN)"
+          : shipment.carrier || "Đơn vị vận chuyển"
+      )
+    );
+    liveInfo.appendChild(
+      element(
+        "span",
+        "Mã vận đơn: " +
+          (shipment.trackingCode || "Chưa có") +
+          " · " +
+          ghnTrackingStatusLabel(
+            shipment.providerStatus || shipment.shipmentStatus
+          ),
+        "od-lbl"
+      )
+    );
+
+    live.append(truckBox, liveInfo);
+
+    if (shipment.trackingCode) {
+      const copyBtn = copyButton(
+        shipment.trackingCode,
+        "Sao chép mã vận đơn"
+      );
+      copyBtn.style.marginLeft = "auto";
+      live.appendChild(copyBtn);
+    }
+
+    shippingCard.appendChild(live);
+
+    addRow(
+      shippingCard,
+      "Thời gian giao dự kiến",
+      formatTrackingTime(shipment.estimatedDeliveryAt)
+    );
+
+    if (shipment.source === "ghn") {
+      addRow(
+        shippingCard,
+        "GHN cập nhật lần cuối",
+        formatTrackingTime(shipment.providerUpdatedAt)
+      );
+    } else {
+      addRow(
+        shippingCard,
+        "Lần đồng bộ gần nhất",
+        formatTrackingTime(shipment.lastSyncedAt)
+      );
+    }
+
+    const events = Array.isArray(shipment.events)
+      ? shipment.events
+      : [];
+
+    if (events.length) {
+      shippingCard.appendChild(
+        element("p", "Lịch sử vận chuyển", "od-lbl")
+      );
+
+      const eventsList = element(
+        "ol",
+        undefined,
+        "od-events"
+      );
+
+      events.forEach((event) => {
+        const item = element("li");
+        item.append(
+          element(
+            "strong",
+            ghnTrackingStatusLabel(
+              event.providerStatus || event.status
+            )
+          ),
+          element(
+            "small",
+            formatTrackingTime(event.eventAt)
+          )
+        );
+        eventsList.appendChild(item);
+      });
+
+      shippingCard.appendChild(eventsList);
+    }
+  }
+
+  content.appendChild(shippingCard);
+
+  /* HAI CỘT: SẢN PHẨM/CHI PHÍ | NGƯỜI NHẬN/THANH TOÁN */
+
+  const cols = element("div", undefined, "od-cols");
+  const leftStack = element("div", undefined, "od-stack");
+  const rightStack = element("div", undefined, "od-stack");
+
+  const productsCard = cardWithTitle(
+    "package",
+    "Sản phẩm đã đặt"
+  );
+
+  const items = Array.isArray(order.items) ? order.items : [];
+
+  if (items.length === 0) {
+    productsCard.appendChild(
+      element("p", "Chưa có dữ liệu sản phẩm.", "od-muted")
+    );
+  }
+
+  items.forEach((item) => {
+    const row = element("div", undefined, "od-item");
+
+    const thumb = element("div", undefined, "od-thumb");
+    thumb.appendChild(starThumb());
+
+    const info = element("div");
+
+    info.appendChild(
+      element("div", item.productName || "Sản phẩm", "nm")
+    );
+
+    const variants = [
+      item.size ? `Size: ${item.size}` : "",
+      item.color ? `Màu: ${item.color}` : "",
+      item.sku ? `SKU: ${item.sku}` : ""
+    ].filter(Boolean);
+
+    if (variants.length) {
+      info.appendChild(
+        element("div", variants.join(" · "), "sub")
+      );
+    }
+
+    info.appendChild(
+      element(
+        "div",
+        `${money(item.unitPrice)} × ${item.quantity || 1}`,
+        "sub"
+      )
+    );
+
+    row.append(
+      thumb,
+      info,
+      element("div", money(item.lineTotal), "pr")
+    );
+
+    productsCard.appendChild(row);
+  });
+
+  leftStack.appendChild(productsCard);
+
+  const costsCard = cardWithTitle("wallet", "Chi phí đơn hàng");
+
+  addRow(costsCard, "Tạm tính", money(order.subtotal));
+
+  const discountValue = Number(order.discountAmount) || 0;
+  addRow(
+    costsCard,
+    "Giảm giá",
+    discountValue > 0
+      ? "-" + money(discountValue)
+      : money(order.discountAmount),
+    discountValue > 0 ? "disc" : ""
+  );
+
+  addRow(
+    costsCard,
+    "Phí vận chuyển",
+    money(order.shippingFee)
+  );
+
+  const sum = element("div", undefined, "od-sum");
+  sum.append(
+    element("span", "Tổng thanh toán"),
+    element("b", money(order.totalAmount))
+  );
+  costsCard.appendChild(sum);
+
+  leftStack.appendChild(costsCard);
+
+  const receiverCard = cardWithTitle(
+    "user",
+    "Thông tin nhận hàng"
+  );
+
+  const who = element("div", undefined, "od-who");
+
+  [
+    ["user", "Người nhận", order.receiverName],
+    ["phone", "Số điện thoại", order.receiverPhone],
+    ["pin", "Địa chỉ", order.shippingAddress]
+  ].forEach(([iconName, label, value]) => {
+    const line = element("div", undefined, "l");
+    const body = element("div");
+    body.append(
+      element("small", label),
+      element("span", value || "—")
+    );
+    line.append(icon(iconName), body);
+    who.appendChild(line);
+  });
+
+  if (order.note) {
+    const line = element("div", undefined, "l");
+    const body = element("div");
+    body.append(
+      element("small", "Ghi chú"),
+      element("span", order.note)
+    );
+    line.append(icon("note"), body);
+    who.appendChild(line);
+  }
+
+  receiverCard.appendChild(who);
+  rightStack.appendChild(receiverCard);
+
+  const paymentCard = cardWithTitle("card", "Thanh toán");
+
+  if (order.paymentLoadError) {
+    paymentCard.appendChild(
       element(
         "p",
-        "Không thể tải thông tin thanh toán."
+        "Không thể tải thông tin thanh toán.",
+        "od-muted"
       )
     );
 
   } else if (order.payment) {
-
-    const paymentStatus = String(
-      order.payment.paymentStatus || ""
-    ).toLowerCase();
-
     addRow(
-      paymentInfo,
+      paymentCard,
       "Phương thức",
       order.payment.methodName || "—"
     );
 
     addRow(
-      paymentInfo,
+      paymentCard,
       "Trạng thái",
-      paymentLabels[paymentStatus] ||
-      order.payment.paymentStatus ||
-      "Chưa xác định"
+      paymentLabels[paymentStatusKey] ||
+        order.payment.paymentStatus ||
+        "Chưa xác định"
     );
 
     addRow(
-      paymentInfo,
+      paymentCard,
       "Giá trị giao dịch",
       money(order.payment.amount)
     );
 
     if (order.payment.paidAt) {
-
-      const paidDate = new Date(
-        order.payment.paidAt
-      );
+      const paidDate = new Date(order.payment.paidAt);
 
       if (!Number.isNaN(paidDate.getTime())) {
         addRow(
-          paymentInfo,
+          paymentCard,
           "Thời gian thanh toán",
           paidDate.toLocaleString("vi-VN")
         );
@@ -1420,68 +1499,327 @@ function renderAccountOrderDetail(order) {
     }
 
   } else {
-
-    paymentInfo.appendChild(
+    paymentCard.appendChild(
       element(
         "p",
-        "Chưa có thông tin giao dịch thanh toán."
+        "Chưa có thông tin giao dịch thanh toán.",
+        "od-muted"
       )
     );
   }
 
-  /* CHI PHÍ ĐƠN HÀNG */
+  rightStack.appendChild(paymentCard);
 
-  const payment = createSection(
-    "Chi phí đơn hàng"
+  cols.append(leftStack, rightStack);
+  content.appendChild(cols);
+
+  /* FOOTER: THAO TÁC THEO TRẠNG THÁI */
+
+  const foot = element("div", undefined, "od-foot");
+  const dialogEl = document.getElementById("order-detail-dialog");
+
+  let hintText = "";
+
+  if (order.trackingLoadError) {
+    hintText = "Chưa tải được vận chuyển - hãy thử cập nhật lại.";
+  } else if (shipment?.hasShipment) {
+    hintText = shipment.source === "ghn"
+      ? "Đã tra cứu trực tiếp từ GHN"
+      : "Dữ liệu đã lưu, chưa cập nhật từ GHN";
+  }
+
+  const hintEl = element("span", hintText, "od-hint");
+  foot.appendChild(hintEl);
+
+  function actionButton(iconName, label, className, onClick) {
+    const btn = element(
+      "button",
+      undefined,
+      "od-btn" + (className ? " " + className : "")
+    );
+    btn.type = "button";
+    btn.append(icon(iconName), element("span", label));
+    btn.addEventListener("click", onClick);
+    return btn;
+  }
+
+  function openCancelDialog() {
+    const overlay = element("div", undefined, "od-ov");
+    const box = element("div", undefined, "od-dlg");
+    overlay.appendChild(box);
+
+    const reasons = [
+      "Đổi ý, không cần nữa",
+      "Đặt nhầm sản phẩm hoặc số lượng",
+      "Muốn đổi địa chỉ hoặc thông tin",
+      "Tìm được giá tốt hơn",
+      "Muốn áp dụng mã giảm giá",
+      "Thanh toán gặp khó khăn",
+      "Thời gian giao hàng quá lâu",
+      "Lý do khác"
+    ];
+
+    let selectedReason = "";
+
+    box.append(
+      element("h3", "Hủy đơn hàng?"),
+      element(
+        "p",
+        "Chọn lý do hủy đơn. Sau khi xác nhận, đơn sẽ bị hủy và không được xử lý tiếp."
+      )
+    );
+
+    const chipsBox = element("div", undefined, "od-chips2");
+
+    const otherField = element("label", undefined, "od-fld");
+    otherField.hidden = true;
+    const otherTextarea = element("textarea");
+    otherTextarea.rows = 2;
+    otherTextarea.placeholder =
+      "Cho shop biết thêm lý do (không bắt buộc)...";
+    otherField.append(
+      element("span", "Lý do khác"),
+      otherTextarea
+    );
+
+    reasons.forEach((reason) => {
+      const chip = element("button", reason, "od-rc");
+      chip.type = "button";
+
+      chip.addEventListener("click", () => {
+        chipsBox
+          .querySelectorAll(".od-rc")
+          .forEach((node) =>
+            node.classList.toggle("on", node === chip)
+          );
+
+        selectedReason = reason;
+        otherField.hidden = reason !== "Lý do khác";
+        confirmBtn.disabled = false;
+
+        if (reason === "Lý do khác") {
+          otherTextarea.focus();
+        }
+      });
+
+      chipsBox.appendChild(chip);
+    });
+
+    box.appendChild(chipsBox);
+    box.appendChild(otherField);
+
+    const actions = element("div", undefined, "od-dact");
+
+    const backBtn = element("button", "Quay lại", "od-btn");
+    backBtn.type = "button";
+
+    const confirmBtn = element(
+      "button",
+      "Xác nhận hủy",
+      "od-btn dng"
+    );
+    confirmBtn.type = "button";
+    confirmBtn.disabled = true;
+
+    actions.append(backBtn, confirmBtn);
+    box.appendChild(actions);
+
+    function closeOverlay() {
+      overlay.remove();
+    }
+
+    backBtn.addEventListener("click", closeOverlay);
+
+    overlay.addEventListener("click", (event) => {
+      if (event.target === overlay) {
+        closeOverlay();
+      }
+    });
+
+    confirmBtn.addEventListener("click", async () => {
+      confirmBtn.disabled = true;
+      backBtn.disabled = true;
+
+      const extra = otherTextarea.value.trim();
+      const reason =
+        selectedReason === "Lý do khác" && extra
+          ? `${selectedReason}: ${extra}`
+          : selectedReason;
+
+      try {
+        await apiRequest(`/api/orders/${order.id}/cancel`, {
+          method: "POST",
+          auth: true,
+          body: { reason }
+        });
+
+        closeOverlay();
+
+        await showAppMessage("Đã hủy đơn hàng.", {
+          type: "success",
+          title: "Hủy đơn"
+        });
+
+        openAccountOrderDetail(order.id);
+
+      } catch (error) {
+        confirmBtn.disabled = false;
+        backBtn.disabled = false;
+
+        await showAppMessage(
+          error.message || "Không thể hủy đơn hàng.",
+          { type: "error", title: "Hủy đơn thất bại" }
+        );
+      }
+    });
+
+    dialogEl.appendChild(overlay);
+    chipsBox.querySelector(".od-rc")?.focus();
+  }
+
+  if (shipment?.hasShipment) {
+    foot.appendChild(
+      actionButton("truck", "Theo dõi vận đơn", "", () => {
+        const reduceMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches;
+
+        shippingCard.scrollIntoView({
+          behavior: reduceMotion ? "auto" : "smooth",
+          block: "center"
+        });
+
+        shippingCard.classList.remove("od-flash");
+        void shippingCard.offsetWidth;
+        shippingCard.classList.add("od-flash");
+      })
+    );
+  }
+
+  const paidOk = ["paid", "success", "completed"].includes(
+    paymentStatusKey
   );
 
-  addRow(
-    payment,
-    "Tạm tính",
-    money(order.subtotal)
-  );
+  const canCancelDirectly =
+    !cancelled &&
+    (status === "pending" || status === "confirmed") &&
+    !paidOk &&
+    !shipment?.hasShipment;
 
-  addRow(
-    payment,
-    "Giảm giá",
-    money(order.discountAmount)
-  );
+  if (canCancelDirectly) {
+    foot.appendChild(
+      actionButton("x", "Hủy đơn", "out", openCancelDialog)
+    );
+  } else if (
+    !cancelled &&
+    paidOk &&
+    (status === "pending" || status === "confirmed")
+  ) {
+    hintEl.textContent =
+      "Đơn đã thanh toán - liên hệ shop để hoàn tiền.";
+  }
 
-  addRow(
-    payment,
-    "Phí vận chuyển",
-    money(order.shippingFee)
-  );
+  const isCompleted =
+    status === "completed" || status === "delivered";
 
-  const total = element(
-    "div",
-    undefined,
-    "order-detail-total"
-  );
+  if (isCompleted || cancelled) {
+    foot.appendChild(
+      actionButton("cart", "Mua lại", "pri", async () => {
+        const buyable = items.filter(
+          (item) =>
+            Number(item.productId) > 0 &&
+            Number(item.variantId) > 0
+        );
 
-  addRow(
-    total,
-    "Tổng thanh toán",
-    money(order.totalAmount)
-  );
+        if (!buyable.length) {
+          await showAppMessage(
+            "Không thêm được sản phẩm vào giỏ. Vui lòng vào trang sản phẩm để mua lại.",
+            { type: "error", title: "Mua lại thất bại" }
+          );
+          return;
+        }
 
-  payment.appendChild(total);
+        let added = 0;
 
-  /* CẬP NHẬT TRẠNG THÁI */
+        for (const item of buyable) {
+          try {
+            await apiRequest("/api/cart/items", {
+              method: "POST",
+              auth: true,
+              body: {
+                productId: Number(item.productId),
+                variantId: Number(item.variantId),
+                quantity: Number(item.quantity) || 1
+              }
+            });
+            added++;
+          } catch {
+            /* bỏ qua sản phẩm lỗi để thêm các sản phẩm còn lại */
+          }
+        }
+
+        if (added > 0) {
+          await showAppMessage(
+            "Đã thêm sản phẩm vào giỏ hàng.",
+            { type: "success", title: "Mua lại" }
+          );
+          window.location.href = "cart.html";
+        } else {
+          await showAppMessage(
+            "Không thêm được sản phẩm vào giỏ (có thể đã hết hàng).",
+            { type: "error", title: "Mua lại thất bại" }
+          );
+        }
+      })
+    );
+  }
 
   const refresh = element(
     "button",
-    "Cập nhật trạng thái",
-    "account-button account-button--outline"
+    undefined,
+    "od-btn"
   );
-
   refresh.type = "button";
-
+  refresh.append(
+    icon("refresh"),
+    element("span", "Cập nhật trạng thái")
+  );
   refresh.addEventListener("click", () => {
     openAccountOrderDetail(order.id);
   });
+  foot.appendChild(refresh);
 
-  content.appendChild(refresh);
+  content.appendChild(foot);
+
+  /* ĐẾM SỐ TỔNG TIỀN */
+
+  const totalNumber = Number(order.totalAmount);
+  const prefersReduced = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+
+  if (
+    !prefersReduced &&
+    Number.isFinite(totalNumber) &&
+    totalNumber > 0
+  ) {
+    totalValue.textContent = money(0);
+    const startedAt = performance.now();
+
+    const tick = (now) => {
+      const ratio = Math.min(1, (now - startedAt) / 1100);
+      const eased = 1 - Math.pow(1 - ratio, 3);
+      totalValue.textContent = money(
+        Math.round(totalNumber * eased)
+      );
+
+      if (ratio < 1) {
+        requestAnimationFrame(tick);
+      }
+    };
+
+    requestAnimationFrame(tick);
+  }
 }
 
 /* ĐÓNG POPUP VÀ XỬ LÝ NÚT CHI TIẾT */

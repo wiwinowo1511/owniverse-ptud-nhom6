@@ -48,6 +48,7 @@ public sealed class OrderRepository(string connectionString)
 
                     SELECT
                         oi.orderid AS "OrderId",
+                        COALESCE(pv.productid, 0) AS "ProductId",
                         oi.variantid AS "VariantId",
                         oi.productname AS "ProductName",
                         oi.sku AS "Sku",
@@ -58,6 +59,8 @@ public sealed class OrderRepository(string connectionString)
                     FROM public.orderitems oi
                     JOIN public.orders o
                       ON o.orderid = oi.orderid
+                    LEFT JOIN public.productvariants pv
+                      ON pv.variantid = oi.variantid
                     WHERE o.userid = @UserId
                       AND (
                         @OrderId = 0
@@ -440,6 +443,37 @@ public sealed class OrderRepository(string connectionString)
         public decimal Amount { get; set; }
         public DateTime? PaidAt { get; set; }
     }
+    public async Task<string?> GetCustomerPaymentStatusAsync(
+        int orderId,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var connection =
+            new NpgsqlConnection(connectionString);
+
+        await connection.OpenAsync(cancellationToken);
+
+        return await connection.QuerySingleOrDefaultAsync<string>(
+            new CommandDefinition(
+                """
+                SELECT p."paymentstatus"
+                FROM public.payments p
+                INNER JOIN public.orders o
+                    ON o."orderid" = p."orderid"
+                WHERE p."orderid" = @OrderId
+                    AND o."userid" = @UserId
+                ORDER BY p."createdat" DESC,
+                         p."paymentid" DESC
+                LIMIT 1;
+                """,
+                new
+                {
+                    OrderId = orderId,
+                    UserId = userId
+                },
+                cancellationToken: cancellationToken));
+    }
+
     public async Task<CouponValidationResult> ValidateCouponAsync(
         int userId,
         string? couponCode,

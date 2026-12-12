@@ -160,10 +160,10 @@ public sealed class AdminRepository(string connectionString)
                 var allowed = !hasShipment &&
                     (
                         (current == "Pending"
-                            && status == "Confirmed")
+                            && (status == "Confirmed" || status == "Cancelled"))
                         ||
                         (current == "Confirmed"
-                            && status == "Processing")
+                            && (status == "Processing" || status == "Cancelled"))
                     );
 
                 if (!allowed)
