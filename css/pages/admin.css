@@ -639,7 +639,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--lilac)!important;box-
 .ow-kpi .ow-delta{align-self:flex-start;margin-top:6px;padding:2px 8px;border-radius:9999px;font-size:12px;font-weight:700}
 .ow-kpi .ow-delta.up{background:rgba(110,231,183,.14);color:var(--ok)}.ow-kpi .ow-delta.down{background:rgba(253,164,175,.14);color:var(--bad)}
 .ow-db-chart{height:300px;background:transparent;place-items:stretch;padding:10px 14px 14px}.ow-db-chart-placeholder{color:var(--muted)}
-.ow-chart-wrap{position:relative;width:100%;height:100%}.ow-chart-wrap svg{width:100%;height:100%;display:block;overflow:visible}
+.ow-chart-wrap{position:relative;width:100%;height:100%}.ow-chart-wrap svg{width:100%;height:100%;display:block;overflow:hidden}
 .ow-chart-tooltip{position:absolute;pointer-events:none;z-index:3;opacity:0;min-width:120px;padding:8px 12px;border-radius:12px;background:rgba(10,8,40,.94);border:1px solid var(--lilac);box-shadow:0 10px 24px #0008;color:var(--ink);font-size:12px;transform:translate(-50%,-115%)}
 .ow-chart-tooltip strong{display:block;color:#fff;font-family:Montserrat,sans-serif}.ow-chart-summary,.ow-chart-state{color:var(--muted)}
 .ow-chart-summary{border-top:1px solid var(--edge);padding:10px 14px 14px}.ow-chart-grid{margin:16px 0 0}
@@ -659,7 +659,7 @@ td{border-bottom:1px solid rgba(206,186,255,.09)!important}tbody tr:nth-child(ev
 .ow-status.hidden,.badge--paused,.badge--archived{background:rgba(180,169,220,.12);color:var(--muted)}
 .badge--pending,.badge--unpaid{background:rgba(252,211,77,.14);color:var(--warn)}
 .badge--processing,.badge--shipping,.badge--upcoming,.badge--draft{background:rgba(147,197,253,.14);color:var(--info)}
-.actions button,td.actions button{width:32px;height:32px;margin-right:3px;padding:0!important;border:1px solid var(--edge)!important;border-radius:9px;background:var(--glass)!important;color:var(--muted)!important;font-size:0!important}
+.actions button,td.actions button{min-width:32px;min-height:32px;height:auto;margin-right:3px;padding:4px 8px!important;border:1px solid var(--edge)!important;border-radius:9px;background:var(--glass)!important;color:var(--muted)!important;font-size:12px!important;font-weight:600;white-space:nowrap}
 .actions button:hover,td.actions button:hover{color:var(--lilac)!important;border-color:var(--lilac)!important;text-decoration:none!important}
 .pager button{border:1px solid transparent;border-radius:50%!important;background:var(--glass);color:var(--muted)}.pager button[aria-current]{background:var(--grad)!important;color:#fff!important}
 dialog{background:rgba(14,10,50,.94)!important;color:var(--ink)!important;border:1px solid var(--edge)!important;border-radius:20px!important;backdrop-filter:blur(18px);box-shadow:0 24px 64px #0008;animation:dialogIn .18s ease-out}

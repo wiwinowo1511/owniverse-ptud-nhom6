@@ -122,7 +122,9 @@
     wrap.classList.add('ow-chart-wrap');
     wrap.appendChild(svg);
     wrap.appendChild(tooltip);
-    const values = datasets[0]?.data?.map(Number) || [];
+    const datasetValues = datasets.map(dataset =>
+      (dataset.data || []).map(value => value == null ? null : Number(value)));
+    const values = datasetValues[0] || [];
     if (!values.length) { setState(id, 'Chưa có dữ liệu trong kỳ này'); return; }
 
     if (type === 'doughnut') {
@@ -149,7 +151,16 @@
 
     const left = 54, right = 18, top = 20, bottom = 38;
     const width = 720 - left - right, height = 280 - top - bottom;
-    const max = Math.max(...values, 1) * 1.12;
+    const secondaryAxis = datasets.some(dataset => dataset.yAxisID === 'y1') &&
+      options.chartOptions?.scales?.y1;
+    const primaryValues = datasetValues.flatMap((data, index) =>
+      !secondaryAxis || datasets[index].yAxisID !== 'y1' ? data.filter(Number.isFinite) : []);
+    const secondaryValues = secondaryAxis
+      ? datasetValues.flatMap((data, index) =>
+        datasets[index].yAxisID === 'y1' ? data.filter(Number.isFinite) : [])
+      : [];
+    const max = Math.max(...primaryValues, 1) * 1.12;
+    const secondaryMax = Math.max(...secondaryValues, 1) * 1.12;
     for (let i = 0; i < 4; i++) {
       const y = top + height * i / 3;
       const grid = document.createElementNS('http://www.w3.org/2000/svg','line');
@@ -162,17 +173,41 @@
       label.setAttribute('fill','#C3B8E8'); label.setAttribute('font-size','11');
       label.textContent = compactMoney(max * (1-i/3)); svg.appendChild(label);
     }
-    const points = values.map((value, i) => [left + (values.length === 1 ? width/2 : i/(values.length-1)*width), top + height-value/max*height]);
+    const slot = width / Math.max(labels.length, 1);
+    const points = values.map((value, i) => [
+      type === 'bar' ? left + slot * (i + 0.5) :
+        left + (values.length === 1 ? width/2 : i/(values.length-1)*width),
+      top + height - value/max*height
+    ]);
+    const datasetCount = Math.max(datasetValues.length, 1);
+    const groupWidth = Math.min(slot * (datasetCount === 1 ? 0.58 : 0.78), 160);
     if (type === 'bar') {
-      const slot = width / Math.max(values.length,1);
-      points.forEach((point,i) => {
-        const bar = document.createElementNS('http://www.w3.org/2000/svg','rect');
-        const barWidth = Math.max(10,slot*.58);
-        bar.setAttribute('x',point[0]-barWidth/2); bar.setAttribute('y',point[1]);
-        bar.setAttribute('width',barWidth); bar.setAttribute('height',top+height-point[1]);
-        bar.setAttribute('rx','6'); bar.setAttribute('fill',datasets[0].backgroundColor || '#A78BFA');
-        svg.appendChild(bar);
+      datasetValues.forEach((series, datasetIndex) => {
+        const axisMax = secondaryAxis && datasets[datasetIndex].yAxisID === 'y1' ? secondaryMax : max;
+        series.forEach((value, index) => {
+          if (!Number.isFinite(value)) return;
+          const bar = document.createElementNS('http://www.w3.org/2000/svg','rect');
+          const barWidth = Math.max(2, groupWidth / datasetCount * 0.84);
+          const center = left + slot * (index + 0.5) -
+            groupWidth / 2 + groupWidth * (datasetIndex + 0.5) / datasetCount;
+          const y = top + height - value / axisMax * height;
+          const color = datasets[datasetIndex].backgroundColor;
+          bar.setAttribute('x',center-barWidth/2); bar.setAttribute('y',y);
+          bar.setAttribute('width',barWidth); bar.setAttribute('height',top+height-y);
+          bar.setAttribute('rx','6');
+          bar.setAttribute('fill',Array.isArray(color) ? color[index] : color || palette[datasetIndex % palette.length]);
+          svg.appendChild(bar);
+        });
       });
+      if (secondaryAxis) {
+        for (let i = 0; i < 4; i++) {
+          const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+          label.setAttribute('x',720-right+10); label.setAttribute('y',top+height*i/3+4);
+          label.setAttribute('text-anchor','end');
+          label.setAttribute('fill','#C3B8E8'); label.setAttribute('font-size','11');
+          label.textContent = number(secondaryMax * (1-i/3)); svg.appendChild(label);
+        }
+      }
     } else {
       let line = `M${points[0][0]},${points[0][1]}`;
       for (let i=1;i<points.length;i++) {
@@ -200,19 +235,37 @@
       const text=document.createElementNS('http://www.w3.org/2000/svg','text');
       text.setAttribute('x',x);text.setAttribute('y',270);text.setAttribute('text-anchor','middle');text.setAttribute('fill','#C3B8E8');text.setAttribute('font-size','11');text.textContent=label;svg.appendChild(text);
     });
-    points.forEach((point,i)=>{
+    function addTooltip(point, label, value, datasetIndex) {
       const hit=document.createElementNS('http://www.w3.org/2000/svg','circle');
       hit.setAttribute('cx',point[0]);hit.setAttribute('cy',point[1]);hit.setAttribute('r','10');hit.setAttribute('fill','transparent');
       hit.style.cursor='crosshair';
       hit.addEventListener('mouseenter',()=>{
-        tooltip.innerHTML=`<strong>${labels[i]||''}</strong>${money(values[i])}`;
+        const heading = document.createElement('strong');
+        heading.textContent = label;
+        const formatted = options.tooltipCallbacks?.label?.({
+          datasetIndex, parsed: { y: value }, raw: value
+        }) ?? number(value);
+        tooltip.replaceChildren(heading, document.createTextNode(formatted));
         tooltip.style.opacity='1';
         const rect=wrap.getBoundingClientRect();
         tooltip.style.left=(point[0]/720*rect.width)+'px';tooltip.style.top=(point[1]/280*rect.height)+'px';
       });
       hit.addEventListener('mouseleave',()=>tooltip.style.opacity='0');
       svg.appendChild(hit);
-    });
+    }
+    if (type === 'bar') {
+      datasetValues.forEach((series, datasetIndex) => {
+        const axisMax = secondaryAxis && datasets[datasetIndex].yAxisID === 'y1' ? secondaryMax : max;
+        series.forEach((value, index) => {
+          if (!Number.isFinite(value)) return;
+          const center = left + slot * (index + 0.5) -
+            groupWidth / 2 + groupWidth * (datasetIndex + 0.5) / datasetValues.length;
+          addTooltip([center, top + height - value / axisMax * height], labels[index] || '', value, datasetIndex);
+        });
+      });
+    } else {
+      points.forEach((point, index) => addTooltip(point, labels[index] || '', values[index], 0));
+    }
   }
 
   function drawPoints(id, title, panelId, points, type = 'bar', isMoney = false, horizontal = false) {
