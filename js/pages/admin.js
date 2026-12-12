@@ -857,7 +857,7 @@
   });
 
   async function start() {
-    if (!localStorage.getItem('owniverse_token')) {
+    if (!getStoredToken()) {
       goToLogin('admin.html');
       return;
     }
@@ -875,7 +875,7 @@
       Object.values(M).forEach((module, index) => { module.items = collections[index]; });
       Object.values(M).forEach(render);
     } catch (error) {
-      if (!localStorage.getItem('owniverse_token')) {
+      if (!getStoredToken()) {
         goToLogin('admin.html');
         return;
       }

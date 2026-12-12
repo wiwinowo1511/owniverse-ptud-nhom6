@@ -868,7 +868,7 @@
     renderProducts();
     renderCategories();
     sync();
-    if (!localStorage.getItem('owniverse_token')) return;
+    if (!getStoredToken()) return;
     await loadData();
     sync();
   }
