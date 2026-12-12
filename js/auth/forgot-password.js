@@ -1,3 +1,15 @@
+const forgotEmailInput = document.querySelector("#forgotForm #email");
+
+function syncForgotFieldState() {
+    forgotEmailInput?.closest(".form-group")?.classList.toggle("has-value", !!forgotEmailInput.value);
+}
+
+syncForgotFieldState();
+forgotEmailInput?.addEventListener("input", syncForgotFieldState);
+window.addEventListener("load", syncForgotFieldState);
+setTimeout(syncForgotFieldState, 300);
+setTimeout(syncForgotFieldState, 1200);
+
 document.querySelector("#forgotForm")?.addEventListener("submit", async function (e) {
     e.preventDefault();
 

@@ -227,6 +227,26 @@
 
     orders: {
       noun: 'đơn hàng', pk: 'id', noCreate: true, noDelete: true,
+
+      rowActions: id => `
+        <button type="button"
+                data-act="view"
+                data-id="${esc(id)}">
+          Xem
+        </button>
+
+        <button type="button"
+                data-act="edit"
+                data-id="${esc(id)}">
+          Sửa
+        </button>
+
+        <button type="button"
+                data-act="create-shipment"
+                data-id="${esc(id)}">
+          Tạo vận đơn
+        </button>
+      `,
       titles: { create: 'Tạo đơn hàng', edit: 'Cập nhật trạng thái đơn', view: 'Chi tiết đơn hàng' },
       fields: [
         { name: 'code', label: 'Mã đơn', ro: 'always' },
@@ -566,6 +586,58 @@
     }
   }
 
+  // Tạo vận đơn GHN từ trang quản trị
+  async function createGhnShipment(item, button) {
+    const confirmed = window.confirm(
+    "Xác nhận tạo vận đơn GHN cho đơn hàng "
+    + item.code + "?"
+    );
+    if (!confirmed) return;
+
+    button.disabled = true;
+    const originalText = button.textContent;
+
+    button.textContent = "Đang xử lý...";
+
+    try {
+      const result = await apiRequest(
+        `/api/admin/orders/${item.id}/shipment`,
+        {
+          method: "POST",
+          auth: true
+        }
+      );
+
+      if (!result || !result.trackingCode) {
+        throw new Error(
+          "Chưa nhận được mã vận đơn."
+        );
+      }
+
+      toast(
+        "Mã vận đơn GHN: " +
+        result.trackingCode
+      );
+
+      window.alert(
+        "Thông tin vận đơn\n\n" +
+        "Mã đơn: " + item.code + "\n" +
+        "Đơn vị: GHN\n" +
+        "Mã vận đơn: " +
+        result.trackingCode
+      );
+
+    } catch (error) {
+      toast(
+        error.message ||
+        "Không thể tạo vận đơn GHN."
+      );
+
+    } finally {
+      button.disabled = false;
+      button.textContent = originalText;
+    }
+  }
   function wireModule(name, module) {
     module.root = $(`#view-${name}`);
     module.page = 1;
@@ -588,8 +660,15 @@
       if (!item) return;
       module.sel = item[module.pk];
       if (module.afterRender) render(module);
-      if (button.dataset.act === 'delete') askDelete(module, item);
-      else openForm(module, button.dataset.act, item);
+      if (button.dataset.act === 'create-shipment') {
+        return createGhnShipment(item, button);
+      }
+
+      if (button.dataset.act === 'delete') {
+        askDelete(module, item);
+      } else {
+        openForm(module, button.dataset.act, item);
+      }
     });
     module.root.addEventListener('input', event => {
       if (event.target.matches('[data-search]')) { module.page = 1; render(module); }
@@ -663,16 +742,44 @@
   });
 
   let currentView = 'artists';
+  const viewKeys = new Set(['dashboard', 'products', 'categories', ...Object.keys(M)]);
   function show(name) {
-    currentView = M[name] ? name : 'artists';
-    Object.entries(M).forEach(([key, module]) => { module.root.hidden = key !== currentView; });
+    const route = String(name || '').toLowerCase().trim();
+    currentView = viewKeys.has(route) ? route : 'artists';
+    viewKeys.forEach(key => {
+      const section = document.getElementById(`view-${key}`);
+      if (section) section.hidden = key !== currentView;
+    });
+    const names = {
+      dashboard:'TỔNG QUAN', products:'SẢN PHẨM', categories:'DANH MỤC',
+      artists:'NGHỆ SĨ', users:'NGƯỜI DÙNG', orders:'ĐƠN HÀNG',
+      promotions:'KHUYẾN MÃI', news:'TIN TỨC'
+    };
+    const breadcrumb = document.getElementById('ow-breadcrumb-name');
+    if (breadcrumb) breadcrumb.textContent = names[currentView] || 'QUẢN TRỊ';
     $$('.sidebar a[data-view]').forEach(link => {
       const active = link.dataset.view === currentView;
       link.classList.toggle('is-active', active);
       if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
     });
-    $('#quick-search').value = $('[data-search]', M[currentView].root).value;
+    const module = M[currentView];
+    const viewSearch = module
+      ? $('[data-search]', module.root)
+      : currentView === 'products' ? $('#ow-p-search')
+        : currentView === 'categories' ? $('#ow-c-search') : null;
+    $('#quick-search').value = viewSearch ? viewSearch.value : '';
   }
+
+  $('#admin-sidebar').addEventListener('click', event => {
+    const link = event.target.closest('a[data-view]');
+    if (!link || !viewKeys.has(link.dataset.view) || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const route = link.dataset.view;
+    show(route);
+    if (location.hash !== '#' + route) location.hash = route;
+  });
+
   window.addEventListener('hashchange', () => show(location.hash.slice(1)));
   show(location.hash.slice(1));
 
@@ -750,7 +857,16 @@
     const logoutLink = event.target.closest('[data-logout]');
     if (logoutLink) {
       event.preventDefault();
-      window.confirmOwniverseLogout('login.html').catch(error => {
+      const logoutDialog = $('#logout-confirm-dialog');
+      const confirmLogout = message => new Promise(resolve => {
+        $('#logout-confirm-message').textContent = message;
+        logoutDialog.addEventListener('close', () => {
+          resolve(logoutDialog.returnValue === 'logout');
+        }, { once: true });
+        logoutDialog.showModal();
+        logoutDialog.querySelector('[value="cancel"]').focus();
+      });
+      window.confirmOwniverseLogout('login.html', confirmLogout).catch(error => {
         showAppMessage(error.message || 'Không thể đăng xuất.', {
           type: 'error',
           title: 'Đăng xuất'
@@ -763,14 +879,23 @@
   });
   $('#btn-alert').addEventListener('click', () => toast('Chưa có thông báo mới.'));
   $('#quick-search').addEventListener('input', event => {
-    const search = $('[data-search]', M[currentView].root);
+    const module = M[currentView];
+    const search = module
+      ? $('[data-search]', module.root)
+      : currentView === 'products' ? $('#ow-p-search')
+        : currentView === 'categories' ? $('#ow-c-search') : null;
+    if (!search) return;
     search.value = event.target.value;
-    M[currentView].page = 1;
-    render(M[currentView]);
+    if (module) {
+      module.page = 1;
+      render(module);
+    } else {
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    }
   });
 
   async function start() {
-    if (!localStorage.getItem('owniverse_token')) {
+    if (!getStoredToken()) {
       goToLogin('admin.html');
       return;
     }
@@ -788,7 +913,7 @@
       Object.values(M).forEach((module, index) => { module.items = collections[index]; });
       Object.values(M).forEach(render);
     } catch (error) {
-      if (!localStorage.getItem('owniverse_token')) {
+      if (!getStoredToken()) {
         goToLogin('admin.html');
         return;
       }

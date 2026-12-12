@@ -56,7 +56,7 @@ async function apiRequest(path, { method = "GET", body, auth = false, signal } =
     const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
     const headers = isFormData ? {} : { "Content-Type": "application/json" };
     if (auth) {
-        const token = localStorage.getItem(TOKEN_KEY);
+        const token = getStoredToken();
         if (token) headers.Authorization = "Bearer " + token;
     }
 
@@ -111,19 +111,45 @@ async function uploadArtistImage(file) {
 }
 
 /* ---------- Phiên đăng nhập ---------- */
+function getStoredToken() {
+    return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
+}
+
+function isRememberedSession() {
+    return !!localStorage.getItem(TOKEN_KEY);
+}
+
+function storeSession(token, remember) {
+    const persistent = remember ? localStorage : sessionStorage;
+    const ephemeral = remember ? sessionStorage : localStorage;
+    ephemeral.removeItem(TOKEN_KEY);
+    persistent.setItem(TOKEN_KEY, token);
+}
+
 function getCurrentUser() {
-    return readJSON(CURRENT_USER_KEY, null);
+    const persistedUser = readJSON(CURRENT_USER_KEY, null);
+    if (persistedUser) return persistedUser;
+
+    try {
+        return JSON.parse(sessionStorage.getItem(CURRENT_USER_KEY) || "null");
+    } catch {
+        return null;
+    }
 }
 
 // Backend không bao giờ trả mật khẩu, nhưng vẫn loại bỏ cho chắc
 function setCurrentUser(user) {
     const { password, ...safeUser } = user;
-    localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(safeUser));
+    const storage = sessionStorage.getItem(TOKEN_KEY) ? sessionStorage : localStorage;
+    (storage === sessionStorage ? localStorage : sessionStorage).removeItem(CURRENT_USER_KEY);
+    storage.setItem(CURRENT_USER_KEY, JSON.stringify(safeUser));
 }
 
 function clearSession() {
     localStorage.removeItem(CURRENT_USER_KEY);
     localStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(CURRENT_USER_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(LAST_ACTIVITY_KEY);
     if (idleLogoutTimer !== null) {
         window.clearTimeout(idleLogoutTimer);
@@ -134,7 +160,7 @@ function clearSession() {
 // Đã đăng nhập? (có người dùng và có token)
 function isLoggedIn() {
     const hasUser = !!getCurrentUser();
-    const hasToken = !!localStorage.getItem(TOKEN_KEY);
+    const hasToken = !!getStoredToken();
     if (hasUser !== hasToken) {
         clearSession(); // dữ liệu lệch nhau -> dọn sạch
         return false;
@@ -144,7 +170,7 @@ function isLoggedIn() {
 
 // Giữ nguyên là hàm thường (không async) để các nơi gọi logout() không phải sửa
 function logout() {
-    const token = localStorage.getItem(TOKEN_KEY);
+    const token = getStoredToken();
     clearSession();
     if (token) {
         // Báo cho backend hủy token (không cần chờ kết quả)
@@ -156,7 +182,7 @@ function logout() {
 }
 
 async function logoutAndWait() {
-    const token = localStorage.getItem(TOKEN_KEY);
+    const token = getStoredToken();
     if (token) {
         try {
             await fetch(`${API_BASE_URL}/api/auth/logout`, {
@@ -170,8 +196,8 @@ async function logoutAndWait() {
     clearSession();
 }
 
-async function confirmOwniverseLogout(loginDestination = LOGIN_PAGE) {
-    if (!window.confirm("Bạn có chắc chắn muốn đăng xuất khỏi tài khoản Owniverse?")) {
+async function confirmOwniverseLogout(loginDestination = LOGIN_PAGE, confirmLogout = message => window.confirm(message)) {
+    if (!await confirmLogout("Bạn có chắc chắn muốn đăng xuất khỏi tài khoản Owniverse?")) {
         return false;
     }
     await logoutAndWait();
@@ -196,7 +222,7 @@ function isProtectedSessionPage() {
 }
 
 function expireIdleSession() {
-    if (!localStorage.getItem(TOKEN_KEY)) return;
+    if (!getStoredToken() || isRememberedSession()) return;
     const lastActivity = Number(localStorage.getItem(LAST_ACTIVITY_KEY));
     const remaining = SESSION_IDLE_TIMEOUT_MS - (Date.now() - lastActivity);
     if (Number.isFinite(lastActivity) && remaining > 0) {
@@ -227,7 +253,7 @@ function expireIdleSession() {
 
 function scheduleIdleSessionExpiry() {
     stopIdleSessionMonitor();
-    if (!localStorage.getItem(TOKEN_KEY)) return;
+    if (!getStoredToken() || isRememberedSession()) return;
     const lastActivity = Number(localStorage.getItem(LAST_ACTIVITY_KEY));
     if (!Number.isFinite(lastActivity) || lastActivity <= 0) {
         localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
@@ -240,7 +266,7 @@ function scheduleIdleSessionExpiry() {
 }
 
 function recordSessionActivity() {
-    if (!localStorage.getItem(TOKEN_KEY)) return;
+    if (!getStoredToken() || isRememberedSession()) return;
     const now = Date.now();
     if (now - lastActivitySavedAt >= 10000) {
         localStorage.setItem(LAST_ACTIVITY_KEY, String(now));
@@ -286,13 +312,14 @@ async function register(userData) {
 }
 
 /* ---------- Đăng nhập ---------- */
-async function login(email, password) {
+async function login(email, password, remember = false) {
     const data = await apiRequest("/api/auth/login", {
         method: "POST",
         body: { email: normalizeEmail(email), password }
     });
 
-    localStorage.setItem(TOKEN_KEY, data.token);
+    localStorage.removeItem(LAST_ACTIVITY_KEY);
+    storeSession(data.token, remember);
     setCurrentUser(data.user);
     return data.user;
 }

@@ -4,6 +4,381 @@ using Npgsql;
 public sealed class OrderRepository(string connectionString)
 {
 
+    private sealed class CustomerOrderItemRow
+        : OrderItem
+    {
+        public int OrderId { get; set; }
+    }
+
+    public async Task<List<Order>> GetCustomerOrdersAsync(
+        int userId,
+        int orderId = 0,
+        CancellationToken ct = default)
+    {
+        await using var connection =
+            new NpgsqlConnection(connectionString);
+
+        await connection.OpenAsync(ct);
+
+        using var result =
+            await connection.QueryMultipleAsync(
+                new CommandDefinition(
+                    """
+                    SELECT
+                        orderid AS "Id",
+                        ordercode AS "Code",
+                        userid AS "UserId",
+                        couponid AS "CouponId",
+                        receivername AS "ReceiverName",
+                        receiverphone AS "ReceiverPhone",
+                        shippingaddress AS "ShippingAddress",
+                        COALESCE(note, '') AS "Note",
+                        discountamount AS "DiscountAmount",
+                        shippingfee AS "ShippingFee",
+                        totalamount AS "TotalAmount",
+                        orderstatus AS "Status",
+                        createdat AS "CreatedAt"
+                    FROM public.orders
+                    WHERE userid = @UserId
+                      AND (
+                        @OrderId = 0
+                        OR orderid = @OrderId
+                      )
+                    ORDER BY createdat DESC;
+
+                    SELECT
+                        oi.orderid AS "OrderId",
+                        oi.variantid AS "VariantId",
+                        oi.productname AS "ProductName",
+                        oi.sku AS "Sku",
+                        oi.size AS "Size",
+                        oi.color AS "Color",
+                        oi.unitprice AS "UnitPrice",
+                        oi.quantity AS "Quantity"
+                    FROM public.orderitems oi
+                    JOIN public.orders o
+                      ON o.orderid = oi.orderid
+                    WHERE o.userid = @UserId
+                      AND (
+                        @OrderId = 0
+                        OR o.orderid = @OrderId
+                      );
+                    """,
+                    new
+                    {
+                        UserId = userId,
+                        OrderId = orderId
+                    },
+                    cancellationToken: ct));
+
+        var customerOrders =
+            (await result.ReadAsync<Order>())
+            .ToList();
+
+        var itemRows =
+            (await result.ReadAsync<
+                CustomerOrderItemRow>())
+            .ToList();
+
+        foreach (var order in customerOrders)
+        {
+            order.Items = itemRows
+                .Where(item =>
+                    item.OrderId == order.Id)
+                .Cast<OrderItem>()
+                .ToList();
+        }
+
+        return customerOrders;
+    }
+
+    public async Task<(
+        ShippingQuoteResponse? Data,
+        string? Error,
+        int StatusCode
+    )> GetShippingQuoteAsync(
+        int userId,
+        ShippingQuoteRequest request,
+        GhnService ghnService,
+        CancellationToken ct = default)
+    {
+        await using var connection =
+            new NpgsqlConnection(connectionString);
+
+        await connection.OpenAsync(ct);
+
+        return await GetShippingQuoteCoreAsync(
+            connection,
+            null,
+            userId,
+            request,
+            ghnService,
+            ct);
+    }
+
+    private async Task<(
+        ShippingQuoteResponse? Data,
+        string? Error,
+        int StatusCode
+    )> GetShippingQuoteCoreAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction? transaction,
+        int userId,
+        ShippingQuoteRequest request,
+        GhnService ghnService,
+        CancellationToken ct)
+    {
+        var items = request.Items;
+        var address = (request.Address ?? "").Trim();
+
+        // 1. Kiểm tra thông tin giao hàng
+        if (request.ProvinceId <= 0
+            || request.WardId <= 0
+            || address.Length < 5
+            || address.Length > 500)
+        {
+            return (null,
+                "Địa chỉ giao hàng không hợp lệ.",
+                400);
+        }
+
+        var resolvedAddress =
+            await ghnService.ResolveAddressAsync(
+                request.ProvinceId,
+                request.WardId,
+                ct);
+
+        if (resolvedAddress is null)
+        {
+            return (null,
+                "Tỉnh/thành hoặc phường/xã không hợp lệ.",
+                400);
+        }
+
+        var provinceName =
+            resolvedAddress.Value.ProvinceName;
+
+        var wardName =
+            resolvedAddress.Value.WardName;
+
+        var fullAddress =
+            $"{address}, {wardName}, {provinceName}";
+
+        if (fullAddress.Length > 500)
+        {
+            return (null,
+                "Địa chỉ nhận hàng quá dài.",
+                400);
+        }
+        // 2. Kiểm tra danh sách sản phẩm
+        if (items is null
+            || items.Count == 0
+            || items.Count > 100
+            || items.Any(x =>
+                x is null || x.VariantId is null or <= 0
+                || x.Quantity is null or <= 0 or > 99)
+            || items.Select(x => x.VariantId)
+                .Distinct().Count() != items.Count)
+        {
+            return (null,
+                "Danh sách sản phẩm không hợp lệ.",
+                400);
+        }
+
+        // 3. Đọc giá và tồn kho từ database
+        var lines = await LoadSelectedLinesAsync(
+        connection, transaction, items, ct);
+
+        var lineError = ValidateLines(lines, items);
+
+        if (lineError is not null)
+        {
+            return (null, lineError, 400);
+        }
+
+        var subtotal = lines.Sum(
+            x => x.UnitPrice * x.Quantity);
+
+        decimal discountAmount = 0m;
+
+        // 4. Kiểm tra voucher
+        if (!string.IsNullOrWhiteSpace(
+            request.CouponCode))
+        {
+            if (request.CouponCode.Trim().Length > 30)
+            {
+                return (null,
+                    "Mã giảm giá không hợp lệ.",
+                    400);
+            }
+
+            var coupon = await LoadCouponAsync(
+            connection,
+            transaction,
+            request.CouponCode,
+            transaction is not null,
+            ct);
+
+            if (coupon is null)
+            {
+                return (null,
+                    "Không tìm thấy mã giảm giá.",
+                    400);
+            }
+
+            var eligibility = await CheckCouponAsync(
+            connection,
+            transaction,
+            coupon,
+            userId,
+            subtotal,
+            ct);
+
+            if (!eligibility.IsValid)
+            {
+                return (null,
+                    eligibility.Message,
+                    eligibility.StatusCode);
+            }
+
+            discountAmount =
+                eligibility.DiscountAmount;
+        }
+
+        // 5. Đọc thông tin đóng gói sản phẩm
+        var packages = (
+            await connection.QueryAsync<ShippingPackageRow>(
+                new CommandDefinition(
+                    """
+                    SELECT
+                        variantid AS "VariantId",
+                        weightgram AS "WeightGram",
+                        lengthcm AS "LengthCm",
+                        widthcm AS "WidthCm",
+                        heightcm AS "HeightCm"
+                    FROM public.productvariants
+                    WHERE variantid = ANY(@VariantIds);
+                    """,
+                    new
+                    {
+                        VariantIds = lines
+                            .Select(x => x.VariantId)
+                            .ToArray()
+                    },
+                    transaction: transaction,
+                    cancellationToken: ct)))
+            .ToDictionary(x => x.VariantId);
+
+        long weight = 0;
+        int length = 0;
+        int width = 0;
+        long height = 0;
+
+        foreach (var line in lines)
+        {
+            if (!packages.TryGetValue(
+                line.VariantId, out var package)
+                || package.WeightGram is null or <= 0
+                || package.LengthCm is null or <= 0
+                || package.WidthCm is null or <= 0
+                || package.HeightCm is null or <= 0)
+            {
+                return (null,
+                    $"Sản phẩm {line.ProductName} "
+                    + "chưa có thông tin đóng gói.",
+                    409);
+            }
+
+            weight +=
+                (long)package.WeightGram.Value
+                * line.Quantity;
+
+            length = Math.Max(
+                length, package.LengthCm.Value);
+
+            width = Math.Max(
+                width, package.WidthCm.Value);
+
+            height +=
+                (long)package.HeightCm.Value
+                * line.Quantity;
+        }
+
+        // Phiên bản đầu hỗ trợ một kiện hàng nhẹ
+        if (weight <= 0 || weight >= 20000
+            || length > 150 || width > 150
+            || height > 150)
+        {
+            return (null,
+                "Kiện hàng vượt phạm vi "
+                + "vận chuyển được hỗ trợ.",
+                400);
+        }
+
+        // 6. Gọi API GHN để tính phí
+        var ghnData =
+            await ghnService.CalculateFeeAsync(
+                new
+                {
+                    is_new_to_address = true,
+                    to_ward_id_v2 = request.WardId,
+                    to_address_v2 = fullAddress,
+                    service_type_id = 2,
+                    weight = (int)weight,
+                    length = length,
+                    width = width,
+                    height = (int)height
+                },
+                ct);
+
+        if (!ghnData.TryGetProperty(
+            "total", out var totalFee)
+            || !totalFee.TryGetDecimal(out var ghnFee)
+            || ghnFee < 0)
+        {
+            return (null,
+                "GHN không trả về phí hợp lệ.",
+                502);
+        }
+
+        // 7. Áp dụng Freeship trên 1 triệu
+        var isFreeShipping =
+            ShippingPolicy.IsFreeShipping(
+                subtotal, discountAmount);
+
+        var shippingFee =
+            ShippingPolicy.CalculateShippingFee(
+                subtotal, discountAmount, ghnFee);
+
+        var shippingDiscount =
+            ghnFee - shippingFee;
+
+        var totalAmount =
+            Math.Max(0m, subtotal - discountAmount)
+            + shippingFee;
+
+        // 8. Trả dữ liệu về frontend
+        var result = new ShippingQuoteResponse(
+            subtotal,
+            discountAmount,
+            ghnFee,
+            shippingDiscount,
+            shippingFee,
+            isFreeShipping,
+            ShippingPolicy.FreeShippingThreshold,
+            totalAmount,
+            (int)weight,
+            length,
+            width,
+            (int)height,
+            provinceName,
+            wardName,
+            fullAddress
+            );
+
+        return (result, null, 200);
+    }
+
     public async Task<object?> GetCustomerPaymentAsync(
         int orderId,
         int userId,
@@ -104,6 +479,399 @@ public sealed class OrderRepository(string connectionString)
             eligibility.DiscountAmount,
             Math.Max(0, subtotal - eligibility.DiscountAmount),
             lines.Select(ToQuoteLine).ToList());
+    }
+
+
+    public async Task<OrderCreationResult> CreateGhnOrderFromCartAsync(
+        int userId,
+        string receiverName,
+        string receiverPhone,
+        string note,
+        ShippingQuoteRequest shipping,
+        decimal expectedTotal,
+        decimal expectedShippingFee,
+        string paymentMethod,
+        Guid checkoutRequestId,
+        GhnService ghnService,
+        CancellationToken cancellationToken = default)
+
+    {
+
+        var couponCode = shipping.CouponCode;
+
+        if (!string.IsNullOrWhiteSpace(couponCode)
+            && couponCode.Trim().Length > 30)
+        {
+            return OrderCreationResult.Invalid(
+                "Mã giảm giá không hợp lệ.",
+                StatusCodes.Status400BadRequest);
+        }
+
+        if (checkoutRequestId == Guid.Empty
+            || expectedTotal < 0
+            || expectedShippingFee < 0
+            || paymentMethod is not ("cod" or "bank_transfer"))
+        {
+            return OrderCreationResult.Invalid(
+                "Thông tin đặt hàng không hợp lệ.",
+                StatusCodes.Status400BadRequest);
+        }
+
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+
+            // 1. Kiểm tra yêu cầu đặt hàng đã được xử lý chưa
+            var existingOrderCode =
+                await connection.QuerySingleOrDefaultAsync<string>(
+                    new CommandDefinition(
+                        """
+                        SELECT ordercode
+                        FROM public.orders
+                        WHERE userid = @UserId
+                          AND checkoutrequestid = @RequestId;
+                        """,
+                        new
+                        {
+                            UserId = userId,
+                            RequestId = checkoutRequestId
+                        },
+                        transaction,
+                        cancellationToken: cancellationToken));
+
+            if (existingOrderCode is not null)
+            {
+                return await RejectAsync(
+                    $"Yêu cầu này đã tạo đơn {existingOrderCode}. "
+                    + "Vui lòng kiểm tra lịch sử đơn hàng.",
+                    409);
+            }
+
+            // 2. Tính lại phí GHN và Freeship từ backend
+            var quoteResult = await GetShippingQuoteCoreAsync(
+                connection,
+                transaction,
+                userId,
+                shipping,
+                ghnService,
+                cancellationToken);
+
+            if (quoteResult.Error is not null
+                || quoteResult.Data is null)
+            {
+                return await RejectAsync(
+                    quoteResult.Error
+                        ?? "Không thể tính phí vận chuyển.",
+                    quoteResult.StatusCode);
+            }
+
+            var quote = quoteResult.Data;
+
+            // 3. Kiểm tra tổng tiền khách đã xác nhận
+            if (quote.TotalAmount != expectedTotal
+                || quote.ShippingFee != expectedShippingFee)
+            {
+                return await RejectAsync(
+                    "Giá hoặc phí vận chuyển đã thay đổi. "
+                    + "Vui lòng tính lại trước khi đặt hàng.",
+                    409);
+            }
+
+            // 4. Lấy danh sách sản phẩm khách thực sự chọn
+            var lines = await LoadSelectedLinesAsync(
+                connection,
+                transaction,
+                shipping.Items!,
+                cancellationToken);
+
+            var lineError = ValidateLines(
+                lines,
+                shipping.Items!);
+
+            if (lineError is not null)
+            {
+                return await RejectAsync(lineError, 409);
+            }
+
+            // 5. Lấy voucher để lưu CouponId
+            CouponSnapshot? coupon = null;
+
+            if (!string.IsNullOrWhiteSpace(couponCode))
+            {
+                coupon = await LoadCouponAsync(
+                    connection,
+                    transaction,
+                    couponCode,
+                    true,
+                    cancellationToken);
+
+                if (coupon is null)
+                {
+                    return await RejectAsync(
+                        "Mã giảm giá không còn hợp lệ.",
+                        409);
+                }
+            }
+
+            // 6. Lấy phương thức vận chuyển GHN
+            var shippingMethodId =
+                await connection.QuerySingleOrDefaultAsync<int?>(
+                    new CommandDefinition(
+                        """
+                        SELECT shippingmethodid
+                        FROM public.shippingmethods
+                        WHERE code = 'GHN'
+                          AND isactive = TRUE;
+                        """,
+                        transaction: transaction,
+                        cancellationToken: cancellationToken));
+
+            if (shippingMethodId is null)
+            {
+                return await RejectAsync(
+                    "Phương thức GHN chưa được cấu hình.",
+                    503);
+            }
+
+            // 7. Sử dụng dữ liệu do backend xác minh
+            var subtotal = quote.Subtotal;
+            var discountAmount = quote.DiscountAmount;
+            var shippingFee = quote.ShippingFee;
+            var totalAmount = quote.TotalAmount;
+            var shippingAddress = quote.FullAddress;
+            var orderCode = $"OV{DateTime.UtcNow:yyMMdd}{Guid.NewGuid():N}"[..20].ToUpperInvariant();
+            var created = await connection.QuerySingleAsync<CreatedOrderRow>(
+                new CommandDefinition(
+                    """
+                    INSERT INTO public.orders
+                    (
+                        ordercode,
+                        userid,
+                        shippingmethodid,
+                        couponid,
+                        receivername,
+                        receiverphone,
+                        shippingaddress,
+                        note,
+                        discountamount,
+                        shippingfee,
+                        totalamount,
+                        orderstatus,
+                        ghnprovinceid,
+                        ghnwardid,
+                        ghnprovincename,
+                        ghnwardname,
+                        ghnaddressline,
+                        ghnservicetypeid,
+                        packageweightgram,
+                        packagelengthcm,
+                        packagewidthcm,
+                        packageheightcm,
+                        originalshippingfee,
+                        shippingdiscountamount,
+                        isfreeshipping,
+                        checkoutpaymentmethod,
+                        checkoutrequestid
+                    )
+                    VALUES
+                    (
+                        @Code,
+                        @UserId,
+                        @ShippingMethodId,
+                        @CouponId,
+                        @ReceiverName,
+                        @ReceiverPhone,
+                        @ShippingAddress,
+                        @Note,
+                        @DiscountAmount,
+                        @ShippingFee,
+                        @TotalAmount,
+                        'Pending',
+                        @ProvinceId,
+                        @WardId,
+                        @ProvinceName,
+                        @WardName,
+                        @AddressLine,
+                        @ServiceTypeId,
+                        @Weight,
+                        @Length,
+                        @Width,
+                        @Height,
+                        @OriginalShippingFee,
+                        @ShippingDiscountAmount,
+                        @IsFreeShipping,
+                        @PaymentMethod,
+                        @CheckoutRequestId
+                    )
+                    RETURNING orderid AS Id,
+                              createdat AS CreatedAt;
+                    """,
+
+                    new
+                    {
+                        Code = orderCode,
+                        UserId = userId,
+                        ShippingMethodId = shippingMethodId.Value,
+                        CouponId = coupon?.CouponId,
+                        ReceiverName = receiverName,
+                        ReceiverPhone = receiverPhone,
+                        ShippingAddress = shippingAddress,
+                        Note = note,
+                        DiscountAmount = discountAmount,
+                        ShippingFee = shippingFee,
+                        TotalAmount = totalAmount,
+
+                        ProvinceId = shipping.ProvinceId,
+                        WardId = shipping.WardId,
+                        ProvinceName = quote.ProvinceName,
+                        WardName = quote.WardName,
+                        AddressLine = shipping.Address!.Trim(),
+                        ServiceTypeId = 2,
+
+                        Weight = quote.Weight,
+                        Length = quote.Length,
+                        Width = quote.Width,
+                        Height = quote.Height,
+
+                        OriginalShippingFee =
+                            quote.OriginalShippingFee,
+
+                        ShippingDiscountAmount =
+                            quote.ShippingDiscountAmount,
+
+                        IsFreeShipping =
+                            quote.IsFreeShipping,
+
+                        PaymentMethod = paymentMethod,
+                        CheckoutRequestId = checkoutRequestId
+                    },
+                    transaction,
+                    cancellationToken: cancellationToken));
+
+            var orderItems = lines.Select(line => new OrderItem
+            {
+                VariantId = line.VariantId,
+                ProductName = line.ProductName,
+                Sku = line.Sku,
+                Size = line.Size,
+                Color = line.Color,
+                UnitPrice = line.UnitPrice,
+                Quantity = line.Quantity,
+            }).ToList();
+
+            foreach (var item in orderItems)
+            {
+                var stockUpdated = await connection.ExecuteAsync(
+                    new CommandDefinition(
+                        """
+                        UPDATE public.productvariants
+                        SET "stockquantity" = "stockquantity" - @Quantity
+                        WHERE "variantid" = @VariantId
+                          AND "isactive" = TRUE
+                          AND "stockquantity" >= @Quantity;
+                        """,
+                        new { item.VariantId, item.Quantity },
+                        transaction,
+                        cancellationToken: cancellationToken));
+                if (stockUpdated != 1)
+                    return await RejectAsync(
+                        "Một sản phẩm vừa hết hàng hoặc không còn khả dụng.",
+                        StatusCodes.Status409Conflict);
+
+                await connection.ExecuteAsync(
+                    new CommandDefinition(
+                        """
+                        INSERT INTO public.orderitems
+                            ("orderid", "variantid", "productname", "sku", "size", "color", "unitprice", "quantity")
+                        VALUES
+                            (@OrderId, @VariantId, @ProductName, @Sku, @Size, @Color, @UnitPrice, @Quantity);
+                        """,
+                        new
+                        {
+                            OrderId = created.Id,
+                            item.VariantId,
+                            item.ProductName,
+                            item.Sku,
+                            item.Size,
+                            item.Color,
+                            item.UnitPrice,
+                            item.Quantity,
+                        },
+                        transaction,
+                        cancellationToken: cancellationToken));
+            }
+
+            await connection.ExecuteAsync(
+                new CommandDefinition(
+                    """
+                    INSERT INTO public.orderstatushistory ("orderid", "status", "changedby", "note")
+                    VALUES (@OrderId, 'Pending', NULL, 'Order created');
+                    """,
+                    new { OrderId = created.Id },
+                    transaction,
+                    cancellationToken: cancellationToken));
+
+            var stockRows = await connection.QueryAsync<VariantStockRow>(
+                new CommandDefinition(
+                    """
+                    SELECT "variantid" AS VariantId, "stockquantity" AS Stock
+                    FROM public.productvariants
+                    WHERE "variantid" = ANY(@VariantIds);
+                    """,
+                    new { VariantIds = orderItems.Select(item => item.VariantId).ToArray() },
+                    transaction,
+                    cancellationToken: cancellationToken));
+
+            var order = new Order
+            {
+                Id = created.Id,
+                Code = orderCode,
+                UserId = userId,
+                CouponId = coupon?.CouponId,
+                ReceiverName = receiverName,
+                ReceiverPhone = receiverPhone,
+                ShippingAddress = shippingAddress,
+                Note = note,
+                DiscountAmount = discountAmount,
+                ShippingFee = shippingFee,
+                TotalAmount = totalAmount,
+                Status = "Pending",
+                CreatedAt = created.CreatedAt,
+                Items = orderItems,
+            };
+
+            await transaction.CommitAsync(cancellationToken);
+            return OrderCreationResult.Created(order, stockRows.ToDictionary(row => row.VariantId, row => row.Stock));
+        }
+
+        catch (PostgresException ex)
+            when (ex.SqlState == "23505"
+                && ex.ConstraintName ==
+                    "ux_orders_checkout_request")
+        {
+            await transaction.RollbackAsync(
+                CancellationToken.None);
+
+            return OrderCreationResult.Invalid(
+                "Yêu cầu đặt hàng đã được xử lý. "
+                + "Vui lòng kiểm tra lịch sử đơn hàng.",
+                409);
+        }
+
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+
+        async Task<OrderCreationResult> RejectAsync(string message, int statusCode)
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            return OrderCreationResult.Invalid(message, statusCode);
+        }
     }
 
     public async Task<OrderCreationResult> CreateOrderFromCartAsync(
@@ -449,8 +1217,10 @@ public sealed class OrderRepository(string connectionString)
                 FROM public.productvariants pv
                 JOIN public.products p ON p."productid" = pv."productid"
                 WHERE pv."variantid" = ANY(@VariantIds)
-                ORDER BY pv."variantid";
-                """,
+                ORDER BY pv."variantid"
+                """ + (transaction is null
+                    ? ";"
+                    : " FOR UPDATE OF pv, p;"),
                 new { VariantIds = variantIds },
                 transaction,
                 cancellationToken: cancellationToken))).ToList();
@@ -638,7 +1408,16 @@ public sealed class OrderRepository(string connectionString)
         {
             var orderStatus = await connection.QuerySingleOrDefaultAsync<string>(
                 new CommandDefinition(
-                    "SELECT \"orderstatus\" FROM public.orders WHERE \"orderid\" = @OrderId AND \"userid\" = @UserId FOR UPDATE;",
+                    """
+                    SELECT orderstatus
+                    FROM public.orders
+                    WHERE orderid = @OrderId
+                      AND userid = @UserId
+                      AND COALESCE(
+                          checkoutpaymentmethod, ''
+                      ) <> 'cod'
+                    FOR UPDATE;
+                    """,
                     new { OrderId = orderId, UserId = userId },
                     transaction,
                     cancellationToken: cancellationToken));

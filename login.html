@@ -17,8 +17,26 @@
     <link rel="stylesheet" href="./css/chuanHeader.css">
     <link rel="stylesheet" href="./css/chuanFooter.css">
     <link rel="stylesheet" href="./css/auth/login.css">
+    <link rel="stylesheet" href="./css/pages/galaxy-theme.css">
+    <link rel="stylesheet" href="./css/pages/galaxy-pages.css">
 </head>
-<body class="auth-layout">
+<body class="auth-layout auth-theme auth-split">
+<div class="ow-galaxy-scene" aria-hidden="true">
+  <div class="ow-galaxy-space" data-galaxy-space>
+    <canvas class="ow-galaxy-stars"></canvas>
+    <div class="ow-galaxy-nebula"></div>
+    <div class="ow-galaxy-dust"></div>
+    <div class="ow-galaxy-streak"></div>
+    <div class="ow-galaxy-streak ow-galaxy-streak--second"></div>
+    <div class="ow-starfield ow-starfield--distant"></div>
+    <div class="ow-starfield ow-starfield--bright"></div>
+  </div>
+  <div class="ow-horizon-planet">
+    <canvas class="ow-planet"></canvas>
+    <canvas class="ow-planet-sparkles"></canvas>
+  </div>
+  <div class="ow-galaxy-horizon"></div>
+</div>
 
 <header class="site-header">
     <div class="container site-header__inner">
@@ -86,25 +104,37 @@
 
     <div class="auth-card">
 
+        <div class="auth-card__form">
+
         <h1>Đăng nhập</h1>
+
+        <p class="auth-subtitle">
+            Chào mừng trở lại, fan của <strong class="auth-subtitle-brand">Owniverse</strong>
+            <svg class="auth-subtitle-star" viewBox="0 0 64 48" fill="currentColor" aria-hidden="true"><path d="M32 4C33.8 16.5 37.5 20.2 50 22C37.5 23.8 33.8 27.5 32 40C30.2 27.5 26.5 23.8 14 22C26.5 20.2 30.2 16.5 32 4Z"/></svg>
+        </p>
 
         <form id="loginForm" novalidate>
 
             <div class="form-group">
-                <label for="email">Email</label>
-                <input
-                    id="email"
-                    type="email"
-                    autocomplete="email"
-                    aria-describedby="email-error"
-                >
+                <div class="field-wrap">
+                    <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                    <input
+                        id="email"
+                        type="email"
+                        autocomplete="email"
+                        placeholder=" "
+                        aria-describedby="email-error"
+                    >
+                    <label for="email">Email</label>
+                </div>
                 <span class="field-error" id="email-error" aria-live="polite"></span>
             </div>
 
             <div class="form-group">
-                <label for="password">Mật khẩu</label>
                 <div class="password-field">
-                    <input id="password" type="password" autocomplete="current-password" aria-describedby="password-error">
+                    <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg>
+                    <input id="password" type="password" autocomplete="current-password" placeholder=" " aria-describedby="password-error">
+                    <label for="password">Mật khẩu</label>
                     <button class="password-toggle" type="button" data-password-toggle="password" aria-label="Hiện mật khẩu" aria-pressed="false">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
                     </button>
@@ -118,17 +148,36 @@
 
         </form>
 
-        <div class="auth-links">
+        <div class="auth-row">
 
-            <a href="forgot-password.html">
+            <label class="remember-me" for="rememberMe">
+                <input type="checkbox" id="rememberMe">
+                Ghi nhớ đăng nhập
+            </label>
+
+            <a class="auth-forgot" href="forgot-password.html">
                 Quên mật khẩu?
             </a>
 
-            <a href="register.html">
-                Tạo tài khoản
-            </a>
+        </div>
+
+        <p class="auth-switch">
+            Chưa có tài khoản?
+            <a href="register.html">Tạo ngay</a>
+        </p>
 
         </div>
+
+        <aside class="auth-card__visual">
+            <svg class="auth-card__visual-logo" viewBox="0 0 64 48" fill="none" aria-hidden="true">
+                <ellipse cx="32" cy="24" rx="26" ry="9" transform="rotate(-22 32 24)" stroke="#A78BFA" stroke-width="2.5"/>
+                <path d="M32 4C33.8 16.5 37.5 20.2 50 22C37.5 23.8 33.8 27.5 32 40C30.2 27.5 26.5 23.8 14 22C26.5 20.2 30.2 16.5 32 4Z" fill="#E9DBFF"/>
+            </svg>
+            <div class="auth-card__visual-text">
+                <h2>Artists × Fans × Forever</h2>
+                <p>Merch chính hãng từ những nghệ sĩ bạn yêu thích - một vũ trụ, triệu khoảnh khắc.</p>
+            </div>
+        </aside>
 
     </div>
 
@@ -234,12 +283,13 @@
   </div>
 </footer>
 
+<script src="./js/common/galaxy-background.js"></script>
 <script src="./js/cart/cart-common.js"></script>
 <script src="./js/cart/cart-store.js"></script>
 <script src="./js/common/feedback.js"></script>
 <script src="./js/auth/auth.js"></script>
 <script src="./js/auth/password-toggle.js"></script>
 <script src="./js/auth/login.js"></script>
-
+<script src="js/common/global-search.js"></script>
 </body>
 </html>

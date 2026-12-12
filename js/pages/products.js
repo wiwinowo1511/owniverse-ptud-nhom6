@@ -25,8 +25,8 @@ const PRODUCTS = [
     { label: "Chất liệu", value: "Cotton 100%, dày dặn." },
     { label: "Kích thước", value: "S / M / L / XL, form rộng." }
   ],
-  intro: "Chưa cóa, đang làm...",
-      quote: "Khồng biết để gì..."
+  intro: "Áo thun Signature của Kairo có chất cotton 100% dày dặn, form oversize và logo Signature với đường chỉ nổi. Sản phẩm có các cỡ S, M, L và XL, phù hợp để phối cùng trang phục thường ngày.",
+  quote: "Dấu ấn Signature gọn gàng cho phong cách thường ngày."
 },
   {
     id: 2,
@@ -53,7 +53,7 @@ const PRODUCTS = [
       { label: "Sticker Pack", value: "01 túi gồm 09 hình dán die-cut (hoa hồng đỏ, trái tim gai, đôi môi, chữ ký và logo RHEA)." },
       { label: "Film Strip", value: "01 dải phim nhựa 4 khung hình ghi lại khoảnh khắc biểu diễn trên sân khấu (50 x 150 mm)." }
     ],
-    intro: "[AFTERDARK] (Vol.01) là ấn phẩm album chính hãng đầu tay của nghệ sĩ Mira dưới nghệ danh Rhea, đánh dấu màn lột xác táo bạo với concept đỏ - đen ma mị lấy cảm hứng từ hình ảnh đóa hồng có gai cùng tuyên ngôn cá tính “Welcome to my dark side - No rules, just Rhea”. Được chăm chút theo phong cách scrapbook rách bụi đậm chất rock-chic, trọn bộ sản phẩm bao gồm: 01 Photobook, 01 đĩa CD-R, 01 Lyric Book, 01 Folded Poster, 01 Postcard (ngẫu nhiên 1/4 mẫu), 02 Photo Card có chữ ký ở mặt sau (ngẫu nhiên 2/8 mẫu), 01 túi sticker và 01 dải nhựa filmstrip ghi lại những khoảnh khắc biểu diễn cuốn hút nhất của Rhea. Sản phẩm được phân phối chính hãng tại OWNIVERSE với quy trình đóng gói cẩn thận và chính sách hỗ trợ đổi trả nhanh chóng cho người hâm mộ."
+    intro: "After Dark Vol.01 là album vật lý của Rhea với concept đỏ - đen lấy cảm hứng từ hình ảnh đóa hồng có gai. Bộ sản phẩm gồm photobook, CD-R, lyric book, poster gấp, postcard ngẫu nhiên, hai photocard ngẫu nhiên, sticker pack và film strip; các chi tiết được mô tả trong phần thông tin sản phẩm bên dưới."
   },
   {
     id: 3,
@@ -73,8 +73,8 @@ const PRODUCTS = [
       { label: "Chất liệu", value: "Giấy vinyl chống nước, bề mặt in sắc nét" },
       { label: "Số lượng", value: "Bộ gồm 5 sticker, mỗi sticker có kích thước 7x7 cm" }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Bộ sticker gồm 5 hình in trên vinyl chống nước, mỗi hình có kích thước 7 x 7 cm. Các họa tiết do Mira thiết kế có thể dùng để trang trí laptop, sổ tay hoặc bình nước.",
+    quote: "Thêm sắc màu MIRA vào những vật dụng bạn yêu thích."
   },
   {
     id: 4,
@@ -94,8 +94,8 @@ const PRODUCTS = [
     { label: "Chất liệu", value: "Cotton 100%, dày dặn." },
     { label: "Kích thước", value: "S / M / L / XL, form rộng." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Hoodie Signature sử dụng nỉ bông dày, có mũ hai lớp và logo Signature thêu ở ngực. Thiết kế form oversize hướng đến cảm giác thoải mái và giữ ấm khi mặc.",
+    quote: "Logo Signature thêu tạo điểm nhấn cho ngày se lạnh."
   },
   {
     id: 5,
@@ -115,8 +115,8 @@ const PRODUCTS = [
     { label: "Chất liệu", value: "Cotton 100%, dày dặn." },
     { label: "Kích thước", value: "S / M / L / XL, form rộng." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Áo thun Vanta Club kết hợp chất cotton mềm, thoáng hút và họa tiết in kỹ thuật cao. Thiết kế mang dấu ấn của Rhea, đồng thời hướng đến độ bền màu qua nhiều lần giặt.",
+    quote: "Vanta Club mang dấu ấn Rhea vào trang phục thường ngày."
   },
   {
     id: 6,
@@ -136,8 +136,8 @@ const PRODUCTS = [
       { label: "Chất liệu", value: "Nhựa mica cao cấp, in 2 mặt rõ nét, chống bong tróc." },
       { label: "Kích thước", value: "10cm, bao gồm khoen móc khóa bằng kim loại không gỉ" }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Móc khóa acrylic trong suốt in hình Mira ở cả hai mặt, dài khoảng 10 cm và đi kèm khoen kim loại không gỉ. Thiết kế nhỏ gọn để treo lên túi xách hoặc chùm chìa khóa.",
+    quote: "Mang hình ảnh MIRA theo bên túi xách hay chùm chìa khóa."
   },
   {
     id: 7,
@@ -157,8 +157,8 @@ const PRODUCTS = [
       { label: "Chất liệu", value: "Canvas dày, bền màu, dễ giặt." },
       { label: "Kích thước", value: "38 x 42 cm, quai đeo vai 25 cm." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Túi tote Signature làm từ canvas dày, kích thước 38 x 42 cm và có túi nhỏ bên trong. Quai đeo vai dài 25 cm giúp bạn mang theo đồ dùng khi đi học, đi làm hoặc đi chơi.",
+    quote: "Một chiếc tote tiện dụng cho lịch trình mỗi ngày."
   },
   {
     id: 8,
@@ -178,8 +178,8 @@ const PRODUCTS = [
       { label: "Chất liệu", value: "Bìa carton cứng, in kỹ thuật số cao cấp, đĩa kèm photobook và thẻ ảnh." },
       { label: "Kích thước", value: "Standard album 12 x 12 cm, gồm 1 đĩa và photobook." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Album Beyond the Star là phiên bản vật lý của Mira, có bìa carton cứng in kỹ thuật số và kích thước 12 x 12 cm. Sản phẩm gồm đĩa, photobook và thẻ ảnh để người hâm mộ lưu giữ hình ảnh cùng âm nhạc của Mira.",
+    quote: "Lưu giữ âm nhạc MIRA qua một phiên bản album hữu hình."
   },
   {
     id: 9,
@@ -199,8 +199,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 photobook, 02 photocard, 01 sticker, 01 postcard, 01 CD và 01 giấy lyrics." },
       { label: "Phiên bản", value: "Single Album - First Light (2024)." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "First Light là single album đầu tay đánh dấu màn debut chính thức của Kairo vào ngày 21.06.2024. Phiên bản vật lý gồm photobook, hai photocard, sticker, postcard, CD và giấy lyrics.",
+    quote: "First Light — dấu mốc debut trong bộ sưu tập của bạn."
   },
   {
     id: 10,
@@ -220,8 +220,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 photobook, 01 photocard, 01 photostrip, 01 giấy lyrics và 01 CD." },
       { label: "Phiên bản", value: "1st Mini Album - BLUEPRINT (2025)." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "BLUEPRINT là mini album đầu tiên của Kairo, phát hành năm 2025. Bản vật lý đi kèm photobook, photocard, photostrip, giấy lyrics và CD.",
+    quote: "BLUEPRINT ghi lại một dấu mốc âm nhạc của KAIRO."
   },
   {
     id: 11,
@@ -241,8 +241,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 CD, 02 photocard, 01 photobook 100 trang, 01 bookmark và 01 giấy lyrics." },
       { label: "Phiên bản", value: "1st Full Album - Shiny Paradise (2026)." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Shiny Paradise là full album đầu tiên của Kairo, phát hành năm 2026. Bộ album vật lý gồm CD, hai photocard, photobook 100 trang, bookmark và giấy lyrics.",
+    quote: "Shiny Paradise — âm nhạc và hình ảnh trong cùng một bộ album."
   },
   {
     id: 12,
@@ -262,8 +262,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 photobook, 02 photocard, 01 sticker, 01 giấy lyrics và 01 CD." },
       { label: "Phiên bản", value: "Debut Single - First Bloom (2023)." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "First Bloom là single ra mắt của Mira năm 2023 với ca khúc chủ đề cùng tên. Album mang sắc thái tươi mới, mộng mơ và giàu năng lượng tuổi trẻ; bản vật lý gồm photobook, hai photocard, sticker, giấy lyrics và CD.",
+    quote: "First Bloom — lưu giữ khởi đầu trong hành trình của MIRA."
   },
   {
     id: 13,
@@ -283,8 +283,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 photobook, 01 photocard, 01 bookmark, 01 giấy lyrics và 01 CD." },
       { label: "Phiên bản", value: "1st Mini Album - Summer in My Pocket (2024)." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Summer in My Pocket là mini album đầu tay của Mira, phát hành năm 2024 với ca khúc chủ đề Summer Diary. Concept mùa hè rực rỡ được thể hiện qua photobook, photocard, bookmark, giấy lyrics và CD đi kèm.",
+    quote: "Mang sắc màu Summer Diary vào bộ sưu tập của bạn."
   },
   {
     id: 14,
@@ -304,8 +304,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 photobook, 01 photocard, và 01 CD." },
       { label: "Phiên bản", value: "1st Mini Album - OUT OF FRAME (2025)." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "OUT OF FRAME là album của Rhea phát hành tháng 05/2025, với màu sắc âm nhạc và hình ảnh cá tính. Phiên bản vật lý gồm photobook, photocard và CD.",
+    quote: "OUT OF FRAME — một lát cắt cá tính của RHEA."
   },
   {
     id: 15,
@@ -325,8 +325,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 photobook, 01 photocard, và 01 CD." },
       { label: "Phiên bản", value: "Special Album - ECLIPSE (2025)." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "ECLIPSE là special album của Rhea, được giới thiệu với màu sắc âm nhạc mới và phong cách riêng. Bộ vật lý gồm photobook, photocard và CD.",
+    quote: "ECLIPSE lưu lại một dấu ấn âm nhạc của RHEA."
   },
    {
     id: 16,
@@ -346,8 +346,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 lightstick, 01 photocard, 01 dây strap." },
       { label: "Phiên bản", value: "Lightstick Official Kairo Ver 1." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Lightstick Official Kairo Ver 1 có thể đổi 16 màu đèn LED và kết nối Bluetooth để đồng bộ hiệu ứng theo nhạc tại concert. Bộ sản phẩm gồm lightstick, photocard và dây strap.",
+    quote: "Cùng sắc đèn KAIRO hòa vào không khí concert."
   },
   {
     id: 17,
@@ -367,8 +367,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 lightstick, 01 photocard, 01 dây strap." },
       { label: "Phiên bản", value: "Lightstick Official Mira Star Wand." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Mira Star Wand là lightstick tạo hình ngôi sao, kết hợp hiệu ứng kim tuyến và hộp đựng. Bộ sản phẩm còn có dây đeo cổ tay và photocard.",
+    quote: "Ngôi sao MIRA đồng hành trong những khoảnh khắc âm nhạc."
   },
   {
     id: 18,
@@ -388,8 +388,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 lightstick, 01 photocard, 01 dây strap." },
       { label: "Phiên bản", value: "Lightstick Official Rhea Eclipse Torch." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Eclipse Torch là lightstick của Rhea với tạo hình ngọn đuốc, đèn đổi màu cảm ứng và hỗ trợ kết nối không dây. Sản phẩm đi kèm photocard và dây strap.",
+    quote: "Eclipse Torch mang sắc thái RHEA đến những buổi diễn."
   },
   {
     id: 19,
@@ -409,8 +409,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 quần jogger" },
       { label: "Phiên bản", value: "Quần dài Jogger Kairo Streetwise." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Quần jogger Streetwise làm từ thun nỉ, có chữ Signature thêu bên hông và bo gấu. Thiết kế hướng đến phong cách streetwear năng động.",
+    quote: "Thoải mái vận động với phong cách streetwear của KAIRO."
   },
   {
     id: 20,
@@ -430,8 +430,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 quần short" },
       { label: "Phiên bản", value: "Quần short Unisex Rhea Vanta." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Quần short unisex Rhea Vanta sử dụng vải dù micro thoáng mát, cạp co giãn và phù hợp cho các hoạt động ngoài trời. Thiết kế mang tinh thần năng động của bộ sưu tập Vanta.",
+    quote: "Gọn nhẹ cho những ngày năng động cùng RHEA."
   },
   {
     id: 21,
@@ -451,8 +451,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 dây đeo thẻ" },
       { label: "Phiên bản", value: "Dây đeo thẻ Lanyard Kairo Tour." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Dây đeo thẻ Kairo Tour làm từ polyester in chuyển nhiệt, có móc kim loại xoay 360 độ. Thiết kế giúp bạn đeo thẻ bên mình và thao tác với móc thuận tiện hơn.",
+    quote: "Giữ thẻ cần thiết gọn bên mình cùng KAIRO Tour."
   },
   {
     id: 22,
@@ -472,8 +472,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 bộ photocard" },
       { label: "Phiên bản", value: "Bộ Photocard Độc Quyền Rhea (5 tấm)." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Bộ photocard gồm 5 tấm in ảnh selfie của Rhea, bo góc và cán mờ hai mặt để hạn chế trầy xước. Mỗi tấm có chữ ký in kim, phù hợp để lưu giữ hoặc bổ sung vào bộ sưu tập.",
+    quote: "Năm khung hình RHEA dành cho bộ sưu tập của bạn."
   },
   {
     id: 23,
@@ -493,8 +493,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 bộ photocard" },
       { label: "Phiên bản", value: "Bộ Photocard Độc Quyền Kairo (5 tấm)." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Bộ photocard gồm 5 tấm in ảnh selfie của Kairo, bo góc và cán mờ hai mặt để hạn chế trầy xước. Chữ ký in kim là điểm nhấn trên từng tấm card.",
+    quote: "Năm tấm photocard lưu giữ hình ảnh KAIRO."
   },
   {
     id: 24,
@@ -514,8 +514,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 bộ photocard" },
       { label: "Phiên bản", value: "Bộ Photocard Độc Quyền Mira (5 tấm)." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Bộ photocard gồm 5 tấm in ảnh selfie của Mira, bo góc và cán mờ hai mặt để hạn chế trầy xước. Mỗi tấm có chữ ký in kim, dành cho người hâm mộ muốn sưu tầm hình ảnh của Mira.",
+    quote: "Bổ sung năm khung hình MIRA vào bộ sưu tập."
   },
   {
     id: 25,
@@ -535,8 +535,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 ốp lưng" },
       { label: "Phiên bản", value: "Ốp lưng Phone Case Kairo Cyber." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Ốp lưng Kairo Cyber làm từ silicone dẻo với viền chống sốc và graphic Kairo in nổi ở mặt lưng. Thiết kế vừa bảo vệ điện thoại, vừa thể hiện dấu ấn của Kairo.",
+    quote: "Kairo Cyber — dấu ấn cá tính trên chiếc ốp hằng ngày."
   },
   {
     id: 26,
@@ -556,8 +556,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 pin cài áo" },
       { label: "Phiên bản", value: "Pin cài áo Kim Loại Mira Badge." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Mira Badge là pin cài áo bằng kim loại đúc, mạ niken và phủ lớp keo bảo vệ bề mặt. Bạn có thể cài huy hiệu lên balo, áo hoặc nón.",
+    quote: "Một điểm nhấn nhỏ mang dấu ấn MIRA."
   },
   {
     id: 27,
@@ -577,8 +577,8 @@ const PRODUCTS = [
       { label: "Thành phần", value: "01 túi đeo chéo" },
       { label: "Phiên bản", value: "Túi đeo chéo Mini Crossbody Rhea." }
     ],
-    intro: "Chưa cóa, đang làm...",
-    quote: "Khồng biết để gì..."
+    intro: "Túi Mini Crossbody của Rhea có chất liệu chống nước, nhiều ngăn khóa và logo thêu nổi ở mặt trước. Kiểu dáng nhỏ gọn giúp sắp xếp vật dụng cần thiết khi di chuyển.",
+    quote: "Gọn gàng và tiện mang theo trong những chuyến đi."
   },
 ];
 
@@ -690,6 +690,10 @@ function getFilteredProducts() {
 
   const keyword = normalizeText(searchInput?.value || "");
 
+  const smartQuery = window.OwniverseSearch?.parse(
+    searchInput?.value || ""
+);
+
   const selectedArtists = Array.from(
     document.querySelectorAll('input[name="artist"]:checked')
   ).map(input => input.value.toLowerCase());
@@ -707,11 +711,18 @@ function getFilteredProducts() {
   // Tìm kiếm và lọc sản phẩm
   let result = PRODUCTS.filter(function (product) {
     const searchable = normalizeText(product.name + " " + product.artist);
-    const matchesKeyword =
-      !keyword ||
-      keyword.split(/\s+/).every(function (word) {
-        return searchable.includes(word);
-      });
+
+    const matchesKeyword = smartQuery
+    ? window.OwniverseSearch.matchesProduct(
+        product,
+        smartQuery
+    )
+    : (
+        !keyword ||
+        keyword.split(/\s+/).every(function (word) {
+            return searchable.includes(word);
+        })
+    );
 
     const matchesArtist =
       selectedArtists.length === 0 ||

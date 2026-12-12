@@ -11,6 +11,24 @@ document.addEventListener("DOMContentLoaded", function () {
   const checkoutBtn = document.getElementById("cart-checkout");
   if (!layout || !list) return;
 
+  // FREE SHIPPING POLICY
+  const FREE_SHIPPING_THRESHOLD = 1000000;
+
+  const freeShippingMessage =
+    document.getElementById(
+      "cart-freeship-message"
+    );
+
+  const freeShippingProgress =
+    document.getElementById(
+      "cart-freeship-progress"
+    );
+
+  const freeShippingCurrent =
+    document.getElementById(
+      "cart-freeship-current"
+    );
+
   // HTML của một dòng sản phẩm
   function createCartItemHtml(item, product) {
     const name = escapeHtml(product.name);
@@ -33,6 +51,64 @@ document.addEventListener("DOMContentLoaded", function () {
         <p class="cart__item-total" aria-label="Thành tiền">${formatPrice(product.price * item.quantity)}</p>
         <button type="button" class="cart__item-remove" data-cart-action="remove" aria-label="Xóa ${name} khỏi giỏ hàng">Xóa</button>
       </li>`;
+  }
+
+  // Cập nhật tiến độ Freeship
+  function updateFreeShippingProgress() {
+
+    if (!freeShippingMessage ||
+        !freeShippingProgress ||
+        !freeShippingCurrent) {
+      return;
+    }
+
+    const subtotal = Math.max(
+      0,
+      Number(getCartTotal()) || 0
+    );
+
+    const target =
+      FREE_SHIPPING_THRESHOLD + 1;
+
+    const isFreeShipping =
+      subtotal > FREE_SHIPPING_THRESHOLD;
+
+    const remaining = Math.max(
+      0,
+      target - subtotal
+    );
+
+    freeShippingProgress.max = target;
+
+    freeShippingProgress.value = Math.min(
+      subtotal,
+      target
+    );
+
+    freeShippingCurrent.textContent =
+      formatPrice(subtotal);
+
+    if (isFreeShipping) {
+
+      freeShippingMessage.textContent =
+        "Giỏ hàng dự kiến đủ điều kiện " +
+        "miễn phí vận chuyển!";
+
+      freeShippingMessage.classList.add(
+        "is-qualified"
+      );
+
+    } else {
+
+      freeShippingMessage.textContent =
+        "Mua thêm " +
+        formatPrice(remaining) +
+        " để được miễn phí vận chuyển.";
+
+      freeShippingMessage.classList.remove(
+        "is-qualified"
+      );
+    }
   }
 
   // Vẽ lại toàn bộ trang giỏ hàng từ localStorage
@@ -61,6 +137,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     totalQty.textContent = getCartCount();
     totalPrice.textContent = formatPrice(getCartTotal());
+    updateFreeShippingProgress();
   }
 
   // Giữ vị trí focus cho người dùng bàn phím sau khi vẽ lại

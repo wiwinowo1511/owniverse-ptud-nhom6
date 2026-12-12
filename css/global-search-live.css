@@ -1,0 +1,81 @@
+/* Owniverse — chỉ định dạng vùng gợi ý, không sửa form đăng nhập. */
+.site-header .ow-live-results,
+.site-header .ow-live-status {
+  width: 100%; max-width: 1000px; margin-inline: auto; box-sizing: border-box;
+  font-family: Inter, system-ui, sans-serif;
+}
+.site-header .ow-live-status {
+  font-size: .8rem; color: #6b6379; margin-block: 10px 0; line-height: 1.5;
+}
+.site-header .ow-live-status:empty,
+.site-header .ow-live-results:empty { display: none; }
+.site-header .ow-live-results {
+  margin-top: 10px; padding: 14px; max-height: min(48vh, 390px); overflow-y: auto;
+  overscroll-behavior: contain; background: #171225; color: #f8f5ff;
+  border: 1px solid #55416e; border-radius: 16px; box-shadow: 0 10px 28px #0b071b28;
+}
+.site-header .ow-live-heading {
+  font-size: .75rem; color: #c4b5fd; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; margin: 10px 0 6px;
+}
+.site-header .ow-live-row {
+  display: flex; align-items: center; gap: 12px; color: #f8f5ff;
+  padding: 9px; border-radius: 10px; text-decoration: none; min-width: 0;
+}
+.site-header .ow-live-row:hover,
+.site-header .ow-live-row:focus-visible { background: #352650; outline: 2px solid #a78bfa; outline-offset: -2px; }
+.site-header .ow-live-thumb {
+  width: 54px; height: 54px; flex: 0 0 54px; background: #392c53; color: #ded1f9;
+  border-radius: 9px; display: grid; place-items: center; position: relative; overflow: hidden; font-size: .75rem;
+}
+.site-header .ow-live-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.site-header .ow-live-thumb.ow-live-artist { border-radius: 50%; font-size: 1.1rem; }
+.site-header .ow-live-info { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.site-header .ow-live-name { font-size: .9rem; color: #fff; line-height: 1.35; overflow-wrap: anywhere; }
+.site-header .ow-live-meta { font-size: .75rem; color: #c4bdd1; }
+.site-header .ow-live-price { color: #d5c5ff; font-size: .85rem; font-weight: 600; }
+.site-header .ow-live-arrow { color: #c4b5fd; font-size: 1.25rem; }
+.site-header .ow-live-all {
+  display: block; background: #6d28d9; color: #fff; text-decoration: none; text-align: center;
+  font-weight: 600; font-size: .85rem; padding: 12px; border-radius: 10px; margin-top: 10px;
+}
+.site-header .ow-live-all:hover, .site-header .ow-live-all:focus-visible { background: #7c3aed; outline: 2px solid #ddd6fe; }
+.site-header .ow-live-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.site-header .ow-live-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.site-header .ow-live-results .ow-live-chip,
+.site-header .ow-live-results .ow-live-clear {
+  display: inline-flex; width: auto; max-width: 100%; height: auto; min-height: 32px; flex: 0 0 auto;
+  padding: 6px 11px; margin: 0; border: 1px solid #655183; border-radius: 999px;
+  background: #302343; color: #f5edff; font: inherit; font-size: .78rem; cursor: pointer;
+  overflow-wrap: anywhere; white-space: normal; box-sizing: border-box;
+}
+.site-header .ow-live-results .ow-live-clear { background: transparent; border-color: transparent; color: #d4c3ff; }
+.site-header .ow-live-chip:focus-visible, .site-header .ow-live-clear:focus-visible { outline: 2px solid #ddd6fe; }
+@media (max-width: 600px) {
+  .site-header .ow-live-results { max-height: 42vh; padding: 8px; }
+  .site-header .ow-live-row { gap: 8px; padding: 7px; }
+  .site-header .ow-live-thumb { width: 44px; height: 44px; flex-basis: 44px; }
+}
+.site-header .ow-live-price-filter { color: #ddd6fe; font-size: .8rem; margin: 2px 0 10px; overflow-wrap: anywhere; }
+.site-header .ow-live-results .ow-live-correction { border-radius: 10px; text-align: left; color: #e9d5ff; margin: 4px 0; }
+
+/* Hoàn thiện trải nghiệm tìm kiếm, chỉ áp dụng trong vùng gợi ý. */
+.site-header .ow-live-highlight {
+  background: #e5d5ff;
+  color: #281543;
+  border-radius: 3px;
+  padding: 0 1px;
+  font-weight: inherit;
+}
+.site-header .ow-live-shortcut {
+  border-top: 1px solid #49375f;
+  margin: 14px 0 0;
+  padding-top: 9px;
+  font-size: .72rem;
+  color: #c4bdd1;
+  line-height: 1.4;
+}
+.site-header .ow-live-chips + .ow-live-heading { margin-top: 16px; }
+@media (pointer: coarse) {
+  .site-header .ow-live-shortcut { display: none; }
+}

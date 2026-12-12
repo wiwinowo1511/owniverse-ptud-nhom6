@@ -5551,6 +5551,78 @@ body {
   }
 }
 
+/* =====================================
+   GHN ORDER TRACKING
+   ===================================== */
+
+.ghn-tracking-status {
+    padding: 18px;
+    margin: 16px 0;
+    border: 1px solid rgba(34, 160, 107, 0.4);
+    border-radius: 8px;
+    background: rgba(34, 160, 107, 0.08);
+}
+
+.ghn-tracking-status p {
+    font-size: 11px;
+    letter-spacing: 1px;
+    margin: 0 0 8px;
+}
+
+.ghn-tracking-status strong {
+    display: block;
+    color: #22a06b;
+    font-size: 18px;
+    margin-bottom: 8px;
+}
+
+.ghn-tracking-status small {
+    display: block;
+    font-size: 12px;
+    opacity: 0.8;
+    line-height: 1.5;
+}
+
+.ghn-tracking-timeline {
+    list-style: none;
+    padding: 0 0 0 12px;
+    margin: 18px 0;
+}
+
+.ghn-tracking-event {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 0 24px 22px;
+    border-left: 2px solid rgba(128, 128, 128, 0.3);
+}
+
+.ghn-tracking-event::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: 3px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #22a06b;
+}
+
+.ghn-tracking-event strong {
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.ghn-tracking-event small {
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+.ghn-tracking-event:last-child {
+    padding-bottom: 0;
+    border-left-color: transparent;
+}
 main.account-page.container:not(.artist-account-page) {
   max-width: none;
   padding-inline: clamp(16px, 4vw, 72px);

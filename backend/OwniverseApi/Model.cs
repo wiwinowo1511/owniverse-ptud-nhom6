@@ -213,9 +213,21 @@ record ProductRequest(
 record VariantRequest(string? Sku, string? Name, int? Stock);
 record AddCartItemRequest(int? ProductId, int? VariantId, int? Quantity);
 record UpdateCartItemRequest(int? Quantity);
+
 record CreateOrderRequest(
-    string? ReceiverName, string? ReceiverPhone, string? ShippingAddress, string? Note,
-    string? CouponCode, List<CouponValidationItem>? Items = null);
+    string? ReceiverName,
+    string? ReceiverPhone,
+    string? ShippingAddress,
+    string? Note,
+    string? CouponCode,
+    List<CouponValidationItem>? Items = null,
+    ShippingQuoteRequest? Shipping = null,
+    decimal? ExpectedTotal = null,
+    decimal? ExpectedShippingFee = null,
+    string? PaymentMethod = null,
+    Guid? CheckoutRequestId = null
+);
+
 record CouponValidationRequest(string? CouponCode, List<CouponValidationItem>? Items);
 record AdminNewsArticleRequest(
     int? CategoryId,
