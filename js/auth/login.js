@@ -8,6 +8,33 @@ if (loginForm) {
   const submitButton = loginForm.querySelector('[type="submit"]');
   const submitButtonLabel = submitButton?.textContent.trim();
   const requiredRole = (document.body.dataset.loginRole || "").toLowerCase();
+  const rememberCheckbox = loginForm.querySelector("#rememberMe");
+  const REMEMBER_EMAIL_KEY = "owniverse-remembered-email";
+
+  try {
+    const rememberedEmail = localStorage.getItem(REMEMBER_EMAIL_KEY);
+
+    if (rememberedEmail) {
+      emailInput.value = rememberedEmail;
+      if (rememberCheckbox) rememberCheckbox.checked = true;
+    }
+  } catch {}
+
+  const syncFieldState = (input) => {
+    input?.closest(".form-group")?.classList.toggle("has-value", !!input.value);
+  };
+  const syncAllFieldStates = () => {
+    syncFieldState(emailInput);
+    syncFieldState(passwordInput);
+  };
+
+  [emailInput, passwordInput].forEach((input) => {
+    syncFieldState(input);
+    input?.addEventListener("input", () => syncFieldState(input));
+  });
+  window.addEventListener("load", syncAllFieldStates);
+  setTimeout(syncAllFieldStates, 300);
+  setTimeout(syncAllFieldStates, 1200);
 
   loginForm.addEventListener("submit", async function (event) {
     event.preventDefault();
@@ -27,6 +54,14 @@ if (loginForm) {
       return;
     }
 
+    try {
+      if (rememberCheckbox?.checked) {
+        localStorage.setItem(REMEMBER_EMAIL_KEY, email);
+      } else {
+        localStorage.removeItem(REMEMBER_EMAIL_KEY);
+      }
+    } catch {}
+
     if (submitButton) submitButton.disabled = true;
     if (submitButton) {
       submitButton.dataset.loading = "true";
@@ -36,7 +71,7 @@ if (loginForm) {
     loginForm.setAttribute("aria-busy", "true");
 
     try {
-      const user = await login(email, password);
+      const user = await login(email, password, rememberCheckbox?.checked || false);
       const role = String(user.role || "").toLowerCase();
 
       if (requiredRole && role !== requiredRole) {

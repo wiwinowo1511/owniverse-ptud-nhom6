@@ -1,6 +1,6 @@
-/* OWNIVERSE – Galaxy theme cho checkout & xác nhận đơn hàng
-   Nạp SAU css/pages/checkout.css để ghi đè. Chỉ đổi giao diện, không đổi bố cục dữ liệu. */
-.checkout-theme {
+/* OWNIVERSE – Galaxy theme cho checkout, xác nhận đơn hàng, giỏ hàng & auth
+   Nạp SAU css trang để ghi đè. Chỉ đổi giao diện, không đổi bố cục dữ liệu. */
+:is(.checkout-theme, .cart-theme, .auth-theme) {
   --ow-ink: #f3eeff;
   --ow-muted: #c3b8ec;
   --ow-lilac: #c4b5fd;
@@ -11,19 +11,19 @@
   background: #08071c;
 }
 /* Bảo vệ luồng JS: phần tử có [hidden] luôn ẩn dù CSS nào khác đặt display */
-.checkout-theme [hidden] { display: none !important; }
+:is(.checkout-theme, .cart-theme, .auth-theme) [hidden] { display: none !important; }
 
 /* ================= Nền thiên hà ================= */
-.checkout-theme .ow-galaxy-scene {
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-galaxy-scene {
   position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
   background: linear-gradient(180deg, #06051a 0%, #130f45 30%, #251d74 56%, #4332ab 78%, #221b62 100%);
 }
-.checkout-theme .ow-galaxy-space {
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-galaxy-space {
   position: absolute; inset: -35%;
   transform: rotate(var(--ow-rot, 0deg));
 }
-.checkout-theme .ow-galaxy-stars { position: absolute; inset: 0; width: 100%; height: 100%; }
-.checkout-theme .ow-galaxy-nebula {
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-galaxy-stars { position: absolute; inset: 0; width: 100%; height: 100%; }
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-galaxy-nebula {
   position: absolute; left: 18%; top: 12%; width: 55%; height: 60%;
   background:
     radial-gradient(closest-side at 50% 46%, rgba(255,244,255,.95), rgba(220,170,255,.6) 16%, transparent 42%),
@@ -32,20 +32,20 @@
     radial-gradient(22% 40% at 30% 18%, rgba(236,140,220,.35), transparent 70%);
   transform: rotate(-30deg); filter: blur(26px); mix-blend-mode: screen;
 }
-.checkout-theme .ow-galaxy-dust {
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-galaxy-dust {
   position: absolute; left: 30%; top: 24%; width: 20%; height: 28%;
   background: radial-gradient(30% 60% at 50% 50%, rgba(10,8,40,.55), transparent 70%);
   transform: rotate(-30deg); filter: blur(18px);
 }
-.checkout-theme .ow-galaxy-streak {
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-galaxy-streak {
   position: absolute; width: 160vw; height: 160vw; left: 62%; top: -20%; border-radius: 50%;
   border: 0; border-left: 3px solid rgba(150,165,255,.5); filter: blur(3px);
 }
-.checkout-theme .ow-galaxy-streak--second { left: 66%; border-left-width: 1px; opacity: .5; }
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-galaxy-streak--second { left: 66%; border-left-width: 1px; opacity: .5; }
 
 /* Hai lớp sao CSS phía sau canvas */
-.checkout-theme .ow-starfield { position: absolute; inset: 0; background-repeat: repeat; }
-.checkout-theme .ow-starfield--distant {
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-starfield { position: absolute; inset: 0; background-repeat: repeat; }
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-starfield--distant {
   background-image:
     radial-gradient(1px 1px at 20px 30px, #fff, transparent),
     radial-gradient(1px 1px at 130px 90px, #d9ccff, transparent),
@@ -55,7 +55,7 @@
   background-size: 240px 220px; opacity: .3;
   animation: ow-twinkle 4.2s ease-in-out infinite alternate-reverse;
 }
-.checkout-theme .ow-starfield--bright {
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-starfield--bright {
   background-image:
     radial-gradient(1.6px 1.6px at 60px 120px, #fff, transparent),
     radial-gradient(1.6px 1.6px at 310px 40px, #f5d0fe, transparent),
@@ -69,28 +69,28 @@
 }
 
 /* Hành tinh: khung luôn vuông → không méo */
-.checkout-theme .ow-horizon-planet {
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-horizon-planet {
   position: absolute; left: 50%; right: auto; top: auto; bottom: 12vh; margin: 0;
   width: clamp(200px, 32vw, 420px); height: auto; aspect-ratio: 1 / 1;
   max-width: none; min-height: 0; animation: none;
   transform: translate(-50%, var(--ow-rise, 0px));
 }
-.checkout-theme .ow-horizon-planet::before {
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-horizon-planet::before {
   content: ""; position: absolute; inset: -40%; border-radius: 50%;
   background: radial-gradient(circle, rgba(170,160,255,.55) 33%, rgba(130,110,255,.3) 38%,
     rgba(110,80,255,.14) 48%, rgba(90,60,230,.05) 60%, transparent 70%);
   animation: ow-pulse 5s ease-in-out infinite;
 }
-.checkout-theme .ow-planet {
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-planet {
   position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%;
   transform: none; animation: none; filter: none;
   box-shadow: -6px -4px 22px 2px rgba(200,195,255,.75), 0 0 70px 18px rgba(120,105,255,.55),
     0 0 170px 60px rgba(95,70,240,.3);
 }
-.checkout-theme .ow-planet-sparkles {
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-planet-sparkles {
   position: absolute; left: -70%; top: -70%; width: 240%; height: 240%; transform: none;
 }
-.checkout-theme .ow-galaxy-horizon {
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-galaxy-horizon {
   position: absolute; left: -25%; right: -25%; bottom: -44vh; height: 62vh; border-radius: 50%;
   transform: rotate(-4deg);
   background: radial-gradient(ellipse at 50% 0%, #ece7ff 0%, #9887f2 7%, #3d3199 32%, #140f3e 70%);
@@ -108,12 +108,12 @@
   transition: background-position .5s ease, transform .2s ease, box-shadow .25s ease;
 }
 /* checkout.css dùng !important cho nút Cập nhật trạng thái → ghi đè bằng !important có độ ưu tiên cao hơn */
-.checkout-theme .ow-payment-refresh,
-.checkout-theme .ow-payment-refresh:hover {
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-refresh,
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-refresh:hover {
   border-color: transparent !important; color: #fff !important;
   background: var(--ow-grad) 0% 50% / 170% 100% !important;
 }
-.checkout-theme .ow-payment-refresh:hover:not(:disabled) { background-position: 100% 50% !important; }
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-refresh:hover:not(:disabled) { background-position: 100% 50% !important; }
 
 .checkout-theme :is(.ow-place-order, .ow-confirm-button--primary, .ow-payment-refresh, #checkout-voucher-apply)::after {
   content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; z-index: -1;
@@ -134,7 +134,7 @@
   background: rgba(120,110,170,.35); box-shadow: none;
 }
 .checkout-theme :is(.ow-place-order, #checkout-voucher-apply):disabled::after { display: none; }
-.checkout-theme .ow-payment-refresh:disabled { cursor: progress; opacity: .75; }
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-refresh:disabled { cursor: progress; opacity: .75; }
 
 /* ================= Nút phụ ================= */
 .checkout-theme :is(.ow-confirm-button:not(.ow-confirm-button--primary), .ow-back-link, #payment-retry, .ow-copy-icon) {
@@ -146,8 +146,8 @@
   background: rgba(167,139,250,.18); border-color: var(--ow-lilac); color: #fff; transform: translateY(-1px);
   box-shadow: 0 0 0 1px rgba(196,181,253,.35), 0 10px 24px -12px rgba(139,92,246,.9);
 }
-.checkout-theme .ow-copy-icon svg { stroke: currentColor; fill: none; }
-.checkout-theme .ow-copy-icon:hover:not(:disabled) { color: var(--ow-pink); }
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-copy-icon svg { stroke: currentColor; fill: none; }
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-copy-icon:hover:not(:disabled) { color: var(--ow-pink); }
 
 /* Liên kết dạng chữ */
 .checkout-theme :is(.ow-link-button, .ow-notes-panel a, .ow-breadcrumb a) {
@@ -169,17 +169,17 @@
 }
 
 /* Lựa chọn phương thức thanh toán */
-.checkout-theme .ow-payment-option { cursor: pointer; transition: border-color .2s ease, background .2s ease, box-shadow .25s ease; }
-.checkout-theme .ow-payment-option input { accent-color: #a855f7; }
-.checkout-theme .ow-payment-option:hover { border-color: var(--ow-lilac); background: rgba(167,139,250,.1); }
-.checkout-theme .ow-payment-option:has(input:checked) {
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-option { cursor: pointer; transition: border-color .2s ease, background .2s ease, box-shadow .25s ease; }
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-option input { accent-color: #a855f7; }
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-option:hover { border-color: var(--ow-lilac); background: rgba(167,139,250,.1); }
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-option:has(input:checked) {
   border-color: var(--ow-lilac); background: rgba(139,92,246,.18);
   box-shadow: 0 0 0 1px rgba(196,181,253,.45), 0 0 26px -6px rgba(168,85,247,.7);
 }
-.checkout-theme .ow-payment-option:has(input:focus-visible) { outline: 2px solid var(--ow-focus); outline-offset: 3px; }
+:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-option:has(input:focus-visible) { outline: 2px solid var(--ow-focus); outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .checkout-theme .ow-horizon-planet::before,
-  .checkout-theme .ow-starfield { animation: none; }
+  :is(.checkout-theme, .cart-theme, .auth-theme) .ow-horizon-planet::before,
+  :is(.checkout-theme, .cart-theme, .auth-theme) .ow-starfield { animation: none; }
   .checkout-theme * { transition-duration: .01ms !important; }
 }

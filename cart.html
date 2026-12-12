@@ -31,12 +31,30 @@
   <link rel="stylesheet" href="css/pages/cart.css">
   <script src="js/cart/cart-common.js"></script>
   <link rel="stylesheet" href="css/pages/notifications.css">
+  <link rel="stylesheet" href="css/pages/galaxy-theme.css">
+  <link rel="stylesheet" href="css/pages/galaxy-pages.css">
   <script src="js/common/feedback.js"></script>
   <script src="js/auth/auth.js"></script>
   <script src="js/common/auth-guard.js"></script>
 </head>
 
-<body>
+<body class="cart-theme">
+<div class="ow-galaxy-scene" aria-hidden="true">
+  <div class="ow-galaxy-space" data-galaxy-space>
+    <canvas class="ow-galaxy-stars"></canvas>
+    <div class="ow-galaxy-nebula"></div>
+    <div class="ow-galaxy-dust"></div>
+    <div class="ow-galaxy-streak"></div>
+    <div class="ow-galaxy-streak ow-galaxy-streak--second"></div>
+    <div class="ow-starfield ow-starfield--distant"></div>
+    <div class="ow-starfield ow-starfield--bright"></div>
+  </div>
+  <div class="ow-horizon-planet">
+    <canvas class="ow-planet"></canvas>
+    <canvas class="ow-planet-sparkles"></canvas>
+  </div>
+  <div class="ow-galaxy-horizon"></div>
+</div>
 
 
   <header class="site-header">
@@ -281,6 +299,7 @@
     </div>
   </footer>
 
+  <script src="js/common/galaxy-background.js"></script>
   <script src="js/pages/products.js"></script>
   <script src="js/cart/cart-store.js"></script>
   <script src="js/pages/cart-page.js"></script>
