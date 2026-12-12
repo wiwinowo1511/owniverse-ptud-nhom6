@@ -123,6 +123,18 @@
     renderRules(valueOf(data, "rules"));
   }
 
+  function signalCommunityLoaded(id) {
+    const page = document.querySelector(".artist-community-content");
+    if (!page) return;
+    page.dataset.communityLoaded = "true";
+    if (Number.isSafeInteger(Number(id)) && Number(id) > 0) {
+      page.dataset.communityId = String(id);
+    }
+    page.dispatchEvent(new CustomEvent("community:loaded", {
+      detail: { communityId: id || null }
+    }));
+  }
+
   function renderMembers(members) {
     const list = document.querySelector("[data-community-members]");
     const status = document.querySelector("[data-members-status]");
@@ -464,6 +476,7 @@
       throw new Error("Cộng đồng không thuộc tài khoản nghệ sĩ đang đăng nhập.");
     }
     renderCommunity(detail);
+    signalCommunityLoaded(communityId);
     setStatus("[data-community-status]", "", false);
 
     try {
@@ -968,6 +981,7 @@
       if (event.key === "owniverse_community_posts_updated" && communityId) loadPosts(activeSection);
     });
     loadCommunity().catch(function (error) {
+      signalCommunityLoaded(null);
       setStatus("[data-community-status]", error.message || "Không thể tải cộng đồng.", true);
     });
   }

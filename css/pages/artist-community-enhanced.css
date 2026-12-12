@@ -31,13 +31,12 @@
 }
 
 [data-artist="rhea"] {
-  --ov-accent: #5ED0C0;
-  --ov-accent-deep: #18796D;
-  --ov-accent-tint: #E9F9F6;
-  --ov-accent-line: #BFEBE5;
-  --ov-glow: rgba(94, 208, 192, .4);
+  --ov-accent: #EF4F5F;        /* màu chính: nhãn đĩa, dải chữ, thanh tiến độ, nút trong popup */
+  --ov-accent-deep: #B3202F;   /* đỏ đậm: giá sản phẩm, thanh tiến độ */
+  --ov-accent-tint: #FEF0F1;   /* nền đỏ rất nhạt: rãnh đĩa, nhãn "Còn hàng" */
+  --ov-accent-line: #F9CDD1;   /* viền đỏ nhạt: viền đĩa, viền avatar */
+  --ov-glow: rgba(239, 79, 95, .4);  /* bóng đổ phát sáng quanh tab đang chọn */
 }
-
 @keyframes ov-spin {
   to { transform: rotate(360deg); }
 }

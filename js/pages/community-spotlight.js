@@ -103,12 +103,13 @@
         return;
       }
 
-      const nameEl = document.getElementById("community-name");
+      const nameEl = document.getElementById("community-name") ||
+        document.querySelector("[data-community-name]");
 
       function fromText() {
         const text = ((nameEl && nameEl.textContent) || "").trim();
 
-        if (!text || /^đang tải/i.test(text)) return null;
+        if (!text || /^đang tải/i.test(text) || /^cộng đồng nghệ sĩ$/i.test(text)) return null;
 
         const match = text.match(/kairo|mira|rhea/i);
 
@@ -215,7 +216,8 @@
     node.querySelector(".ov-close").addEventListener("click", close);
     node.querySelector(".ov-cta").addEventListener("click", () => {
       close();
-      const fanTab = document.getElementById("tab-fan");
+      const fanTab = document.getElementById("tab-fan") ||
+        document.querySelector('[data-community-tab="Fan"]');
       if (fanTab) {
         fanTab.click();
         fanTab.focus();
@@ -426,7 +428,8 @@
   }
 
   function injectTrigger() {
-    const host = document.querySelector(".community-profile-info");
+    const host = document.querySelector(".community-profile-info") ||
+      document.querySelector(".artist-community-summary-copy");
 
     if (!host || host.querySelector(".ov-spot-trigger")) return;
 
@@ -437,9 +440,12 @@
     button.appendChild(el("span", "", "Top tuần này"));
     button.addEventListener("click", open);
 
-    const count = host.querySelector(".community-member-count");
+    const triggerHost = host.querySelector("[data-spotlight-trigger]");
+    const count = host.querySelector(".community-member-count, [data-community-member-count]");
 
-    if (count) {
+    if (triggerHost) {
+      triggerHost.append(button);
+    } else if (count) {
       count.after(button);
     } else {
       host.appendChild(button);
@@ -615,7 +621,7 @@
   /* ---------- KHỞI TẠO ---------- */
 
   function init() {
-    main = document.querySelector(".artist-community-page");
+    main = document.querySelector(".artist-community-page, .artist-community-content");
 
     if (!main) return;
 

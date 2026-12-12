@@ -11,7 +11,7 @@
   position: relative;
   display: grid;
   min-height: 150px;
-  aspect-ratio: 5 / 1;
+  aspect-ratio: 5 / 2;
   place-items: center;
   overflow: hidden;
   background: linear-gradient(120deg, #eee5ff, #d9c8fb);
@@ -52,10 +52,13 @@
   font-weight: 700;
 }
 .artist-community-artist-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.artist-community-summary-copy { min-width: 0; flex: 1; }
+.artist-community-summary-copy { width: 100%; min-width: 0; flex: 1; }
 .artist-community-summary h2 { margin: 0 0 4px; color: #38265b; font: 700 20px/1.35 var(--font-heading, "Montserrat", sans-serif); }
 .artist-community-summary-copy > p { margin: 0 0 10px; color: var(--artist-panel-muted); font-size: 13px; }
-.artist-community-member-list { display: flex; flex-wrap: wrap; min-height: 34px; gap: 7px; }
+.artist-community-spotlight-actions { display: flex; width: 100%; margin: 0 0 10px; }
+.artist-community-spotlight-actions:empty { display: none; }
+.artist-community-spotlight-actions .ov-spot-trigger { margin: 0; }
+.artist-community-member-list { display: flex; width: 100%; min-width: 0; flex-wrap: wrap; min-height: 34px; gap: 7px; }
 .artist-community-member {
   display: inline-flex;
   min-height: 34px;
@@ -247,7 +250,7 @@
 @media (max-width: 700px) {
   .artist-community-layout { grid-template-columns: 1fr; }
   .artist-community-sidebar { grid-row: 1; }
-  .artist-community-cover { min-height: 125px; aspect-ratio: 3 / 1; }
+  .artist-community-cover { min-height: 125px; aspect-ratio: 5 / 2; }
   .artist-community-summary { padding-inline: 14px; }
   .artist-community-artist-avatar { flex-basis: 62px; width: 62px; height: 62px; }
   .artist-community-tabs { margin-inline: 12px; }
