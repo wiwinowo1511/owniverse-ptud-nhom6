@@ -742,9 +742,14 @@
   });
 
   let currentView = 'artists';
+  const viewKeys = new Set(['dashboard', 'products', 'categories', ...Object.keys(M)]);
   function show(name) {
-    currentView = M[name] ? name : 'artists';
-    Object.entries(M).forEach(([key, module]) => { module.root.hidden = key !== currentView; });
+    const route = String(name || '').toLowerCase().trim();
+    currentView = viewKeys.has(route) ? route : 'artists';
+    viewKeys.forEach(key => {
+      const section = document.getElementById(`view-${key}`);
+      if (section) section.hidden = key !== currentView;
+    });
     const names = {
       dashboard:'TỔNG QUAN', products:'SẢN PHẨM', categories:'DANH MỤC',
       artists:'NGHỆ SĨ', users:'NGƯỜI DÙNG', orders:'ĐƠN HÀNG',
@@ -757,13 +762,17 @@
       link.classList.toggle('is-active', active);
       if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
     });
-    const viewSearch = $('[data-search]', M[currentView].root);
+    const module = M[currentView];
+    const viewSearch = module
+      ? $('[data-search]', module.root)
+      : currentView === 'products' ? $('#ow-p-search')
+        : currentView === 'categories' ? $('#ow-c-search') : null;
     $('#quick-search').value = viewSearch ? viewSearch.value : '';
   }
 
   $('#admin-sidebar').addEventListener('click', event => {
     const link = event.target.closest('a[data-view]');
-    if (!link || !M[link.dataset.view] || event.button !== 0 ||
+    if (!link || !viewKeys.has(link.dataset.view) || event.button !== 0 ||
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     const route = link.dataset.view;
@@ -861,10 +870,19 @@
   });
   $('#btn-alert').addEventListener('click', () => toast('Chưa có thông báo mới.'));
   $('#quick-search').addEventListener('input', event => {
-    const search = $('[data-search]', M[currentView].root);
+    const module = M[currentView];
+    const search = module
+      ? $('[data-search]', module.root)
+      : currentView === 'products' ? $('#ow-p-search')
+        : currentView === 'categories' ? $('#ow-c-search') : null;
+    if (!search) return;
     search.value = event.target.value;
-    M[currentView].page = 1;
-    render(M[currentView]);
+    if (module) {
+      module.page = 1;
+      render(module);
+    } else {
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    }
   });
 
   async function start() {
