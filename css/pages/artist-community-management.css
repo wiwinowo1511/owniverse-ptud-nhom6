@@ -166,14 +166,29 @@
 .artist-community-post-media img,
 .artist-community-post-media video { display: block; width: 100%; max-height: 520px; object-fit: contain; background: #ece9f1; }
 .artist-community-post-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #f0eaf5; }
-.artist-community-post-stats { display: flex; flex-wrap: wrap; gap: 12px; }
-.artist-community-post-stats button,
-.artist-community-post-actions button { padding: 4px 0; border: 0; background: transparent; color: #6f647e; font: inherit; font-size: 12px; cursor: pointer; }
-.artist-community-post-stats button:hover,
-.artist-community-post-actions button:hover { color: #7547c8; }
-.artist-community-post-stats [data-post-likes] { color: #7547c8; font-weight: 700; }
-.artist-community-post-actions { display: flex; gap: 14px; }
+.artist-community-post-actions button { display: inline-flex; min-width: 34px; min-height: 32px; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; border: 0; border-radius: 8px; background: transparent; color: #6f647e; font: inherit; font-size: 12px; cursor: pointer; }
+.artist-community-post-actions button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.artist-community-post-actions button span { min-width: 1ch; color: inherit; font-variant-numeric: tabular-nums; }
+.artist-community-post-actions button:hover { background: #f5f0fb; color: #7547c8; }
+.artist-community-post-actions { display: flex; width: 100%; gap: 10px; }
 .artist-community-post-actions button.is-liked { color: #7547c8; font-weight: 700; }
+.artist-community-post-actions button.is-liked svg { fill: #e5dbff; }
+.artist-community-post-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.artist-community-post-actions button:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+.artist-community-shared-post { margin: 0 0 12px; padding: 12px; border: 1px solid #e8e0f1; border-radius: 12px; background: #fcfbfe; }
+.artist-community-shared-post-header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 7px; }
+.artist-community-shared-post-header strong { color: #514366; font-size: 12px; }
+.artist-community-shared-post-header time { color: #897e99; font-size: 11px; }
+.artist-community-shared-post > p { margin: 0 0 10px; color: #44394f; font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.artist-community-shared-post-media { margin-top: 8px; }
+.artist-community-shared-post-media img,
+.artist-community-shared-post-media video { max-height: 360px; }
+.artist-community-share-preview { display: grid; gap: 8px; padding: 12px; border: 1px solid #e8e0f1; border-radius: 12px; background: #fcfbfe; }
+.artist-community-share-preview > strong { display: block; margin-bottom: 6px; color: #514366; font-size: 13px; }
+.artist-community-share-preview > p { margin: 0; color: #62566f; white-space: pre-wrap; overflow-wrap: anywhere; }
+.artist-community-share-preview-media { margin-top: 10px; }
+.artist-community-share-preview-media img,
+.artist-community-share-preview-media video { max-height: 220px; }
 .artist-community-comments { display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #f0eaf5; }
 .artist-community-comment-list { display: grid; gap: 8px; }
 .artist-community-comment { padding: 9px 11px; border-radius: 10px; background: #faf8fc; }

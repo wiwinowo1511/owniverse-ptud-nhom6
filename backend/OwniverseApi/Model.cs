@@ -277,6 +277,7 @@ public class Community
 public record CommunityMember(int CommunityId, int UserId);
 
 record CommunityPostRequest(string? Section, string? Content, List<CommunityMediaRequest>? Media);
+record ArtistPostShareRequest(string? Caption);
 public record CommunityMediaRequest(string? MediaType, string? MediaUrl);
 record CommunityCommentRequest(string? Content, int? ParentCommentId);
 record CommunityStatusRequest(string? Status);
@@ -298,9 +299,22 @@ public class CommunityPostView
     public int CommentCount { get; set; }
     public bool LikedByMe { get; set; }
     public List<CommunityMediaView> Media { get; set; } = new();
+    public int? SharedPostId { get; set; }
+    public CommunitySharedPostView? SharedPost { get; set; }
 }
 
 public record CommunityMediaView(int MediaId, string MediaType, string MediaUrl, int SortOrder);
+
+public sealed class CommunitySharedPostView
+{
+    public int PostId { get; set; }
+    public int AuthorId { get; set; }
+    public string AuthorName { get; set; } = "";
+    public string Section { get; set; } = "";
+    public string? Content { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public List<CommunityMediaView> Media { get; set; } = new();
+}
 
 
 public record CommunityCommentView(

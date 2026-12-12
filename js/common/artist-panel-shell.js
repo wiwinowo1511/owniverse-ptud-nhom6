@@ -108,6 +108,28 @@
       });
     }
 
+    const accountMenu = document.querySelector("[data-artist-account-menu]");
+    if (accountMenu) {
+      const accountSummary = accountMenu.querySelector("summary");
+      accountMenu.addEventListener("toggle", function () {
+        accountSummary.setAttribute("aria-expanded", String(accountMenu.open));
+      });
+      accountMenu.querySelectorAll("nav a").forEach(function (link) {
+        if (new URL(link.href).pathname === window.location.pathname) {
+          link.setAttribute("aria-current", "page");
+        }
+      });
+      document.addEventListener("pointerdown", function (event) {
+        if (accountMenu.open && !accountMenu.contains(event.target)) accountMenu.open = false;
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && accountMenu.open) {
+          accountMenu.open = false;
+          accountSummary.focus();
+        }
+      });
+    }
+
     const searchForm = document.querySelector("[data-panel-search]");
     if (searchForm) {
       searchForm.addEventListener("submit", function (event) {
@@ -117,8 +139,8 @@
       });
     }
 
-    const logoutButton = document.querySelector("[data-artist-logout]");
-    if (logoutButton) {
+    const logoutButtons = document.querySelectorAll("[data-artist-logout]");
+    if (logoutButtons.length > 0) {
       const logoutDialog = document.createElement("dialog");
       logoutDialog.className = "artist-logout-dialog";
       logoutDialog.setAttribute("aria-labelledby", "artist-logout-dialog-message");
@@ -134,6 +156,7 @@
 
       const cancelLogoutButton = logoutDialog.querySelector("[data-artist-logout-cancel]");
       const confirmLogoutButton = logoutDialog.querySelector("[data-artist-logout-confirm]");
+      let logoutTrigger = null;
 
       cancelLogoutButton.addEventListener("click", function () {
         logoutDialog.close("cancel");
@@ -145,15 +168,21 @@
 
       logoutDialog.addEventListener("close", function () {
         if (logoutDialog.returnValue !== "logout") {
-          logoutButton.disabled = false;
-          logoutButton.focus();
+          if (logoutTrigger) {
+            logoutTrigger.disabled = false;
+            logoutTrigger.focus();
+          }
         }
+        logoutTrigger = null;
       });
 
-      logoutButton.addEventListener("click", function () {
-        logoutButton.disabled = true;
-        logoutDialog.showModal();
-        cancelLogoutButton.focus();
+      logoutButtons.forEach(function (logoutButton) {
+        logoutButton.addEventListener("click", function () {
+          logoutTrigger = logoutButton;
+          logoutButton.disabled = true;
+          logoutDialog.showModal();
+          cancelLogoutButton.focus();
+        });
       });
 
       confirmLogoutButton.addEventListener("click", async function () {

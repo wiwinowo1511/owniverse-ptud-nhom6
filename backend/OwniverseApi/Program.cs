@@ -1547,6 +1547,30 @@ app.MapPut("/api/posts/{postId:int}/status", async (int postId, HttpContext ctx,
     ctx.Items["SkipApiStateSave"] = true;
     return Results.Ok(new { status = req.Status });
 });
+app.MapPost("/api/posts/{postId:int}/repost", async (int postId, HttpContext ctx, ArtistPostShareRequest req) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+    if (user is null) return Msg(401, "Bạn chưa đăng nhập");
+    if (user.Role != Roles.Artist) return Msg(403, "Chỉ nghệ sĩ mới có thể chia sẻ bài viết lên trang nghệ sĩ");
+
+    var permission = await communityRepository.GetPostPermissionAsync(postId, ctx.RequestAborted);
+    if (permission.Status != "Visible" || permission.CommunityId is null)
+        return Msg(404, "Không tìm thấy bài viết");
+    if (!await communityRepository.IsCommunityActiveAsync(permission.CommunityId.Value, ctx.RequestAborted))
+        return Msg(404, "Không tìm thấy cộng đồng");
+    if (permission.Section != "Fan")
+        return Msg(400, "Chỉ có thể chia sẻ bài viết của cộng đồng Fan");
+    if (await communityRepository.GetMemberArtistOwnerAsync(permission.CommunityId.Value, ctx.RequestAborted) != user.Id)
+        return Msg(403, "Bạn chỉ có thể chia sẻ bài viết trong cộng đồng nghệ sĩ của mình");
+
+    var caption = req.Caption?.Trim();
+    if (caption?.Length > 5000) return Msg(400, "Caption tối đa 5000 ký tự");
+    var repostId = await communityRepository.CreateArtistRepostAsync(postId, user.Id, caption, ctx.RequestAborted);
+    if (repostId is null) return Msg(404, "Bài viết không còn khả dụng để chia sẻ");
+
+    ctx.Items["SkipApiStateSave"] = true;
+    return Results.Created($"/api/posts/{repostId}", new { postId = repostId });
+});
 app.MapPost("/api/posts/{postId:int}/share", async (int postId, HttpContext ctx) =>
 {
     var user = await GetCurrentUserFromDatabaseAsync(ctx);

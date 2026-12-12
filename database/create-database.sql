@@ -479,6 +479,7 @@ CREATE TABLE dbo.Posts (
     AuthorId     INT               NOT NULL,
     Section      VARCHAR(10)       NOT NULL,   -- Artist | Fan
     Content      NVARCHAR(MAX)     NULL,       -- app kiểm tra phải có chữ hoặc media
+    SharedPostId INT               NULL,
     IsPinned     BIT               NOT NULL CONSTRAINT DF_Posts_IsPinned DEFAULT 0,
     PinnedAt     DATETIME2         NULL,
     Status       VARCHAR(20)       NOT NULL CONSTRAINT DF_Posts_Status DEFAULT 'Visible',
@@ -488,7 +489,9 @@ CREATE TABLE dbo.Posts (
     CONSTRAINT CK_Posts_Section CHECK (Section IN ('Artist','Fan')),
     CONSTRAINT CK_Posts_Status CHECK (Status IN ('Visible','Hidden','Deleted')),
     CONSTRAINT FK_Posts_Communities FOREIGN KEY (CommunityId) REFERENCES dbo.Communities (CommunityId),
-    CONSTRAINT FK_Posts_Users FOREIGN KEY (AuthorId) REFERENCES dbo.Users (UserId)
+    CONSTRAINT FK_Posts_Users FOREIGN KEY (AuthorId) REFERENCES dbo.Users (UserId),
+    CONSTRAINT FK_Posts_SharedPost FOREIGN KEY (SharedPostId)
+        REFERENCES dbo.Posts (PostId) ON DELETE SET NULL
 );
 GO
 
@@ -650,6 +653,8 @@ CREATE INDEX IX_CommunityMembers_UserId ON dbo.CommunityMembers (UserId);
 CREATE INDEX IX_Posts_Community_Section_Pinned_Created
     ON dbo.Posts (CommunityId, Section, IsPinned, CreatedAt DESC);
 CREATE INDEX IX_Posts_AuthorId ON dbo.Posts (AuthorId);
+CREATE INDEX IX_Posts_SharedPostId ON dbo.Posts (SharedPostId)
+    WHERE SharedPostId IS NOT NULL;
 CREATE INDEX IX_PostMedia_PostId ON dbo.PostMedia (PostId);
 CREATE INDEX IX_PostLikes_UserId ON dbo.PostLikes (UserId);
 CREATE INDEX IX_PostShares_PostId ON dbo.PostShares (PostId);

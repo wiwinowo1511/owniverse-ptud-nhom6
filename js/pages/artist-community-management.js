@@ -9,6 +9,7 @@
   let activePosts = [];
   let searchQuery = "";
   let editingPost = null;
+  let sharingPost = null;
   let previewRules = [];
   let requestedPostId = null;
   let requestedCommentId = null;
@@ -278,30 +279,47 @@
       header.appendChild(menu);
     }
 
-    const content = document.createElement("p");
-    content.className = "artist-community-post-content";
-    content.textContent = String(valueOf(post, "content") || "");
-    card.append(header, content);
+    card.appendChild(header);
+    const contentText = String(valueOf(post, "content") || "").trim();
+    if (contentText) {
+      const content = document.createElement("p");
+      content.className = "artist-community-post-content";
+      content.textContent = contentText;
+      card.appendChild(content);
+    }
+
+    const sharedPost = valueOf(post, "sharedPost");
+    if (sharedPost) {
+      const sharedCard = document.createElement("blockquote");
+      sharedCard.className = "artist-community-shared-post";
+      const sharedAuthor = document.createElement("strong");
+      sharedAuthor.textContent = String(valueOf(sharedPost, "authorName") || "Thành viên");
+      const sharedDate = document.createElement("time");
+      sharedDate.dateTime = String(valueOf(sharedPost, "createdAt") || "");
+      sharedDate.textContent = formatDate(valueOf(sharedPost, "createdAt"));
+      const sharedHeader = document.createElement("div");
+      sharedHeader.className = "artist-community-shared-post-header";
+      sharedHeader.append(sharedAuthor, sharedDate);
+      sharedCard.appendChild(sharedHeader);
+      const sharedContentText = String(valueOf(sharedPost, "content") || "").trim();
+      if (sharedContentText) {
+        const sharedContent = document.createElement("p");
+        sharedContent.textContent = sharedContentText;
+        sharedCard.appendChild(sharedContent);
+      }
+      const sharedMedia = renderPostMedia(sharedPost);
+      if (sharedMedia.childElementCount > 0) {
+        sharedMedia.classList.add("artist-community-shared-post-media");
+        sharedCard.appendChild(sharedMedia);
+      }
+      card.appendChild(sharedCard);
+    }
 
     const media = renderPostMedia(post);
     if (media.childElementCount > 0) card.appendChild(media);
 
     const footer = document.createElement("footer");
     footer.className = "artist-community-post-footer";
-    const stats = document.createElement("div");
-    stats.className = "artist-community-post-stats";
-    const likes = document.createElement("button");
-    likes.type = "button";
-    likes.disabled = isDemo;
-    likes.dataset.postLikes = String(postId);
-    likes.textContent = "♥ " + formatCount(valueOf(post, "likeCount")) + " lượt thích";
-    const commentsCount = document.createElement("button");
-    commentsCount.type = "button";
-    commentsCount.disabled = isDemo;
-    commentsCount.dataset.commentsToggle = String(postId);
-    commentsCount.textContent = formatCount(valueOf(post, "commentCount")) + " bình luận";
-    stats.append(likes, commentsCount);
-
     const actions = document.createElement("div");
     actions.className = "artist-community-post-actions";
     const likeButton = document.createElement("button");
@@ -310,14 +328,29 @@
     likeButton.dataset.postLike = String(postId);
     likeButton.setAttribute("aria-pressed", String(Boolean(valueOf(post, "likedByMe"))));
     likeButton.classList.toggle("is-liked", Boolean(valueOf(post, "likedByMe")));
-    likeButton.textContent = Boolean(valueOf(post, "likedByMe")) ? "♥ Đã thích" : "♥ Thích";
+    const likeCount = formatCount(valueOf(post, "likeCount"));
+    likeButton.setAttribute("aria-label", (Boolean(valueOf(post, "likedByMe")) ? "Bỏ thích" : "Thích") + ", " + likeCount + " lượt");
+    likeButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg><span data-like-count>' + likeCount + "</span>";
     const commentButton = document.createElement("button");
     commentButton.type = "button";
     commentButton.disabled = isDemo;
     commentButton.dataset.commentsToggle = String(postId);
-    commentButton.textContent = "Bình luận";
+    const commentCount = formatCount(valueOf(post, "commentCount"));
+    commentButton.setAttribute("aria-label", "Bình luận, " + commentCount + " bình luận");
+    commentButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-4.5A8.5 8.5 0 1 1 21 11.5Z"/></svg><span data-comment-count>' + commentCount + "</span>";
+    const isFanPost = section.toLowerCase() === "fan";
     actions.append(likeButton, commentButton);
-    footer.append(stats, actions);
+    if (isFanPost) {
+      const shareButton = document.createElement("button");
+      shareButton.type = "button";
+      shareButton.disabled = isDemo;
+      shareButton.dataset.postShare = String(postId);
+      shareButton.setAttribute("aria-label", "Chia sẻ lên trang nghệ sĩ");
+      shareButton.title = "Chia sẻ lên trang nghệ sĩ";
+      shareButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.5 6.6-4M8.7 13.5l6.6 4"/></svg>';
+      actions.appendChild(shareButton);
+    }
+    footer.appendChild(actions);
     card.appendChild(footer);
 
     const comments = document.createElement("section");
@@ -538,6 +571,13 @@
         auth: true,
         body: { content: input.value.trim(), parentCommentId: null }
       });
+      const post = activePosts.find(function (item) { return String(valueOf(item, "postId")) === String(postId); });
+      const count = Number(valueOf(post, "commentCount")) || 0;
+      const countLabel = formatCount(count + 1);
+      const countNode = card.querySelector("[data-comment-count]");
+      if (countNode) countNode.textContent = countLabel;
+      const commentButton = card.querySelector("[data-comments-toggle]");
+      if (commentButton) commentButton.setAttribute("aria-label", "Bình luận, " + countLabel + " bình luận");
       input.value = "";
       const panel = card.querySelector("[data-comments-panel]");
       panel.dataset.loaded = "";
@@ -551,6 +591,57 @@
     } finally {
       button.disabled = false;
     }
+  }
+
+  function openRepostDialog(post) {
+    sharingPost = post;
+    const dialog = document.querySelector("#post-share-dialog");
+    setStatus("[data-repost-status]", "", false);
+    const artistName = String(valueOf(currentArtist, "name") || "trang nghệ sĩ");
+    const sharedAuthor = String(valueOf(post, "authorName") || "Thành viên");
+    const sharedContent = String(valueOf(post, "content") || "").trim();
+    document.querySelector("[data-repost-dialog-title]").textContent = "Chia sẻ lên trang " + artistName;
+    document.querySelector("[data-repost-caption]").value = "";
+    document.querySelector("[data-repost-source-author]").textContent = sharedAuthor;
+    document.querySelector("[data-repost-source-content]").textContent = sharedContent || "Bài viết có nội dung đa phương tiện.";
+    const sourceMedia = document.querySelector("[data-repost-source-media]");
+    sourceMedia.replaceChildren();
+    const media = renderPostMedia(post);
+    if (media.childElementCount > 0) {
+      media.classList.add("artist-community-share-preview-media");
+      sourceMedia.appendChild(media);
+    }
+    dialog.showModal();
+  }
+
+  async function submitRepost(event) {
+    event.preventDefault();
+    if (!sharingPost) return;
+    const postId = valueOf(sharingPost, "postId");
+    const dialog = document.querySelector("#post-share-dialog");
+    const submit = dialog.querySelector('[type="submit"]');
+    submit.disabled = true;
+    try {
+      await apiRequest("/api/posts/" + encodeURIComponent(postId) + "/repost", {
+        method: "POST",
+        auth: true,
+        body: { caption: document.querySelector("[data-repost-caption]").value.trim() }
+      });
+      dialog.close();
+      sharingPost = null;
+      await activateTab("Artist");
+      setStatus("[data-feed-status]", "Đã chia sẻ bài viết lên trang nghệ sĩ.", false);
+    } catch (error) {
+      setStatus("[data-repost-status]", error.message || "Không thể chia sẻ bài viết.", true);
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
+  function sharePost(postId) {
+    const post = activePosts.find(function (item) { return String(valueOf(item, "postId")) === String(postId); });
+    if (!post || String(valueOf(post, "section") || "").toLowerCase() !== "fan") return;
+    openRepostDialog(post);
   }
 
   function openPostEditor(post) {
@@ -791,7 +882,7 @@
     document.querySelectorAll("[data-posts-panel]").forEach(function (panel) {
       panel.hidden = panel.dataset.postsPanel !== section;
     });
-    loadPosts(section);
+    return loadPosts(section);
   }
 
   function init() {
@@ -829,12 +920,18 @@
       setStatus("[data-create-post-status]", "", false);
     });
     document.querySelector("[data-post-edit-form]").addEventListener("submit", saveEditedPost);
+    document.querySelector("[data-post-share-form]").addEventListener("submit", submitRepost);
     document.querySelector("[data-community-edit-form]").addEventListener("submit", applyCommunityPreview);
     document.querySelector("[data-close-editor]").addEventListener("click", function () {
       document.querySelector("#community-edit-dialog").close();
     });
     document.querySelector("[data-close-post-editor]").addEventListener("click", function () {
       document.querySelector("#post-edit-dialog").close();
+    });
+    document.querySelector("[data-close-post-share]").addEventListener("click", function () {
+      document.querySelector("#post-share-dialog").close();
+      setStatus("[data-repost-status]", "", false);
+      sharingPost = null;
     });
     document.querySelector("[data-edit-about]").addEventListener("click", function () { openCommunityEditor("description"); });
     document.querySelector("[data-edit-rules]").addEventListener("click", function () { openCommunityEditor("rules"); });
@@ -843,17 +940,14 @@
     document.querySelectorAll("[data-community-posts], [data-artist-posts]").forEach(function (list) {
       list.addEventListener("click", function (event) {
         const likeButton = event.target.closest("[data-post-like]");
-        const likesButton = event.target.closest("[data-post-likes]");
         const commentsButton = event.target.closest("[data-comments-toggle]");
+        const shareButton = event.target.closest("[data-post-share]");
         if (likeButton) {
           setPostLike(likeButton.dataset.postLike);
-        } else if (likesButton) {
-          showAppMessage("API hiện chưa có danh sách tài khoản đã thích bài viết.", {
-            type: "warning",
-            title: "Chưa có danh sách lượt thích"
-          });
         } else if (commentsButton) {
           toggleComments(commentsButton.dataset.commentsToggle, commentsButton.closest(".artist-community-post"));
+        } else if (shareButton) {
+          sharePost(shareButton.dataset.postShare);
         } else {
           handlePostAction(event);
         }

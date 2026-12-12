@@ -473,6 +473,7 @@ CREATE TABLE public.Posts (
     AuthorId     INT               NOT NULL,
     Section      VARCHAR(10)       NOT NULL,   -- Artist | Fan
     Content      TEXT     NULL,       -- app kiểm tra phải có chữ hoặc media
+    SharedPostId INT               NULL,
     IsPinned     BOOLEAN               NOT NULL DEFAULT FALSE,
     PinnedAt     TIMESTAMP WITH TIME ZONE         NULL,
     Status       VARCHAR(20)       NOT NULL DEFAULT 'Visible',
@@ -482,7 +483,9 @@ CREATE TABLE public.Posts (
     CONSTRAINT CK_Posts_Section CHECK (Section IN ('Artist','Fan')),
     CONSTRAINT CK_Posts_Status CHECK (Status IN ('Visible','Hidden','Deleted')),
     CONSTRAINT FK_Posts_Communities FOREIGN KEY (CommunityId) REFERENCES public.Communities (CommunityId),
-    CONSTRAINT FK_Posts_Users FOREIGN KEY (AuthorId) REFERENCES public.Users (UserId)
+    CONSTRAINT FK_Posts_Users FOREIGN KEY (AuthorId) REFERENCES public.Users (UserId),
+    CONSTRAINT FK_Posts_SharedPost FOREIGN KEY (SharedPostId)
+        REFERENCES public.Posts (PostId) ON DELETE SET NULL
 );
 
 CREATE TABLE public.PostMedia (
@@ -637,6 +640,8 @@ CREATE INDEX IX_CommunityMembers_UserId ON public.CommunityMembers (UserId);
 CREATE INDEX IX_Posts_Community_Section_Pinned_Created
     ON public.Posts (CommunityId, Section, IsPinned, CreatedAt DESC);
 CREATE INDEX IX_Posts_AuthorId ON public.Posts (AuthorId);
+CREATE INDEX IX_Posts_SharedPostId ON public.Posts (SharedPostId)
+    WHERE SharedPostId IS NOT NULL;
 CREATE INDEX IX_PostMedia_PostId ON public.PostMedia (PostId);
 CREATE INDEX IX_PostLikes_UserId ON public.PostLikes (UserId);
 CREATE INDEX IX_PostShares_PostId ON public.PostShares (PostId);

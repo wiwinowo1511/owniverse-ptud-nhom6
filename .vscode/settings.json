@@ -1,5 +1,6 @@
 {
     "Codegeex.GenerationPreference": "automatic",
     "Codegeex.SidebarUI.LanguagePreference": "English",
-    "Codegeex.RepoIndex": true
+    "Codegeex.RepoIndex": true,
+    "livePreview.portNumber": 5500
 }

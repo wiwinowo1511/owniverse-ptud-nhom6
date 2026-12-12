@@ -192,18 +192,40 @@
   display: flex;
   align-items: center;
   gap: 18px;
-  min-height: 68px;
-  padding: 10px clamp(18px, 3vw, 36px);
+  width: 100%;
+  min-height: 72px;
+  padding: 14px clamp(20px, 3vw, 32px);
   border-bottom: 1px solid var(--artist-panel-border);
   background: rgba(255,255,255,.97);
 }
-.artist-panel-header h1 { flex: 0 0 auto; color: #313a4b; font: 700 16px/1.3 var(--font-heading, "Montserrat", sans-serif); }
+.artist-panel-header h1 { flex: 0 0 auto; color: #313a4b; font: 700 15px/1.3 var(--font-heading, "Montserrat", sans-serif); letter-spacing: .04em; }
 .artist-panel-search { display: flex; width: min(100%, 330px); min-width: 150px; height: 38px; margin-left: auto; }
 .artist-panel-search input { width: 100%; min-width: 0; padding: 0 12px; border: 1px solid var(--artist-panel-border); border-right: 0; border-radius: 7px 0 0 7px; color: var(--artist-panel-text); background: #fff; font-size: 12px; }
 .artist-panel-search button { width: 42px; border: 1px solid var(--artist-panel-border); border-radius: 0 7px 7px 0; background: #f1f2f5; color: #454e60; font-size: 20px; cursor: pointer; }
 .artist-panel-header-actions { display: flex; align-items: center; gap: 12px; }
 .artist-panel-header-name { max-width: 130px; overflow: hidden; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .artist-panel-header-initials { width: 34px; height: 34px; flex-basis: 34px; border-radius: 50%; }
+.artist-panel-account-menu { position: relative; }
+.artist-panel-account-menu > summary { display: inline-flex; min-height: 44px; align-items: center; gap: 9px; padding: 3px 4px 3px 10px; border: 1px solid transparent; border-radius: 12px; color: var(--artist-panel-text); cursor: pointer; list-style: none; }
+.artist-panel-account-menu > summary::-webkit-details-marker { display: none; }
+.artist-panel-account-menu > summary:hover,
+.artist-panel-account-menu[open] > summary { border-color: #e8def6; background: #faf7ff; }
+.artist-panel-account-menu > summary > svg { width: 15px; height: 15px; flex: 0 0 15px; color: #81758e; transition: transform .16s ease; }
+.artist-panel-account-menu[open] > summary > svg { transform: rotate(180deg); }
+.artist-panel-account-menu__panel { position: absolute; top: calc(100% + 10px); right: 0; z-index: 40; width: min(300px, calc(100vw - 24px)); padding: 8px; overflow: hidden; border: 1px solid #e8e0f1; border-radius: 15px; background: #fff; box-shadow: 0 16px 40px rgba(43, 26, 65, .18); }
+.artist-panel-account-menu__identity { display: flex; align-items: center; gap: 11px; margin: -8px -8px 7px; padding: 15px 14px; background: linear-gradient(130deg, #261238, #7040a6); color: #fff; }
+.artist-panel-account-menu__avatar { display: grid; flex: 0 0 38px; width: 38px; height: 38px; place-items: center; border-radius: 50%; background: #ead9ff; color: #60368f; font-size: 12px; font-weight: 700; }
+.artist-panel-account-menu__identity > span:last-child { display: grid; min-width: 0; gap: 3px; }
+.artist-panel-account-menu__identity strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.artist-panel-account-menu__identity small { color: #e8d9f7; font-size: 10px; font-weight: 700; letter-spacing: .1em; }
+.artist-panel-account-menu__panel nav { display: grid; gap: 2px; }
+.artist-panel-account-menu__panel nav a,
+.artist-panel-account-menu__logout { display: flex; width: 100%; min-height: 39px; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: #51465e; font: inherit; font-size: 13px; text-align: left; text-decoration: none; cursor: pointer; }
+.artist-panel-account-menu__panel nav a > span { display: grid; flex: 0 0 18px; width: 18px; place-items: center; color: #8754c5; }
+.artist-panel-account-menu__panel nav a:hover,
+.artist-panel-account-menu__panel nav a[aria-current="page"] { background: #f3edfb; color: #7144bd; }
+.artist-panel-account-menu__logout { margin-top: 5px; border-top: 1px solid #eee8f4; border-radius: 0 0 8px 8px; color: #a52c3b; }
+.artist-panel-account-menu__logout:hover { background: #fff0f1; }
 .artist-panel-notification-wrap { position: relative; }
 .artist-panel-notification { position: relative; width: 36px; height: 36px; border: 1px solid var(--artist-panel-border); border-radius: 7px; background: #f1f2f5; color: #596275; font-size: 17px; font-weight: 700; cursor: pointer; }
 .artist-panel-notification svg { width: 18px; height: 18px; vertical-align: middle; }
@@ -271,14 +293,14 @@
 .artist-panel-event-poster span { font-size: 12px; }
 .artist-panel-event-card h3 { margin: 9px 1px 5px; color: #30394a; font-size: 14px; font-weight: 600; }
 .artist-panel-event-card time { display: block; margin: 0 1px 3px; color: var(--artist-panel-muted); font-size: 12px; }
-.artist-panel-footer { padding: 16px 24px; border-top: 1px solid var(--artist-panel-border); background: #fff; color: #667085; text-align: center; }
-.artist-panel-footer p { font-size: 12px; }
+.artist-panel-footer { display: flex; width: 100%; min-height: 68px; align-items: center; justify-content: center; padding: 18px clamp(20px, 3vw, 32px); border-top: 1px solid var(--artist-panel-border); background: #fff; color: #667085; text-align: center; }
+.artist-panel-footer p { font-size: 13px; }
 @media (max-width: 700px) {
   .artist-panel-shell { display: block; }
   .artist-panel-sidebar { position: fixed; inset: 0 auto 0 0; width: min(280px, 84vw); min-width: min(280px, 84vw); height: 100dvh; min-height: 0; padding: 23px 16px 16px; border-right-width: 1px; opacity: 1; visibility: hidden; transform: translateX(-105%); transition: transform .22s ease, visibility 0s linear .22s; box-shadow: 8px 0 24px rgba(87,55,133,.14); }
   .artist-panel-page.is-sidebar-open .artist-panel-sidebar { visibility: visible; transform: translateX(0); transition: transform .22s ease, visibility 0s; }
   .artist-panel-page.is-sidebar-open::after { position: fixed; inset: 0; z-index: 15; background: rgba(16,24,40,.38); content: ""; }
-  .artist-panel-header { min-height: 62px; padding-inline: 14px; gap: 10px; }
+  .artist-panel-header { min-height: 64px; padding-inline: 14px; gap: 10px; }
   .artist-panel-sidebar-toggle { position: relative; z-index: 30; display: inline-grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; }
   .artist-panel-header h1 { font-size: 14px; }
   .artist-panel-search { min-width: 90px; height: 36px; }
@@ -287,6 +309,8 @@
   .artist-panel-header-actions { gap: 8px; }
   .artist-panel-notification { width: 34px; height: 34px; }
   .artist-panel-header-initials { width: 32px; height: 32px; flex-basis: 32px; }
+  .artist-panel-account-menu > summary { min-height: 40px; gap: 6px; padding-left: 6px; }
+  .artist-panel-account-menu__panel { right: 0; }
   .artist-panel-content { padding: 22px 14px 28px; }
   .artist-panel-stats { gap: 10px; }
   .artist-panel-stat { padding: 14px 12px; }
@@ -309,6 +333,8 @@
   .artist-panel-header h1 { margin-right: auto; }
   .artist-panel-search { order: 2; width: 100%; }
   .artist-panel-header-actions { margin-left: auto; }
+  .artist-panel-header-name { max-width: 90px; }
+  .artist-panel-footer { min-height: 60px; padding-inline: 14px; }
   .artist-panel-page-heading h2 { font-size: 18px; }
   .artist-panel-section { padding-inline: 12px; }
   .artist-panel-section-heading { margin-inline: -12px; padding-inline: 12px; }
