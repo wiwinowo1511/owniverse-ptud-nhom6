@@ -1,0 +1,346 @@
+/* OWNIVERSE – Galaxy theme cho Giỏ hàng & Đăng nhập/Đăng ký
+   Nạp SAU css/pages/cart.css / css/auth/login.css và galaxy-theme.css.
+   Chỉ đổi màu sắc/hiệu ứng, không đổi bố cục hay JS hook. */
+
+/* ============ Chung: header/footer tối như checkout ============ */
+:is(.cart-theme, .auth-theme) {
+  --ow-text: #f1edff;
+  color-scheme: dark;
+  color: var(--ow-text);
+}
+:is(.cart-theme, .auth-theme) .site-header {
+  background: #0B0B0F;
+  border-bottom: 1px solid rgba(190, 170, 255, .25);
+  backdrop-filter: blur(18px);
+}
+:is(.cart-theme, .auth-theme) .site-header .site-header__wordmark,
+:is(.cart-theme, .auth-theme) .site-header .site-header__subtext,
+:is(.cart-theme, .auth-theme) .site-header .site-header__nav a,
+:is(.cart-theme, .auth-theme) .site-header .site-header__action,
+:is(.cart-theme, .auth-theme) .site-header .site-header__account { color: var(--ow-text); }
+:is(.cart-theme, .auth-theme) .site-header .site-header__logo-mark path { fill: #f4f1ff; }
+:is(.cart-theme, .auth-theme) .site-header .site-header__account { border-color: rgba(196, 176, 255, .44); }
+:is(.cart-theme, .auth-theme) .site-header .site-header__nav a:hover,
+:is(.cart-theme, .auth-theme) .site-header .site-header__action:hover { color: #d8b4fe; }
+:is(.cart-theme, .auth-theme) .site-header .site-header__nav a.active::after { background: #c084fc; }
+:is(.cart-theme, .auth-theme) .site-header .site-header__nav,
+:is(.cart-theme, .auth-theme) .site-header .site-header__nav ul { background: transparent; }
+:is(.cart-theme, .auth-theme) .site-header .site-header__mobile-toggle { color: var(--ow-text); }
+:is(.cart-theme, .auth-theme) .site-footer {
+  background: #0B0B0F;
+  border-top-color: rgba(190, 170, 255, .24);
+}
+
+/* ============ Giỏ hàng ============ */
+/* Đổi toàn bộ palette --ct-* sang Galaxy tối (cart.css dùng biến này khắp trang) */
+.cart-theme .cart-page {
+  --ct-bg: rgba(26, 20, 74, .52);
+  --ct-bg-soft: rgba(38, 32, 120, .62);
+  --ct-border: rgba(196, 176, 255, .24);
+  --ct-border-strong: rgba(196, 176, 255, .44);
+  --ct-text: #f1edff;
+  --ct-text-body: #ded9f2;
+  --ct-text-muted: #c3b8ec;
+  --ct-text-soft: #bdb4ea;
+  --ct-accent: #c084fc;
+}
+.cart-theme .cart-breadcrumb_item { color: #8f89ad; }
+.cart-theme .cart-breadcrumb_item:not(:last-child)::after { color: rgba(167, 139, 250, .5); }
+.cart-theme .cart-breadcrumb_item--current { color: #f1edff; }
+.cart-theme .cart-breadcrumb_link:hover { color: #f1eaff; }
+.cart-theme .cart-header_title {
+  background: linear-gradient(105deg, #fff 12%, #ddc5ff 52%, #a6d8ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.cart-theme .cart-header_desc { color: #bdb4ea; }
+.cart-theme .cart__item-remove:hover { color: #fda4af; }
+.cart-theme .cart__qty-btn:disabled { color: #6b6588; }
+
+/* Panel tóm tắt + giỏ trống: kính mờ như .ow-panel của checkout */
+.cart-theme .cart__summary,
+.cart-theme .cart__empty {
+  border: 1px solid rgba(196, 176, 255, .24);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(26, 20, 74, .66), rgba(26, 20, 74, .52));
+  box-shadow: 0 20px 60px rgba(8, 6, 30, .45), inset 0 1px 0 rgba(255,255,255,.09);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+.cart-theme .cart__summary-row--total dd { color: #e4c9ff; }
+
+/* Nút: gradient Galaxy như checkout */
+.cart-theme .cart__btn { border-radius: 9px; }
+.cart-theme .cart__btn--primary {
+  border-color: rgba(192, 132, 252, .8);
+  background: linear-gradient(105deg, #7c3aed, #a21caf 54%, #2563eb);
+  color: #fff;
+  box-shadow: 0 8px 26px rgba(124, 58, 237, .23);
+}
+.cart-theme .cart__btn--outline {
+  border-color: rgba(192, 132, 252, .38);
+  background: rgba(139, 92, 246, .1);
+  color: #e6d3ff;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cart-theme .cart__btn--primary:hover {
+    border-color: rgba(192, 132, 252, .8);
+    background: linear-gradient(105deg, #8b5cf6, #c026d3 54%, #3b82f6);
+  }
+  .cart-theme .cart__btn--outline:hover {
+    border-color: rgba(192, 132, 252, .38);
+    background: rgba(139, 92, 246, .22);
+    color: #fff;
+  }
+}
+
+/* Ô freeship: tông tím Galaxy thay xanh lá */
+.cart-theme .cart-freeship-box {
+  border-color: rgba(192, 132, 252, .35);
+  background: rgba(139, 92, 246, .1);
+}
+.cart-theme .cart-freeship-heading strong { color: #d8b4fe; }
+.cart-theme #cart-freeship-message.is-qualified { color: #6ee7b7; }
+.cart-theme #cart-freeship-progress::-webkit-progress-bar { background-color: rgba(167, 139, 250, .18); }
+.cart-theme #cart-freeship-progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #8b5cf6, #ec4899);
+}
+.cart-theme #cart-freeship-progress::-moz-progress-bar {
+  background: linear-gradient(90deg, #8b5cf6, #ec4899);
+}
+
+/* ============ Đăng nhập / Đăng ký ============ */
+.auth-theme .auth-page { background: transparent; }
+.auth-theme .auth-card {
+  border: 1px solid rgba(196, 176, 255, .24);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(26, 20, 74, .72), rgba(26, 20, 74, .55));
+  box-shadow: 0 20px 60px rgba(8, 6, 30, .45), inset 0 1px 0 rgba(255,255,255,.09);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  color: #f1edff;
+}
+.auth-theme .auth-card h1 {
+  background: linear-gradient(105deg, #fff 12%, #ddc5ff 52%, #a6d8ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.auth-theme .form-group label { color: #ded9f2; }
+.auth-theme .form-group input {
+  border: 1px solid rgba(199, 186, 239, .34);
+  border-radius: 9px;
+  background: rgba(24, 21, 63, .74);
+  color: #f5f1ff;
+  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+.auth-theme .form-group input::placeholder { color: #b6b0ce; }
+.auth-theme .form-group input:hover { border-color: rgba(192, 132, 252, .58); }
+.auth-theme .form-group input:focus {
+  outline: none;
+  border-color: #c084fc;
+  background-color: rgba(167, 139, 250, .1);
+  box-shadow: 0 0 0 3px rgba(192, 132, 252, .14), 0 0 20px rgba(124, 58, 237, .12);
+}
+.auth-theme .form-group input[aria-invalid="true"] { border-color: #fb7185; }
+.auth-theme .field-error { color: #fda4af; }
+.auth-theme .password-field input { background: rgba(24, 21, 63, .74); }
+.auth-theme .password-toggle { color: #c3b8ec; }
+.auth-theme .password-toggle:hover { background: rgba(167, 139, 250, .18); color: #fff; }
+.auth-theme .password-toggle[aria-pressed="true"] {
+  color: #e9dbff;
+  background-color: rgba(139, 92, 246, .35);
+}
+/* Cùng hiệu ứng với nút thanh toán checkout (.ow-place-order trong galaxy-theme.css):
+   gradient chạy nền + vệt sáng quét qua khi hover + nhấc nút */
+.auth-theme .auth-card form > button[type="submit"] {
+  position: relative; overflow: hidden; isolation: isolate; cursor: pointer;
+  border: 1px solid rgba(192, 132, 252, .8);
+  border-radius: 9px;
+  color: #fff;
+  background: var(--ow-grad); background-size: 170% 100%; background-position: 0% 50%;
+  box-shadow: 0 10px 26px -10px rgba(168,85,247,.85), inset 0 1px 0 rgba(255,255,255,.28);
+  transition: background-position .5s ease, transform .2s ease, box-shadow .25s ease;
+}
+.auth-theme .auth-card form > button[type="submit"]::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; z-index: -1;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent);
+  transform: skewX(-20deg); transition: left .65s ease; pointer-events: none;
+}
+.auth-theme .auth-card form > button[type="submit"]:hover:not(:disabled) {
+  background-position: 100% 50%; transform: translateY(-2px);
+  box-shadow: 0 16px 34px -10px rgba(236,72,153,.7), 0 0 24px rgba(168,85,247,.55), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.auth-theme .auth-card form > button[type="submit"]:hover:not(:disabled)::after { left: 120%; }
+.auth-theme .auth-card form > button[type="submit"]:active:not(:disabled) { transform: translateY(0) scale(.98); }
+.auth-theme .auth-card form > button[type="submit"]:disabled { cursor: not-allowed; opacity: .6; }
+.auth-theme .auth-card form > button[type="submit"]:disabled::after { display: none; }
+.auth-theme .auth-links a { color: #d8b4fe; }
+.auth-theme .auth-links a:hover { color: #f0abfc; text-decoration: underline; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-theme .cart__btn,
+  .auth-theme .form-group input,
+  .auth-theme .auth-card form > button[type="submit"],
+  .auth-split .form-group label,
+  .auth-split .field-icon { transition-duration: .01ms !important; }
+}
+
+/* ============ Auth 2 cột: đăng nhập & quên mật khẩu (.auth-split) ============ */
+/* Tiêu đề lớn dùng Montserrat cho mọi trang auth */
+.auth-theme .auth-card h1 {
+  font-family: "Montserrat", "Segoe UI", sans-serif;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  text-transform: uppercase;
+}
+.auth-split .auth-card {
+  max-width: 920px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  overflow: hidden;
+  text-align: left;
+}
+.auth-split .auth-card__form { padding: 42px 40px; }
+.auth-split .auth-card h1 { text-align: left; margin-bottom: 10px; }
+.auth-split .auth-subtitle {
+  display: flex; align-items: center; gap: 8px;
+  margin: 0 0 26px;
+  color: #c3b8ec; font-size: .92rem; line-height: 1.5;
+}
+.auth-split .auth-subtitle-star { width: 16px; height: 16px; flex: 0 0 auto; color: #e879f9; }
+.auth-split .auth-subtitle-brand {
+  font-weight: 800;
+  background: linear-gradient(105deg, #fff 12%, #ddc5ff 52%, #a6d8ff 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.auth-split .form-description { text-align: left; color: #bdb4ea; margin-bottom: 24px; }
+
+/* Cột hình/slogan bên phải */
+.auth-split .auth-card__visual {
+  position: relative;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  gap: 26px;
+  text-align: center;
+  min-height: 100%;
+  padding: 34px 30px;
+  overflow: hidden;
+  border-left: 1px solid rgba(196, 176, 255, .24);
+  background: linear-gradient(165deg, rgba(124, 58, 237, .38), rgba(28, 20, 84, .55) 55%, rgba(192, 38, 211, .22));
+}
+.auth-split .auth-card__visual::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(10, 8, 32, .2), rgba(10, 8, 32, .74) 80%);
+}
+.auth-split .auth-card__visual > * { position: relative; z-index: 1; }
+.auth-split .auth-card__visual-logo { width: 170px; filter: drop-shadow(0 0 18px rgba(167, 139, 250, .45)); }
+.auth-split .auth-card__visual-text h2 {
+  margin: 0 0 8px;
+  font-family: "Montserrat", "Segoe UI", sans-serif;
+  font-size: 1.35rem; font-weight: 800; line-height: 1.3;
+  background: linear-gradient(105deg, #fff 12%, #ddc5ff 52%, #a6d8ff 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.auth-split .auth-card__visual-text p { margin: 0; color: #e6defc; font-size: .9rem; line-height: 1.6; }
+
+/* Floating label + icon trái + ô nhập tối hơn card */
+.auth-split .field-wrap { position: relative; }
+.auth-split .field-icon {
+  position: absolute; left: 14px; top: 50%; z-index: 3;
+  width: 18px; height: 18px;
+  transform: translateY(-50%);
+  color: #8f89ad; pointer-events: none;
+  transition: color .2s ease;
+}
+.auth-split .form-group:focus-within .field-icon { color: #e879f9; }
+.auth-split .form-group input {
+  padding: 20px 12px 7px 42px;
+  border: 1px solid rgba(199, 186, 239, .32);
+  background: rgba(8, 6, 28, .78);
+}
+.auth-split .password-field input { padding-right: 48px; }
+.auth-split .form-group label {
+  position: absolute; left: 42px; top: 50%; z-index: 3;
+  transform: translateY(-50%);
+  margin: 0;
+  font-size: .95rem; font-weight: 500; color: #8f89ad;
+  pointer-events: none;
+  transition: top .18s ease, transform .18s ease, font-size .18s ease, letter-spacing .18s ease, color .18s ease;
+}
+.auth-split .form-group.has-value label,
+.auth-split .form-group input:not(:placeholder-shown) ~ label,
+.auth-split .form-group:focus-within label {
+  top: 7px; transform: none;
+  font-size: .68rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+}
+.auth-split .form-group.has-value label,
+.auth-split .form-group input:not(:placeholder-shown) ~ label { color: #c4b5fd; }
+.auth-split .form-group:focus-within label { color: #e879f9; }
+/* Focus: viền gradient + glow */
+.auth-split .form-group input:focus {
+  border-color: transparent;
+  background: linear-gradient(rgba(10, 8, 34, .92), rgba(10, 8, 34, .92)) padding-box,
+    linear-gradient(120deg, #8b5cf6, #ec4899, #8b5cf6) border-box;
+  box-shadow: 0 0 0 4px rgba(192, 132, 252, .16), 0 0 22px rgba(168, 85, 247, .35);
+}
+
+/* Hàng ghi nhớ + quên mật khẩu, dòng chuyển đổi tài khoản */
+.auth-split .auth-row {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px 12px;
+  margin: 14px 0 4px;
+}
+.auth-split .remember-me {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .88rem; color: #ded9f2; cursor: pointer;
+}
+.auth-split .remember-me input {
+  width: 16px; height: 16px; margin: 0;
+  accent-color: #a855f7; cursor: pointer;
+}
+.auth-split .auth-forgot { color: #c3b8ec; font-size: .88rem; }
+.auth-split .auth-forgot:hover { color: #f0abfc; }
+.auth-split .auth-switch { margin: 20px 0 0; text-align: center; font-size: .92rem; color: #b6b0ce; }
+.auth-split .auth-switch a { color: #e879f9; font-weight: 700; }
+.auth-split .auth-switch a:hover { color: #f0abfc; text-decoration: underline; }
+.auth-split .auth-create-btn {
+  display: flex; align-items: center; justify-content: center;
+  margin-top: 14px; padding: 12px 16px;
+  border: 1px solid rgba(192, 132, 252, .45);
+  border-radius: 9px;
+  background: rgba(139, 92, 246, .12);
+  color: #e6d3ff;
+  font-family: "Montserrat", "Segoe UI", sans-serif;
+  font-size: .82rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  text-decoration: none;
+  transition: background .2s ease, border-color .2s ease, color .2s ease, transform .2s ease;
+}
+.auth-split .auth-create-btn:hover {
+  background: rgba(139, 92, 246, .25);
+  border-color: #c084fc;
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+/* Vòng focus tông tím cho link/checkbox trong auth-split */
+.auth-split :is(.auth-row a, .auth-switch a, .auth-create-btn):focus-visible,
+.auth-split .remember-me input:focus-visible {
+  outline: 2px solid #c084fc; outline-offset: 3px; border-radius: 6px;
+  box-shadow: 0 0 0 5px rgba(192, 132, 252, .28), 0 0 18px rgba(168, 85, 247, .45);
+}
+
+@media (max-width: 840px) {
+  .auth-split .auth-card { grid-template-columns: 1fr; max-width: 520px; }
+  .auth-split .auth-card__visual {
+    order: -1; min-height: 0;
+    padding: 22px 24px;
+    border-left: 0; border-bottom: 1px solid rgba(196, 176, 255, .24);
+  }
+  .auth-split .auth-card__visual-logo { width: 92px; }
+  .auth-split .auth-card__form { padding: 30px 24px 34px; }
+}
+@media (max-width: 600px) {
+  .auth-split .auth-card__form { padding: 26px 20px 30px; }
+}

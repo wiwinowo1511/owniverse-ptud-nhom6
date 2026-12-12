@@ -9,9 +9,25 @@ function setRegisterError(fieldId, message = "") {
     input.setAttribute("aria-invalid", String(Boolean(message)));
 }
 
+function syncRegisterFieldState(input) {
+    input?.closest(".form-group")?.classList.toggle("has-value", !!input.value);
+}
+
+function syncAllRegisterFieldStates() {
+    registerForm?.querySelectorAll("input").forEach(syncRegisterFieldState);
+}
+
 registerForm?.querySelectorAll("input").forEach((input) => {
-    input.addEventListener("input", () => setRegisterError(input.id));
+    syncRegisterFieldState(input);
+    input.addEventListener("input", () => {
+        setRegisterError(input.id);
+        syncRegisterFieldState(input);
+    });
 });
+
+window.addEventListener("load", syncAllRegisterFieldStates);
+setTimeout(syncAllRegisterFieldStates, 300);
+setTimeout(syncAllRegisterFieldStates, 1200);
 
 registerForm?.addEventListener("submit", async function (e) {
     e.preventDefault();
