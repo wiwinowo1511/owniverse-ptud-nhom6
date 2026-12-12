@@ -18,7 +18,7 @@
 }
 .ow-chart-state,
 .ow-chart-summary {
-  color: #6B7280;
+  color: #D3C9F0;
   font-size: 13px;
 }
 .ow-chart-state {
@@ -29,7 +29,7 @@
   padding: 16px;
 }
 .ow-chart-state--error {
-  color: #B42318;
+  color: #FDA4AF;
 }
 .ow-chart-summary {
   padding: 0 12px 12px;
@@ -48,4 +48,12 @@
   .ow-chart-wrap {
     height: 280px;
   }
+}
+
+.admin .ow-chart-state,
+.admin .ow-chart-summary {
+  color: #D3C9F0;
+}
+.admin .ow-chart-state--error {
+  color: #FDA4AF;
 }

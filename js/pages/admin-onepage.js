@@ -727,6 +727,9 @@
     ownKeys.forEach(view => { $('view-' + view).hidden = route !== view; });
     if (!ours) return;
     hideOpenDialogs();
+    const breadcrumbNames = { dashboard: 'TỔNG QUAN', products: 'SẢN PHẨM', categories: 'DANH MỤC' };
+    const breadcrumb = $('ow-breadcrumb-name');
+    if (breadcrumb) breadcrumb.textContent = breadcrumbNames[route];
     otherKeys.forEach(view => {
       const section = $('view-' + view);
       if (section) section.hidden = true;

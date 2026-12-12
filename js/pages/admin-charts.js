@@ -3,10 +3,10 @@
 
   const cache = new Map();
   const charts = new Map();
-  const palette = ['#A78BFA', '#0B0B0F', '#CBD2DA', '#B42318', '#7C3AED', '#22C55E', '#F59E0B', '#3B82F6'];
+  const palette = ['#A78BFA', '#F0ABFC', '#CBD2DA', '#FDA4AF', '#C4B5FD', '#6EE7B7', '#FCD34D', '#93C5FD'];
   const statusColors = {
-    pending: '#CBD2DA', confirmed: '#A78BFA', processing: '#7C3AED',
-    shipping: '#3B82F6', delivered: '#22C55E', cancelled: '#B42318'
+    pending: '#CBD2DA', confirmed: '#A78BFA', processing: '#C4B5FD',
+    shipping: '#93C5FD', delivered: '#6EE7B7', cancelled: '#FDA4AF'
   };
   const money = value => Number(value || 0).toLocaleString('vi-VN') + 'đ';
   const number = value => Number(value || 0).toLocaleString('vi-VN');
@@ -159,7 +159,7 @@
       grid.setAttribute('stroke-dasharray','4 6'); svg.appendChild(grid);
       const label = document.createElementNS('http://www.w3.org/2000/svg','text');
       label.setAttribute('x',left-10); label.setAttribute('y',y+4); label.setAttribute('text-anchor','end');
-      label.setAttribute('fill','#8277B5'); label.setAttribute('font-size','11');
+      label.setAttribute('fill','#C3B8E8'); label.setAttribute('font-size','11');
       label.textContent = compactMoney(max * (1-i/3)); svg.appendChild(label);
     }
     const points = values.map((value, i) => [left + (values.length === 1 ? width/2 : i/(values.length-1)*width), top + height-value/max*height]);
@@ -198,7 +198,7 @@
       if(i%(labels.length>15?5:labels.length>7?2:1)!==0)return;
       const x=points[i][0];
       const text=document.createElementNS('http://www.w3.org/2000/svg','text');
-      text.setAttribute('x',x);text.setAttribute('y',270);text.setAttribute('text-anchor','middle');text.setAttribute('fill','#8277B5');text.setAttribute('font-size','11');text.textContent=label;svg.appendChild(text);
+      text.setAttribute('x',x);text.setAttribute('y',270);text.setAttribute('text-anchor','middle');text.setAttribute('fill','#C3B8E8');text.setAttribute('font-size','11');text.textContent=label;svg.appendChild(text);
     });
     points.forEach((point,i)=>{
       const hit=document.createElementNS('http://www.w3.org/2000/svg','circle');
@@ -230,7 +230,7 @@
       label: isMoney ? 'Doanh thu ghi nhận' : title,
       data: values,
       backgroundColor: type === 'doughnut' ? labels.map((_, i) => palette[i % palette.length]) : '#A78BFA',
-      borderColor: type === 'line' ? '#A78BFA' : '#0B0B0F',
+      borderColor: type === 'line' ? '#A78BFA' : '#C4B5FD',
       borderWidth: type === 'doughnut' ? 0 : 1,
       fill: type === 'line',
       tension: 0.25
@@ -241,9 +241,9 @@
       chartOptions: {
         indexAxis: horizontal ? 'y' : 'x',
         scales: type === 'doughnut' ? {} : {
-          x: { ticks: { color: '#6B7280' } },
+          x: { ticks: { color: '#D3C9F0' } },
           y: { beginAtZero: true, ticks: {
-            color: '#6B7280',
+            color: '#D3C9F0',
             callback: value => isMoney ? compactMoney(value) : number(value)
           } }
         }
@@ -319,7 +319,7 @@
           [{ label: 'Doanh thu ghi nhận', data: trend.map(point => Number(point.value)), borderColor: '#A78BFA', backgroundColor: 'rgba(167,139,250,.25)', fill: true, tension: 0.25 }],
           { ariaLabel: 'Doanh thu theo ngày',
             tooltipCallbacks: { label: context => money(context.parsed.y) },
-            chartOptions: { scales: { x: { ticks: { color: '#6B7280' } }, y: { beginAtZero: true, ticks: { callback: compactMoney } } } } });
+            chartOptions: { scales: { x: { ticks: { color: '#D3C9F0' } }, y: { beginAtZero: true, ticks: { callback: compactMoney } } } } });
         addSummary('ow-db-chart', `Doanh thu ghi nhận khi xác nhận đơn (gồm cả COD), chưa gồm phí vận chuyển, chưa trừ voucher; là dữ liệu thử nghiệm.`);
         const total = trend.reduce((sum, point) => sum + Number(point.value || 0), 0);
         addSummary('ow-db-chart-panel', `Tổng: ${money(total)}.`);
