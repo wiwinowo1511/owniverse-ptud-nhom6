@@ -1,0 +1,27 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Preview OWNIVERSE admin",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const http=require('http'),fs=require('fs'),path=require('path');http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost');let p=path.resolve(process.cwd(),'.'+decodeURIComponent(u.pathname));if(!p.startsWith(process.cwd()+path.sep)){res.statusCode=403;return res.end()}fs.stat(p,(e,s)=>{if(e||!s.isFile()){res.statusCode=404;return res.end('Not found')}const ext=path.extname(p);res.setHeader('Content-Type',{'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml'}[ext]||'application/octet-stream');fs.createReadStream(p).pipe(res)})}).listen(4173,'127.0.0.1')"
+			],
+			"isBackground": true
+		},
+		{
+			"label": "Preview admin gallery",
+			"type": "shell",
+			"command": "npx",
+			"args": [
+				"http-server",
+				"-p",
+				"4174",
+				"-c-1"
+			],
+			"isBackground": true
+		}
+	]
+}

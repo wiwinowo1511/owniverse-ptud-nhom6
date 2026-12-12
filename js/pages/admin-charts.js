@@ -31,10 +31,7 @@
   }
 
   function destroyChart(id) {
-    if (charts.has(id)) {
-      charts.get(id).destroy();
-      charts.delete(id);
-    }
+    if (charts.has(id)) charts.delete(id);
   }
 
   function chartContainer(id, title) {
@@ -111,30 +108,111 @@
   function draw(id, type, labels, datasets, options = {}) {
     const wrap = document.getElementById(id);
     if (!wrap) return;
-    if (typeof Chart === 'undefined') {
-      setState(id, 'Không thể tải thư viện biểu đồ.', true);
-      return;
-    }
     destroyChart(id);
     wrap.replaceChildren();
-    const canvas = document.createElement('canvas');
-    canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', options.ariaLabel || labels.join(', '));
-    wrap.appendChild(canvas);
-    charts.set(id, new Chart(canvas, {
-      type,
-      data: { labels, datasets },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { intersect: false, mode: 'index' },
-        plugins: {
-          legend: { labels: { color: '#0B0B0F', font: { family: 'Inter' } } },
-          tooltip: { callbacks: options.tooltipCallbacks || {} }
-        },
-        ...options.chartOptions
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 720 280');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', options.ariaLabel || labels.join(', '));
+    const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+    title.textContent = options.ariaLabel || 'Biểu đồ dữ liệu';
+    svg.appendChild(title);
+    const tooltip = document.createElement('div');
+    tooltip.className = 'ow-chart-tooltip';
+    wrap.classList.add('ow-chart-wrap');
+    wrap.appendChild(svg);
+    wrap.appendChild(tooltip);
+    const values = datasets[0]?.data?.map(Number) || [];
+    if (!values.length) { setState(id, 'Chưa có dữ liệu trong kỳ này'); return; }
+
+    if (type === 'doughnut') {
+      let offset = 0;
+      const total = values.reduce((sum, value) => sum + value, 0);
+      const ns = 'http://www.w3.org/2000/svg';
+      const defs = document.createElementNS(ns,'defs');
+      svg.appendChild(defs);
+      values.forEach((value, index) => {
+        const circle = document.createElementNS(ns,'circle');
+        const fraction = total ? value / total : 0;
+        circle.setAttribute('cx','360'); circle.setAttribute('cy','140'); circle.setAttribute('r','82');
+        circle.setAttribute('fill','none'); circle.setAttribute('stroke',palette[index % palette.length]);
+        circle.setAttribute('stroke-width','22'); circle.setAttribute('stroke-dasharray',`${fraction * 515.22} 515.22`);
+        circle.setAttribute('stroke-dashoffset',`${-offset * 515.22}`); circle.setAttribute('transform','rotate(-90 360 140)');
+        svg.appendChild(circle); offset += fraction;
+      });
+      const text = document.createElementNS(ns,'text');
+      text.setAttribute('x','360'); text.setAttribute('y','136'); text.setAttribute('text-anchor','middle');
+      text.setAttribute('fill','#F3EEFF'); text.setAttribute('font','800 24px Montserrat'); text.textContent = number(total);
+      svg.appendChild(text);
+      return;
+    }
+
+    const left = 54, right = 18, top = 20, bottom = 38;
+    const width = 720 - left - right, height = 280 - top - bottom;
+    const max = Math.max(...values, 1) * 1.12;
+    for (let i = 0; i < 4; i++) {
+      const y = top + height * i / 3;
+      const grid = document.createElementNS('http://www.w3.org/2000/svg','line');
+      grid.setAttribute('x1',left); grid.setAttribute('x2',720-right);
+      grid.setAttribute('y1',y); grid.setAttribute('y2',y);
+      grid.setAttribute('stroke','#CEBAFF'); grid.setAttribute('stroke-opacity','.12');
+      grid.setAttribute('stroke-dasharray','4 6'); svg.appendChild(grid);
+      const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+      label.setAttribute('x',left-10); label.setAttribute('y',y+4); label.setAttribute('text-anchor','end');
+      label.setAttribute('fill','#8277B5'); label.setAttribute('font-size','11');
+      label.textContent = compactMoney(max * (1-i/3)); svg.appendChild(label);
+    }
+    const points = values.map((value, i) => [left + (values.length === 1 ? width/2 : i/(values.length-1)*width), top + height-value/max*height]);
+    if (type === 'bar') {
+      const slot = width / Math.max(values.length,1);
+      points.forEach((point,i) => {
+        const bar = document.createElementNS('http://www.w3.org/2000/svg','rect');
+        const barWidth = Math.max(10,slot*.58);
+        bar.setAttribute('x',point[0]-barWidth/2); bar.setAttribute('y',point[1]);
+        bar.setAttribute('width',barWidth); bar.setAttribute('height',top+height-point[1]);
+        bar.setAttribute('rx','6'); bar.setAttribute('fill',datasets[0].backgroundColor || '#A78BFA');
+        svg.appendChild(bar);
+      });
+    } else {
+      let line = `M${points[0][0]},${points[0][1]}`;
+      for (let i=1;i<points.length;i++) {
+        const a=points[i-1],b=points[i],mid=(a[0]+b[0])/2;
+        line += ` C${mid},${a[1]} ${mid},${b[1]} ${b[0]},${b[1]}`;
       }
-    }));
+      const defs=document.createElementNS('http://www.w3.org/2000/svg','defs');
+      const grad=document.createElementNS('http://www.w3.org/2000/svg','linearGradient');
+      grad.setAttribute('id','adminArea');grad.setAttribute('x1','0');grad.setAttribute('x2','0');grad.setAttribute('y1','0');grad.setAttribute('y2','1');
+      grad.innerHTML='<stop offset="0" stop-color="#a855f7" stop-opacity=".55"/><stop offset="1" stop-color="#ec4899" stop-opacity="0"/>';
+      defs.appendChild(grad);svg.appendChild(defs);
+      const area=document.createElementNS('http://www.w3.org/2000/svg','path');
+      area.setAttribute('d',`${line} L${points.at(-1)[0]},${top+height} L${points[0][0]},${top+height}Z`);
+      area.setAttribute('fill','url(#adminArea)');svg.appendChild(area);
+      const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+      path.setAttribute('d',line);path.setAttribute('fill','none');path.setAttribute('stroke','url(#ln)');
+      path.setAttribute('stroke','#F0ABFC');path.setAttribute('stroke-width','3');path.setAttribute('stroke-linecap','round');
+      svg.appendChild(path);
+      const length=path.getTotalLength();path.style.strokeDasharray=length;path.style.strokeDashoffset=length;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>path.style.strokeDashoffset='0'));
+    }
+    labels.forEach((label,i)=>{
+      if(i%(labels.length>15?5:labels.length>7?2:1)!==0)return;
+      const x=points[i][0];
+      const text=document.createElementNS('http://www.w3.org/2000/svg','text');
+      text.setAttribute('x',x);text.setAttribute('y',270);text.setAttribute('text-anchor','middle');text.setAttribute('fill','#8277B5');text.setAttribute('font-size','11');text.textContent=label;svg.appendChild(text);
+    });
+    points.forEach((point,i)=>{
+      const hit=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      hit.setAttribute('cx',point[0]);hit.setAttribute('cy',point[1]);hit.setAttribute('r','10');hit.setAttribute('fill','transparent');
+      hit.style.cursor='crosshair';
+      hit.addEventListener('mouseenter',()=>{
+        tooltip.innerHTML=`<strong>${labels[i]||''}</strong>${money(values[i])}`;
+        tooltip.style.opacity='1';
+        const rect=wrap.getBoundingClientRect();
+        tooltip.style.left=(point[0]/720*rect.width)+'px';tooltip.style.top=(point[1]/280*rect.height)+'px';
+      });
+      hit.addEventListener('mouseleave',()=>tooltip.style.opacity='0');
+      svg.appendChild(hit);
+    });
   }
 
   function drawPoints(id, title, panelId, points, type = 'bar', isMoney = false, horizontal = false) {
@@ -201,10 +279,36 @@
         const kpis = document.querySelectorAll('.ow-kpi');
         const item = kpis[index];
         if (!item) return;
+        if (!item.querySelector('.ow-kpi-icon')) {
+          const icons = [
+            '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+            '<path d="M6 2 3 6v14h18V6l-3-4zM3 6h18"/>',
+            '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+            '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/>'
+          ];
+          const icon = document.createElement('span');
+          icon.className = 'ow-kpi-icon';
+          icon.setAttribute('aria-hidden','true');
+          icon.innerHTML = `<svg viewBox="0 0 24 24">${icons[index]}</svg>`;
+          item.prepend(icon);
+        }
         let small = item.querySelector('small');
         const change = Number(data[key]?.changePercent || 0);
         if (index === 0) small.textContent = 'Doanh thu ghi nhận khi xác nhận đơn (gồm COD)';
-        else small.textContent = `${change >= 0 ? '+' : ''}${change.toLocaleString('vi-VN')}% so với kỳ trước`;
+        else small.textContent = 'Số liệu trong kỳ đã chọn';
+        let delta = item.querySelector('.ow-delta');
+        if (!delta) {
+          delta = document.createElement('span');
+          delta.className = 'ow-delta';
+          item.appendChild(delta);
+        }
+        if (data[key]?.changePercent != null) {
+          delta.textContent = `${change >= 0 ? '+' : ''}${change.toLocaleString('vi-VN')}%`;
+          delta.className = 'ow-delta ' + (change >= 0 ? 'up' : 'down');
+          delta.title = 'So với kỳ trước';
+        } else {
+          delta.remove();
+        }
       });
       const trend = data.trend || [];
       if (!trend.length || trend.every(point => Number(point.value) === 0)) {

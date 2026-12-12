@@ -745,12 +745,20 @@
   function show(name) {
     currentView = M[name] ? name : 'artists';
     Object.entries(M).forEach(([key, module]) => { module.root.hidden = key !== currentView; });
+    const names = {
+      dashboard:'TỔNG QUAN', products:'SẢN PHẨM', categories:'DANH MỤC',
+      artists:'NGHỆ SĨ', users:'NGƯỜI DÙNG', orders:'ĐƠN HÀNG',
+      promotions:'KHUYẾN MÃI', news:'TIN TỨC'
+    };
+    const breadcrumb = document.getElementById('ow-breadcrumb-name');
+    if (breadcrumb) breadcrumb.textContent = names[currentView] || 'QUẢN TRỊ';
     $$('.sidebar a[data-view]').forEach(link => {
       const active = link.dataset.view === currentView;
       link.classList.toggle('is-active', active);
       if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
     });
-    $('#quick-search').value = $('[data-search]', M[currentView].root).value;
+    const viewSearch = $('[data-search]', M[currentView].root);
+    $('#quick-search').value = viewSearch ? viewSearch.value : '';
   }
   window.addEventListener('hashchange', () => show(location.hash.slice(1)));
   show(location.hash.slice(1));

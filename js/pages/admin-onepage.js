@@ -278,6 +278,66 @@
     return date >= start && date <= new Date();
   }
 
+  function drawStatusDonut(values) {
+    const svg = $('ow-db-donut');
+    if (!svg) return;
+    svg.replaceChildren();
+    const ns = 'http://www.w3.org/2000/svg';
+    const colors = ['#FCD34D','#A78BFA','#93C5FD','#6EE7B7','#FDA4AF'];
+    const total = values.reduce((sum, value) => sum + value, 0);
+    let offset = 0;
+    values.forEach((value, index) => {
+      const fraction = total ? value / total : 0;
+      const circle = document.createElementNS(ns, 'circle');
+      circle.setAttribute('cx','21'); circle.setAttribute('cy','21'); circle.setAttribute('r','15.915');
+      circle.setAttribute('fill','none'); circle.setAttribute('stroke',colors[index]);
+      circle.setAttribute('stroke-width','4');
+      circle.setAttribute('stroke-dasharray',`${fraction * 100} ${100 - fraction * 100}`);
+      circle.setAttribute('stroke-dashoffset',String(-offset * 100));
+      svg.appendChild(circle);
+      offset += fraction;
+    });
+    const totalNode = $('ow-db-donut-total');
+    if (totalNode) totalNode.textContent = numberFormat.format(total);
+  }
+
+  function renderArtistBars() {
+    const container = $('ow-db-artist-bars');
+    if (!container) return;
+    const counts = state.artists.map(artist => ({
+      name: artist.name || 'Nghệ sĩ',
+      count: state.products.filter(product => String(product.artistId) === String(artist.id)).length
+    })).filter(item => item.count > 0).sort((a, b) => b.count - a.count).slice(0, 3);
+    container.replaceChildren();
+    if (state.errors.products || !counts.length) {
+      container.appendChild(el('div', state.errors.products ? 'Không thể tải dữ liệu sản phẩm.' : 'Chưa có dữ liệu sản phẩm theo nghệ sĩ.', 'ow-db-chart-placeholder'));
+      return;
+    }
+    const max = Math.max(...counts.map(item => item.count), 1);
+    counts.forEach(item => {
+      const row = el('div');
+      const head = el('div', undefined, 'ow-artist-bar-head');
+      const name = item.name.toLower();
+      const image = name.includes('kairo') ? 'kairo.png' : name.includes('mira') ? 'mira.png' : name.includes('rhea') ? 'rhea.png' : null;
+      if (image) {
+        const img = el('img');
+        img.src = 'images/artists/' + image;
+        img.alt = item.name;
+        head.appendChild(img);
+      } else {
+        head.appendChild(el('i', item.name.charAt(0).toUpperCase(), 'ow-artist-avatar'));
+      }
+      head.appendChild(el('b', item.name));
+      head.appendChild(el('span', numberFormat.format(item.count) + ' sản phẩm'));
+      const track = el('div', undefined, 'ow-artist-track');
+      const fill = el('i');
+      fill.style.width = (item.count / max * 100).toFixed(1) + '%';
+      track.appendChild(fill);
+      row.append(head, track);
+      container.appendChild(row);
+    });
+  }
+
   function updateDashboard() {
     const days = Number($('ow-db-range').value) || 30;
     $('ow-db-chart-period').textContent = 'Trong ' + days + ' ngày gần nhất';
@@ -292,6 +352,20 @@
     $('ow-dbs-shipping').textContent = state.errors.orders ? '—' : counts('shipping');
     $('ow-dbs-delivered').textContent = state.errors.orders ? '—' : counts('delivered');
     $('ow-dbs-cancelled').textContent = state.errors.orders ? '—' : counts('cancelled');
+    const statusValues = [
+      counts('pending'),
+      counts('processing') + counts('confirmed'),
+      counts('shipping'),
+      counts('delivered'),
+      counts('cancelled')
+    ];
+    drawStatusDonut(statusValues);
+    const pendingCount = counts('pending');
+    const navPending = $('ow-nav-pending');
+    if (navPending) {
+      navPending.hidden = pendingCount <= 0;
+      navPending.textContent = String(pendingCount);
+    }
     $('ow-db-low-stock').textContent = state.errors.products ? '—' :
       numberFormat.format(state.products.filter(product => productStatus(product) === 'sold_out' ||
         (product.status !== 'hidden' && totalStock(product) <= 5)).length);
@@ -311,14 +385,27 @@
       if (!latest.length) recent.appendChild(errorRow(5, 'Chưa có đơn hàng.'));
       latest.forEach(order => {
         const row = document.createElement('tr');
-        [
-          order.code || '—', order.customer || '—',
-          new Date(order.createdAt).toLocaleDateString('vi-VN'),
-          money(order.total), statusOrders[String(order.status).toLowerCase()] || order.status || '—'
-        ].forEach(value => row.appendChild(el('td', value)));
+        const codeCell = el('td', order.code || '—', 'ow-code');
+        row.appendChild(codeCell);
+        const customer = el('td');
+        const customerWrap = el('div', undefined, 'ow-customer');
+        const name = order.customer || '—';
+        const avatar = el('i', name === '—' ? '?' : name.trim().charAt(0).toUpperCase());
+        customerWrap.append(avatar, el('span', name));
+        customer.appendChild(customerWrap);
+        row.appendChild(customer);
+        row.appendChild(el('td', new Date(order.createdAt).toLocaleDateString('vi-VN')));
+        row.appendChild(el('td', money(order.total)));
+        const statusCell = el('td');
+        const status = String(order.status || '').toLowerCase();
+        const statusClass = status === 'pending' ? 'pending' : status === 'shipping' ? 'shipping' :
+          status === 'delivered' ? 'done' : status === 'cancelled' ? 'cancel' : 'pending';
+        statusCell.appendChild(el('span', statusOrders[status] || order.status || '—', 'ow-status-pill ' + statusClass));
+        row.appendChild(statusCell);
         recent.appendChild(row);
       });
     }
+    renderArtistBars();
     // Biểu đồ và KPI doanh thu được cập nhật bởi admin-charts.js từ /api/admin/stats/dashboard.
   }
 
@@ -660,6 +747,27 @@
   }
 
   function bind() {
+    const rangeSegment = $('ow-db-range-segment');
+    if (rangeSegment) {
+      rangeSegment.addEventListener('click', event => {
+        const button = event.target.closest('[data-range]');
+        if (!button) return;
+        const range = button.dataset.range;
+        $('ow-db-range').value = range;
+        rangeSegment.querySelectorAll('[data-range]').forEach(item => item.classList.toggle('is-active', item === button));
+        updateDashboard();
+      });
+    }
+    const quickSearch = $('quick-search');
+    if (quickSearch) {
+      document.addEventListener('keydown', event => {
+        if ((event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === 'k') {
+          event.preventDefault();
+          quickSearch.focus();
+          quickSearch.select();
+        }
+      });
+    }
     $('ow-refresh-data').addEventListener('click', async event => {
       const button = event.currentTarget;
       button.disabled = true;
