@@ -455,7 +455,6 @@ function renderGallery(product) {
         button.classList.toggle("is-active", selected);
         button.setAttribute("aria-pressed", String(selected));
       });
-      openZoom(slides[selectedIndex], thumb);
       return;
     }
 
