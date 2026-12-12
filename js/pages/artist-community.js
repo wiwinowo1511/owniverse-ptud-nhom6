@@ -1041,6 +1041,7 @@ async function initArtistCommunity() {
 
     if (community) {
       membership.communityId = communityApiField(community, "id");
+      if (main) main.dataset.communityId = String(membership.communityId);
       membership.memberCount =
         Number(communityApiField(community, "memberCount")) || 0;
       artist.avatar = artist.avatar || communityApiField(community, "avatar");
@@ -1055,6 +1056,13 @@ async function initArtistCommunity() {
     }
   } catch (error) {
     console.error("Unable to load SQL community membership", error);
+  } finally {
+    if (main) {
+      main.dataset.communityLoaded = "true";
+      main.dispatchEvent(new CustomEvent("community:loaded", {
+        detail: { communityId: membership.communityId }
+      }));
+    }
   }
 
 

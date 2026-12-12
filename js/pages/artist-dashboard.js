@@ -59,6 +59,40 @@
     });
   }
 
+  function createActivityIcon(type) {
+    const icons = {
+      postlike: {
+        variant: "like",
+        svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>'
+      },
+      postcomment: {
+        variant: "comment",
+        svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l1.5-5.5A8.5 8.5 0 1 1 21 11.5Z"/></svg>'
+      },
+      commentreply: {
+        variant: "comment",
+        svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l1.5-5.5A8.5 8.5 0 1 1 21 11.5Z"/></svg>'
+      },
+      communityjoined: {
+        variant: "community",
+        svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
+      },
+      postshare: {
+        variant: "share",
+        svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.7 6.8-4.4m-6.8 7 6.8 4.1"/></svg>'
+      }
+    };
+    const config = icons[String(type || "").toLowerCase()] || {
+      variant: "default",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>'
+    };
+    const icon = document.createElement("span");
+    icon.className = "artist-panel-activity-icon artist-panel-activity-icon--" + config.variant;
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = config.svg;
+    return icon;
+  }
+
   function renderActivities(notifications, errorMessage) {
     const list = document.querySelector("[data-activity-list]");
     list.replaceChildren();
@@ -71,10 +105,7 @@
       const link = document.createElement("a");
       link.className = "artist-panel-activity-link";
       link.href = valueOf(notification, "targetUrl") || "../noti.html";
-      const icon = document.createElement("span");
-      icon.className = "artist-panel-activity-icon";
-      icon.setAttribute("aria-hidden", "true");
-      icon.textContent = valueOf(notification, "type") === "PostLike" ? "♥" : "•";
+      const icon = createActivityIcon(valueOf(notification, "type"));
       const text = document.createElement("span");
       text.className = "artist-panel-activity-copy";
       text.textContent = valueOf(notification, "message") || valueOf(notification, "title") || "Thông báo";

@@ -1463,6 +1463,11 @@ app.MapGet("/api/communities/{id:int}/posts", async (int id, string? section, bo
     return Results.Ok(await communityRepository.GetPostsAsync(id, normalizedSection, user?.Id, ctx.RequestAborted,
         Math.Clamp(limit ?? 50, 1, 100), Math.Max(0, offset ?? 0), canSeeHidden));
 });
+app.MapGet("/api/communities/{id:int}/spotlight", async (int id, int? limit, HttpContext ctx) =>
+{
+    if (!await communityRepository.IsCommunityActiveAsync(id, ctx.RequestAborted)) return Msg(404, "Không tìm thấy cộng đồng");
+    return Results.Ok(await communityRepository.GetSpotlightLeadersAsync(id, Math.Clamp(limit ?? 3, 1, 10), ctx.RequestAborted));
+});
 app.MapPost("/api/communities/{id:int}/posts", async (int id, HttpContext ctx, CommunityPostRequest req) =>
 {
     var user = await GetCurrentUserFromDatabaseAsync(ctx);

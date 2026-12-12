@@ -1,6 +1,7 @@
 using Dapper;
 using Npgsql;
 using System.Text.Json;
+using OwniverseApi;
 
 public sealed class CommunityRepository(string connectionString)
 {
@@ -120,6 +121,47 @@ public sealed class CommunityRepository(string connectionString)
                 post.SharedPost = sharedPost;
         }
         return posts;
+    }
+
+    public async Task<List<CommunitySpotlightLeader>> GetSpotlightLeadersAsync(int communityId, int limit, CancellationToken ct)
+    {
+        const string sql = """
+            WITH week_start AS (
+                SELECT date_trunc('week', NOW() AT TIME ZONE 'UTC') AS started_at
+            ),
+            weekly_posts AS (
+                SELECT p."authorid" AS "UserId", COUNT(*)::int AS "Posts"
+                FROM public.posts p
+                CROSS JOIN week_start w
+                WHERE p."communityid"=@CommunityId AND p."section"='Fan' AND p."status"='Visible'
+                  AND p."createdat">=w.started_at AND p."createdat"<w.started_at+INTERVAL '7 days'
+                GROUP BY p."authorid"
+            ),
+            weekly_comments AS (
+                SELECT c."userid" AS "UserId", COUNT(*)::int AS "Comments"
+                FROM public.comments c
+                JOIN public.posts p ON p."postid"=c."postid"
+                CROSS JOIN week_start w
+                WHERE p."communityid"=@CommunityId AND p."status"='Visible' AND c."status"='Visible'
+                  AND c."createdat">=w.started_at AND c."createdat"<w.started_at+INTERVAL '7 days'
+                GROUP BY c."userid"
+            ),
+            activity AS (
+                SELECT COALESCE(p."UserId",c."UserId") AS "UserId",
+                       COALESCE(p."Posts",0) AS "Posts", COALESCE(c."Comments",0) AS "Comments"
+                FROM weekly_posts p
+                FULL OUTER JOIN weekly_comments c ON c."UserId"=p."UserId"
+            )
+            SELECT a."UserId",u."fullname" AS "FullName",a."Posts",a."Comments",
+                   (a."Posts"*10+a."Comments"*2)::int AS "Points"
+            FROM activity a
+            JOIN public.users u ON u."userid"=a."UserId"
+            ORDER BY "Points" DESC,a."Posts" DESC,a."Comments" DESC,a."UserId"
+            LIMIT @Limit;
+            """;
+        await using var db = new NpgsqlConnection(connectionString);
+        var rows = await db.QueryAsync<CommunitySpotlightLeader>(sql, new { CommunityId = communityId, Limit = limit });
+        return rows.ToList();
     }
 
     public async Task<bool> IsCommunityActiveAsync(int communityId, CancellationToken ct)

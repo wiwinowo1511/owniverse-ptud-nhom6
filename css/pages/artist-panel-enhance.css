@@ -1,0 +1,941 @@
+/* ===================================================
+   OWNIVERSE - ARTIST PANEL · THEME LAYER
+   Nạp SAU artist-account.css và các css riêng từng trang.
+   Không sửa file gốc, không thêm chuyển động phức tạp.
+
+   Màu: đen #0B0B0F · tím #A78BFA · lavender #E5DBFF
+        tím đậm #7952B8 (dùng cho chữ/liên kết trên nền sáng)
+   Quy ước: nút chính = nền tím + chữ đen, bo tròn (giống trang cộng đồng)
+   =================================================== */
+
+/* ---------- 1. BIẾN MÀU & NỀN TRANG ---------- */
+
+.artist-panel-page {
+  --ov-brand: #A78BFA;
+  --ov-brand-deep: #7952B8;
+  --ov-ink: #0B0B0F;
+  --ov-lav: #E5DBFF;
+  --ov-tint: #F3EEFC;
+  --ov-line: #E8E2EF;
+
+  --artist-panel-accent: #7952B8;
+  --artist-panel-accent-soft: #F0E9FF;
+  --artist-panel-bg: #F7F6FA;
+  --artist-panel-border: #E8E2EF;
+  --artist-panel-muted: #6F6B7B;
+  --artist-panel-text: #2A2433;
+
+  background:
+    radial-gradient(circle at 88% 4%, rgba(167, 139, 250, .14), transparent 26rem),
+    #F7F6FA;
+}
+
+/* ---------- 2. SIDEBAR TỐI ---------- */
+
+.artist-panel-sidebar {
+  border-right-color: rgba(255, 255, 255, .08);
+  background:
+    radial-gradient(circle at 85% 8%, rgba(167, 139, 250, .26), transparent 190px),
+    radial-gradient(circle at 10% 95%, rgba(121, 82, 184, .3), transparent 200px),
+    #0B0B0F;
+}
+
+.artist-panel-sidebar::before,
+.artist-panel-sidebar::after {
+  color: rgba(167, 139, 250, .4);
+}
+
+.artist-panel-page.is-sidebar-open .artist-panel-sidebar,
+html.artist-sidebar-open .artist-panel-sidebar {
+  box-shadow: 8px 0 30px rgba(11, 11, 15, .2);
+}
+
+/* Logo: ngôi sao + quỹ đạo giống header trang chủ */
+.artist-panel-brand {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: center;
+  gap: 1px 10px;
+}
+
+.artist-panel-brand::before {
+  content: "";
+  grid-row: 1 / span 2;
+  width: 46px;
+  height: 34px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48' fill='none'%3E%3Cellipse cx='32' cy='24' rx='26' ry='9' transform='rotate(-22 32 24)' stroke='%23A78BFA' stroke-width='3'/%3E%3Cpath d='M32 4C33.8 16.5 37.5 20.2 50 22C37.5 23.8 33.8 27.5 32 40C30.2 27.5 26.5 23.8 14 22C26.5 20.2 30.2 16.5 32 4Z' fill='%23E5DBFF'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.artist-panel-brand strong {
+  color: #fff;
+  font-family: "Montserrat", sans-serif;
+  font-weight: 800;
+}
+
+.artist-panel-brand span {
+  color: var(--ov-brand);
+  font-weight: 600;
+}
+
+.artist-panel-nav-group {
+  border-top-color: rgba(255, 255, 255, .09);
+}
+
+.artist-panel-nav-heading {
+  color: #8F84A8;
+}
+
+.artist-panel-nav a {
+  color: #CFC6E3;
+}
+
+.artist-panel-nav a > span,
+.artist-panel-nav-item > span {
+  color: #9D92B8;
+}
+
+.artist-panel-nav a:hover {
+  transform: none;
+  border-color: rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .07);
+  color: #fff;
+}
+
+.artist-panel-nav a.is-active {
+  border-color: transparent;
+  background: var(--ov-brand);
+  box-shadow: 0 6px 18px rgba(167, 139, 250, .28);
+  color: var(--ov-ink);
+}
+
+.artist-panel-nav a.is-active > span {
+  color: var(--ov-ink);
+}
+
+.artist-panel-sidebar-bottom {
+  border-color: rgba(255, 255, 255, .11);
+  background: rgba(255, 255, 255, .06);
+  box-shadow: none;
+}
+
+.artist-panel-user-copy strong {
+  color: #fff;
+}
+
+.artist-panel-user-copy small {
+  color: #A99FC0;
+}
+
+.artist-panel-logout {
+  border-top-color: rgba(255, 255, 255, .1);
+  color: #C9BFE0;
+}
+
+.artist-panel-logout:hover {
+  color: #FF9AA4;
+}
+
+.artist-panel-user-avatar,
+.artist-panel-header-initials {
+  background: var(--ov-brand);
+  box-shadow: none;
+  color: var(--ov-ink);
+}
+
+/* ---------- 3. HEADER ---------- */
+
+.artist-panel-header {
+  border-bottom-color: var(--ov-line);
+  background: rgba(255, 255, 255, .92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.artist-panel-header h1 {
+  color: var(--ov-ink);
+  font-family: "Montserrat", sans-serif;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.artist-panel-sidebar-toggle {
+  border-color: var(--ov-line);
+  border-radius: 50%;
+  background: #fff;
+  color: #5F4098;
+}
+
+.artist-panel-sidebar-toggle:hover {
+  background: var(--ov-lav);
+  color: var(--ov-ink);
+}
+
+.artist-panel-search input {
+  padding-left: 16px;
+  border-color: var(--ov-line);
+  border-radius: 30px 0 0 30px;
+  background: #FAF8FD;
+}
+
+.artist-panel-search input:focus {
+  border-color: var(--ov-brand);
+  background: #fff;
+}
+
+.artist-panel-search button {
+  border-color: var(--ov-line);
+  border-radius: 0 30px 30px 0;
+  background: var(--ov-lav);
+  color: #5F4098;
+}
+
+.artist-panel-search button:hover {
+  background: var(--ov-brand);
+  color: var(--ov-ink);
+}
+
+.artist-panel-notification {
+  border-color: var(--ov-line);
+  border-radius: 50%;
+  background: #fff;
+  color: #5F4098;
+}
+
+.artist-panel-notification:hover,
+.artist-panel-notification[aria-expanded="true"] {
+  border-color: var(--ov-brand);
+  background: var(--ov-lav);
+  color: var(--ov-ink);
+}
+
+.artist-panel-notification-popover {
+  border-color: var(--ov-line);
+  border-radius: 18px;
+  box-shadow: 0 16px 40px rgba(43, 26, 65, .16);
+}
+
+.artist-panel-notification-popover h2 {
+  font-family: "Montserrat", sans-serif;
+  font-weight: 800;
+}
+
+.artist-panel-account-menu > summary {
+  border-radius: 30px;
+}
+
+.artist-panel-account-menu > summary:hover,
+.artist-panel-account-menu[open] > summary {
+  border-color: var(--ov-line);
+  background: var(--ov-tint);
+}
+
+.artist-panel-account-menu__panel {
+  border-color: var(--ov-line);
+  border-radius: 18px;
+}
+
+.artist-panel-account-menu__identity {
+  background:
+    radial-gradient(ellipse at 100% 0%, #392558, transparent 75%),
+    #0B0B0F;
+}
+
+.artist-panel-account-menu__identity small {
+  color: var(--ov-brand);
+}
+
+.artist-panel-account-menu__avatar {
+  background: var(--ov-brand);
+  color: var(--ov-ink);
+}
+
+.artist-panel-account-menu__panel nav a > span {
+  color: var(--ov-brand-deep);
+}
+
+.artist-panel-account-menu__panel nav a:hover,
+.artist-panel-account-menu__panel nav a[aria-current="page"] {
+  background: var(--ov-tint);
+  color: var(--ov-brand-deep);
+}
+
+/* ---------- 4. TIÊU ĐỀ TRANG & THẺ CHUNG ---------- */
+
+.artist-panel-page .artist-panel-page-heading h2 {
+  color: var(--ov-ink);
+  font-family: "Montserrat", sans-serif;
+  font-weight: 800;
+  letter-spacing: -.01em;
+}
+
+.artist-panel-page .artist-panel-page-heading h2::after {
+  display: block;
+  width: 34px;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 3px;
+  background: var(--ov-brand);
+  content: "";
+}
+
+.artist-panel-card {
+  border-color: var(--ov-line);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(71, 44, 111, .05);
+}
+
+.artist-panel-text-link {
+  color: var(--ov-brand-deep);
+}
+
+/* ---------- 5. DASHBOARD ---------- */
+
+.artist-panel-stat {
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(71, 44, 111, .06);
+}
+
+.artist-panel-stat > span {
+  color: var(--ov-brand-deep);
+  letter-spacing: .08em;
+}
+
+.artist-panel-stat > span::before {
+  background-color: var(--ov-lav);
+}
+
+.artist-panel-stat strong {
+  color: var(--ov-ink);
+  font-family: "Montserrat", sans-serif;
+  font-weight: 800;
+}
+
+.artist-panel-stat::after {
+  color: rgba(167, 139, 250, .2);
+}
+
+.artist-panel-section {
+  border-color: var(--ov-line);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 8px 26px rgba(71, 44, 111, .06);
+}
+
+/* Banner tiêu đề section: đen + quầng tím, có đĩa than tĩnh */
+.artist-panel-section-heading {
+  background:
+    radial-gradient(ellipse at 100% 0%, #392558 0%, transparent 72%),
+    #0B0B0F;
+}
+
+.artist-panel-section-heading::before {
+  background: linear-gradient(180deg, var(--ov-lav), var(--ov-brand));
+  box-shadow: 0 0 16px rgba(167, 139, 250, .6);
+}
+
+.artist-panel-section-heading::after {
+  top: 50%;
+  right: 170px;
+  width: 168px;
+  height: 168px;
+  margin-top: -84px;
+  border: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #0B0B0F 0 4px, transparent 5px),
+    radial-gradient(circle, var(--ov-brand) 0 26px, transparent 27px),
+    repeating-radial-gradient(circle, rgba(255, 255, 255, .08) 0 2px, rgba(255, 255, 255, .02) 3px 4px);
+  box-shadow: inset 0 0 0 1px rgba(229, 219, 255, .14);
+}
+
+.artist-panel-section-eyebrow {
+  color: var(--ov-brand);
+}
+
+.artist-panel-section-heading .artist-panel-text-link {
+  border-color: var(--ov-brand);
+  background: var(--ov-brand);
+  color: var(--ov-ink);
+}
+
+.artist-panel-section-heading .artist-panel-text-link:hover {
+  border-color: var(--ov-lav);
+  background: var(--ov-lav);
+  transform: none;
+}
+
+.artist-panel-notification-summary strong {
+  background: var(--ov-brand);
+  color: var(--ov-ink);
+}
+
+.artist-panel-post-card,
+.artist-panel-event-card {
+  border-color: var(--ov-line);
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(71, 44, 111, .05);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.artist-panel-post-card:hover,
+.artist-panel-event-card:hover {
+  border-color: var(--ov-brand);
+  box-shadow: 0 10px 24px rgba(71, 44, 111, .1);
+}
+
+.artist-panel-post-media,
+.artist-panel-event-poster {
+  border-radius: 11px;
+  background: #ECE6F6;
+  color: #6B5E85;
+}
+
+.artist-panel-post-title {
+  color: var(--ov-ink);
+}
+
+.artist-panel-like-badge {
+  color: var(--ov-brand-deep);
+}
+
+.artist-panel-event-type {
+  color: var(--ov-brand-deep);
+  letter-spacing: .06em;
+}
+
+.artist-panel-event-card h3 {
+  color: var(--ov-ink);
+}
+
+.artist-panel-activity-list li {
+  color: #3F3850;
+}
+
+.artist-panel-data-note {
+  border-color: var(--ov-line);
+  border-radius: 12px;
+  background: var(--ov-tint);
+  color: #5F4098;
+}
+
+.artist-panel-demo-badge,
+.artist-panel-todo {
+  background: var(--ov-lav);
+  color: #5F4098;
+}
+
+/* ---------- 6. FOOTER ---------- */
+
+.artist-panel-footer {
+  border-top: 0;
+  background: #0B0B0F;
+  color: #B9AFD0;
+}
+
+.artist-panel-footer p {
+  letter-spacing: .05em;
+}
+
+/* ---------- 7. CỘNG ĐỒNG (quản lý) ---------- */
+
+.artist-community-cover {
+  background:
+    radial-gradient(ellipse at 80% 0%, rgba(167, 139, 250, .5), transparent 55%),
+    linear-gradient(120deg, #0B0B0F, #2B1B4D 65%, #4B2F86);
+  color: var(--ov-lav);
+}
+
+.artist-community-cover-edit {
+  border-color: var(--ov-lav);
+  border-radius: 30px;
+  color: #5F4098;
+}
+
+.artist-community-cover-edit:hover {
+  background: var(--ov-lav);
+}
+
+.artist-community-artist-avatar {
+  border: 3px solid var(--ov-lav);
+  border-radius: 22px;
+  background: var(--ov-tint);
+  box-shadow: 0 6px 18px rgba(71, 44, 111, .12);
+  color: var(--ov-brand-deep);
+}
+
+.artist-community-summary h2 {
+  color: var(--ov-ink);
+  font-weight: 800;
+}
+
+.artist-community-member {
+  border-color: var(--ov-line);
+  background: var(--ov-tint);
+  color: #4A3F5C;
+}
+
+.artist-community-member-avatar {
+  background: var(--ov-lav);
+  color: #5F4098;
+}
+
+.artist-community-member-overflow {
+  border-color: var(--ov-line);
+  background: var(--ov-lav);
+  color: #5F4098;
+}
+
+/* Tab dạng viên thuốc giống trang cộng đồng của fan */
+.artist-community-tabs {
+  gap: 6px;
+  margin: 8px 18px 18px;
+  padding: 6px;
+  border: 1px solid var(--ov-line);
+  border-radius: 40px;
+  background: #F7F5FB;
+}
+
+.artist-community-tab {
+  min-width: 0;
+  flex: 1;
+  border-bottom: 0;
+  border-radius: 30px;
+  color: #6F6B7B;
+}
+
+.artist-community-tab:hover {
+  background: #F0E9FF;
+  color: var(--ov-brand-deep);
+}
+
+.artist-community-tab.is-active {
+  border-bottom: 0;
+  background: var(--ov-brand);
+  color: var(--ov-ink);
+}
+
+.artist-community-post {
+  border-color: var(--ov-line);
+  border-radius: 20px;
+  box-shadow: 0 6px 20px rgba(71, 44, 111, .05);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.artist-community-post:hover {
+  border-color: #D3C3F4;
+  box-shadow: 0 12px 28px rgba(71, 44, 111, .09);
+}
+
+.artist-community-post-avatar {
+  background: var(--ov-lav);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ov-lav);
+  color: #5F4098;
+}
+
+.artist-community-post-author strong {
+  color: var(--ov-ink);
+}
+
+.artist-community-post-badge {
+  background: #F0E9FC;
+  color: var(--ov-brand-deep);
+}
+
+.artist-community-post-menu summary:hover,
+.artist-community-post-menu[open] summary {
+  background: var(--ov-tint);
+  color: var(--ov-brand-deep);
+}
+
+.artist-community-post-actions button {
+  border-radius: 20px;
+}
+
+.artist-community-post-actions button:hover {
+  background: #F0E9FF;
+  color: var(--ov-brand-deep);
+}
+
+.artist-community-post-actions button.is-liked {
+  background: var(--ov-lav);
+  color: #5F4098;
+}
+
+.artist-community-post-actions button.is-liked svg {
+  fill: var(--ov-brand);
+  stroke: var(--ov-brand-deep);
+}
+
+.artist-community-comment {
+  background: #FAF8FD;
+}
+
+.artist-community-comment-form input {
+  border-color: var(--ov-line);
+  border-radius: 30px;
+  background: #FAF8FD;
+}
+
+.artist-community-comment-form button {
+  border-radius: 30px;
+  background: var(--ov-brand);
+  color: var(--ov-ink);
+}
+
+.artist-community-composer textarea,
+.artist-community-dialog textarea {
+  border-color: #ECE6F3;
+  border-radius: 14px;
+  background: #FAF8FD;
+}
+
+.artist-community-composer textarea:focus,
+.artist-community-dialog textarea:focus,
+.artist-community-dialog input:focus {
+  border-color: var(--ov-brand);
+  outline: 0;
+  box-shadow: 0 0 0 3px #EEE6FF;
+}
+
+.artist-community-dialog input {
+  border-radius: 12px;
+  border-color: #ECE6F3;
+}
+
+.artist-community-image-button {
+  border: 0;
+  border-radius: 24px;
+  background: #F1EBFC;
+  color: var(--ov-brand-deep);
+}
+
+.artist-community-image-button:hover {
+  background: var(--ov-lav);
+}
+
+.artist-community-info-card {
+  border-radius: 20px;
+}
+
+.artist-community-info-heading h2 {
+  color: var(--ov-ink);
+  font-weight: 800;
+}
+
+.artist-community-info-heading button {
+  border-radius: 20px;
+  background: #F1EBFC;
+  color: var(--ov-brand-deep);
+}
+
+.artist-community-info-heading button:hover {
+  background: var(--ov-lav);
+}
+
+.artist-community-rules li::marker {
+  color: var(--ov-brand-deep);
+  font-weight: 700;
+}
+
+.artist-community-demo-note {
+  border-radius: 12px;
+}
+
+/* ---------- 8. NÚT CHÍNH DÙNG CHUNG ---------- */
+
+.artist-community-primary-button,
+.artist-profile-button-primary,
+.artist-settings-button-primary {
+  border: 1px solid var(--ov-brand);
+  border-radius: 30px;
+  background: var(--ov-brand);
+  box-shadow: none;
+  color: var(--ov-ink);
+}
+
+.artist-community-primary-button:hover,
+.artist-profile-button-primary:hover:not(:disabled),
+.artist-settings-button-primary:hover:not(:disabled) {
+  border-color: var(--ov-lav);
+  background: var(--ov-lav);
+  box-shadow: none;
+  filter: none;
+}
+
+.artist-profile-button-secondary,
+.artist-settings-button-secondary,
+.artist-community-dialog-actions > button:first-child {
+  border-color: #CDB9F0;
+  border-radius: 30px;
+  color: var(--ov-brand-deep);
+}
+
+.artist-profile-button-secondary:hover:not(:disabled),
+.artist-settings-button-secondary:hover:not(:disabled),
+.artist-community-dialog-actions > button:first-child:hover {
+  border-color: var(--ov-brand);
+  background: var(--ov-tint);
+  color: var(--ov-brand-deep);
+}
+
+/* ---------- 9. DIALOG ---------- */
+
+.artist-community-dialog,
+.artist-logout-dialog {
+  border-radius: 22px;
+}
+
+.artist-community-dialog::backdrop,
+.artist-logout-dialog::backdrop {
+  background: rgba(11, 11, 15, .6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.artist-community-dialog h2 {
+  color: var(--ov-ink);
+  font-weight: 800;
+}
+
+.artist-logout-dialog__actions button {
+  border-radius: 30px;
+}
+
+.artist-logout-dialog__cancel {
+  border-color: #CDB9F0 !important;
+  color: var(--ov-brand-deep);
+}
+
+.artist-logout-dialog__cancel:hover {
+  background: var(--ov-tint);
+}
+
+/* ---------- 10. HỒ SƠ NGHỆ SĨ ---------- */
+
+.artist-profile-cover {
+  background:
+    radial-gradient(ellipse at 78% 10%, rgba(167, 139, 250, .55), transparent 45%),
+    linear-gradient(120deg, #0B0B0F, #2A1850 60%, #6B4BB8);
+}
+
+.artist-profile-cover-fallback {
+  color: rgba(229, 219, 255, .6);
+}
+
+.artist-profile-avatar {
+  border-radius: 28px;
+  background: var(--ov-tint);
+  color: var(--ov-brand-deep);
+  box-shadow: 0 8px 22px rgba(11, 11, 15, .18);
+}
+
+.artist-profile-eyebrow {
+  color: var(--ov-brand-deep);
+  letter-spacing: .14em;
+}
+
+.artist-profile-identity-copy h3 {
+  color: var(--ov-ink);
+  font-weight: 800;
+}
+
+.artist-profile-stats span {
+  padding: 7px 13px;
+  border-radius: 20px;
+  background: var(--ov-tint);
+  color: var(--ov-brand-deep);
+}
+
+.artist-profile-stats strong {
+  color: #3F2A6B;
+}
+
+.artist-profile-section-heading h3,
+.artist-profile-editor-heading h3 {
+  color: var(--ov-ink);
+  font-weight: 800;
+}
+
+.artist-profile-info-grid > div {
+  border-bottom-color: var(--ov-line);
+}
+
+.artist-profile-info-grid dd {
+  color: var(--ov-ink);
+}
+
+.artist-profile-gallery-item {
+  border: 1px solid var(--ov-line);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #F0E9FF, #E5DBFF);
+}
+
+.artist-profile-social-link {
+  border-color: var(--ov-line);
+  border-radius: 14px;
+}
+
+.artist-profile-social-link:hover {
+  border-color: var(--ov-brand);
+  background: var(--ov-tint);
+  color: var(--ov-brand-deep);
+}
+
+.artist-profile-social-icon {
+  background: var(--ov-lav);
+  color: #5F4098;
+}
+
+.artist-profile-field input,
+.artist-profile-field textarea,
+.artist-profile-gallery-field input {
+  border-color: #E4DDEC;
+  border-radius: 12px;
+  background: #FCFBFE;
+}
+
+.artist-profile-field input:focus,
+.artist-profile-field textarea:focus {
+  border-color: var(--ov-brand);
+  background: #fff;
+  box-shadow: 0 0 0 3px #EEE6FF;
+}
+
+.artist-profile-form-section {
+  border-top-color: var(--ov-line);
+}
+
+.artist-profile-form-actions {
+  border-top-color: var(--ov-line);
+}
+
+.artist-profile-gallery-remove {
+  border-radius: 50%;
+}
+
+/* ---------- 11. CÀI ĐẶT ---------- */
+
+.artist-settings-eyebrow {
+  color: var(--ov-brand-deep);
+  letter-spacing: .14em;
+}
+
+.artist-settings-heading-icon {
+  border-color: var(--ov-line);
+  border-radius: 16px;
+  background: var(--ov-lav);
+  box-shadow: none;
+  color: #5F4098;
+}
+
+.artist-settings-heading-mark {
+  border-color: var(--ov-line);
+  border-radius: 14px;
+  background: var(--ov-lav);
+  color: #5F4098;
+}
+
+/* Bỏ hiệu ứng xoay nhẹ khi rê chuột */
+.artist-settings-card:hover .artist-settings-heading-mark {
+  background: var(--ov-lav);
+  transform: none;
+}
+
+.artist-settings-card-heading {
+  border-bottom-color: var(--ov-line);
+}
+
+.artist-settings-card-heading h3 {
+  color: var(--ov-ink);
+  font-weight: 800;
+}
+
+.artist-settings-detail-row {
+  border-bottom-color: var(--ov-line);
+}
+
+.artist-settings-detail-row:hover {
+  background: linear-gradient(90deg, rgba(243, 238, 252, .9), transparent);
+}
+
+.artist-settings-detail-row dd {
+  color: var(--ov-ink);
+}
+
+.artist-settings-detail-icon {
+  border-radius: 10px;
+  background: var(--ov-lav);
+  color: #5F4098;
+}
+
+.artist-settings-security-note {
+  border-color: var(--ov-line);
+  border-radius: 14px;
+  background: var(--ov-tint);
+  color: #5F4098;
+}
+
+.artist-settings-security-note > span {
+  color: var(--ov-brand-deep);
+}
+
+.artist-settings-form-section {
+  border-bottom-color: var(--ov-line);
+}
+
+.artist-settings-section-number {
+  border-radius: 12px;
+  background: var(--ov-lav);
+  color: #5F4098;
+}
+
+.artist-settings-optional {
+  background: var(--ov-tint);
+  color: var(--ov-brand-deep);
+}
+
+.artist-settings-field input {
+  border-color: #E4DDEC;
+  border-radius: 12px;
+  background: #FCFBFE;
+}
+
+.artist-settings-field input:hover:not([readonly]) {
+  border-color: #CDB9F0;
+}
+
+.artist-settings-field input:focus {
+  border-color: var(--ov-brand);
+  background: #fff;
+  box-shadow: 0 0 0 3px #EEE6FF;
+}
+
+.artist-settings-password-warning {
+  border-radius: 12px;
+}
+
+/* ---------- 12. RESPONSIVE ---------- */
+
+@media (max-width: 700px) {
+  .artist-panel-section-heading::after {
+    right: -72px;
+    opacity: .7;
+  }
+
+  .artist-community-tabs {
+    margin-inline: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .artist-community-tabs {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .artist-community-tab {
+    min-height: 38px;
+    padding-inline: 8px;
+  }
+}
