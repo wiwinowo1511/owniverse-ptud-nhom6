@@ -196,8 +196,8 @@ async function logoutAndWait() {
     clearSession();
 }
 
-async function confirmOwniverseLogout(loginDestination = LOGIN_PAGE) {
-    if (!window.confirm("Bạn có chắc chắn muốn đăng xuất khỏi tài khoản Owniverse?")) {
+async function confirmOwniverseLogout(loginDestination = LOGIN_PAGE, confirmLogout = message => window.confirm(message)) {
+    if (!await confirmLogout("Bạn có chắc chắn muốn đăng xuất khỏi tài khoản Owniverse?")) {
         return false;
     }
     await logoutAndWait();

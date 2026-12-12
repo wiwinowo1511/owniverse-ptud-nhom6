@@ -857,7 +857,16 @@
     const logoutLink = event.target.closest('[data-logout]');
     if (logoutLink) {
       event.preventDefault();
-      window.confirmOwniverseLogout('login.html').catch(error => {
+      const logoutDialog = $('#logout-confirm-dialog');
+      const confirmLogout = message => new Promise(resolve => {
+        $('#logout-confirm-message').textContent = message;
+        logoutDialog.addEventListener('close', () => {
+          resolve(logoutDialog.returnValue === 'logout');
+        }, { once: true });
+        logoutDialog.showModal();
+        logoutDialog.querySelector('[value="cancel"]').focus();
+      });
+      window.confirmOwniverseLogout('login.html', confirmLogout).catch(error => {
         showAppMessage(error.message || 'Không thể đăng xuất.', {
           type: 'error',
           title: 'Đăng xuất'

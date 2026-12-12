@@ -282,6 +282,16 @@
     </form>
   </dialog>
 
+  <dialog id="logout-confirm-dialog" class="admin-logout-dialog" aria-labelledby="logout-confirm-message">
+    <form method="dialog" class="admin-logout-dialog__content">
+      <p id="logout-confirm-message">Bạn có chắc chắn muốn đăng xuất khỏi tài khoản Owniverse?</p>
+      <footer class="admin-logout-dialog__actions">
+        <button type="submit" value="cancel" class="admin-logout-dialog__cancel">Hủy</button>
+        <button type="submit" value="logout" class="admin-logout-dialog__confirm">Đăng xuất</button>
+      </footer>
+    </form>
+  </dialog>
+
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="js/common/feedback.js"></script>
   <script src="js/auth/auth.js"></script>
