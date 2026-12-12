@@ -12,7 +12,8 @@
     promotions: '/api/admin/promotions'
   };
   const ownKeys = new Set(['dashboard', 'products', 'categories']);
-  const otherKeys = ['artists', 'users', 'orders', 'promotions'];
+  const otherKeys = ['artists', 'users', 'orders', 'promotions', 'news'];
+  const allViews = [...ownKeys, ...otherKeys];
   const state = {
     products: [], categories: [], artists: [], orders: [], users: [], promotions: [],
     errors: {}, pPage: 1, cPage: 1, productMode: 'create', productId: null,
@@ -722,18 +723,18 @@
   }
 
   function sync() {
-    const route = currentRoute();
+    const requestedRoute = currentRoute();
+    const route = allViews.includes(requestedRoute) ? requestedRoute : 'artists';
     const ours = ownKeys.has(route);
-    ownKeys.forEach(view => { $('view-' + view).hidden = route !== view; });
-    if (!ours) return;
+    allViews.forEach(view => {
+      const section = $('view-' + view);
+      if (section) section.hidden = route !== view;
+    });
     hideOpenDialogs();
+    if (!ours) return;
     const breadcrumbNames = { dashboard: 'TỔNG QUAN', products: 'SẢN PHẨM', categories: 'DANH MỤC' };
     const breadcrumb = $('ow-breadcrumb-name');
     if (breadcrumb) breadcrumb.textContent = breadcrumbNames[route];
-    otherKeys.forEach(view => {
-      const section = $('view-' + view);
-      if (section) section.hidden = true;
-    });
     document.querySelectorAll('.sidebar a[data-view]').forEach(link => {
       const active = link.dataset.view === route;
       link.classList.toggle('is-active', active);
