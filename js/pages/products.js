@@ -690,6 +690,10 @@ function getFilteredProducts() {
 
   const keyword = normalizeText(searchInput?.value || "");
 
+  const smartQuery = window.OwniverseSearch?.parse(
+    searchInput?.value || ""
+);
+
   const selectedArtists = Array.from(
     document.querySelectorAll('input[name="artist"]:checked')
   ).map(input => input.value.toLowerCase());
@@ -707,11 +711,18 @@ function getFilteredProducts() {
   // Tìm kiếm và lọc sản phẩm
   let result = PRODUCTS.filter(function (product) {
     const searchable = normalizeText(product.name + " " + product.artist);
-    const matchesKeyword =
-      !keyword ||
-      keyword.split(/\s+/).every(function (word) {
-        return searchable.includes(word);
-      });
+
+    const matchesKeyword = smartQuery
+    ? window.OwniverseSearch.matchesProduct(
+        product,
+        smartQuery
+    )
+    : (
+        !keyword ||
+        keyword.split(/\s+/).every(function (word) {
+            return searchable.includes(word);
+        })
+    );
 
     const matchesArtist =
       selectedArtists.length === 0 ||

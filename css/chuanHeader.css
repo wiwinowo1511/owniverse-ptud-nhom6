@@ -964,3 +964,107 @@
     max-width: none;
     padding-inline: clamp(16px, 4vw, 72px);
 }
+
+/* ======================================
+   GLOBAL SEARCH - AUTH LAYOUT FIX
+   ====================================== */
+
+.auth-layout .site-header__search-panel[hidden] {
+    display: none;
+}
+
+.auth-layout .site-header__search-form {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+/* Ô nhập từ khóa */
+.auth-layout .site-header__search-form
+.site-header__search-input {
+    flex: 1 1 0%;
+    width: 0;
+    min-width: 0;
+    height: 48px;
+    margin: 0;
+    padding: 0 18px;
+    border: 1px solid #d4c9f5;
+    border-radius: 24px;
+    background: #ffffff;
+    color: #17131f;
+    font-size: 15px;
+    box-sizing: border-box;
+}
+
+.auth-layout .site-header__search-input:focus {
+    outline: none;
+    border-color: #a78bfa;
+    box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.2);
+}
+
+/* Nút tìm kiếm */
+.auth-layout .site-header__search-form
+.site-header__search-submit {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 85px;
+    height: 48px;
+    margin: 0;
+    padding: 0 24px;
+    border: none;
+    border-radius: 24px;
+    background: #17131f;
+    color: #ffffff;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.auth-layout .site-header__search-submit:hover {
+    background: #7c3aed;
+}
+
+/* Nút đóng tìm kiếm */
+.auth-layout .site-header__search-form
+.site-header__search-close {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #666666;
+    font-size: 26px;
+    cursor: pointer;
+}
+
+/* Responsive trên điện thoại */
+@media (max-width: 600px) {
+    .auth-layout .site-header__search-form {
+        gap: 8px;
+    }
+
+    .auth-layout .site-header__search-form
+    .site-header__search-input {
+        height: 42px;
+        padding: 0 12px;
+        font-size: 14px;
+    }
+
+    .auth-layout .site-header__search-form
+    .site-header__search-submit {
+        min-width: 56px;
+        height: 42px;
+        padding: 0 14px;
+    }
+
+    .auth-layout .site-header__search-form
+    .site-header__search-close {
+        flex-basis: 32px;
+        width: 32px;
+    }
+}
