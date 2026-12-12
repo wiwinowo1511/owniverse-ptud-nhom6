@@ -35,6 +35,10 @@
 
       function setSidebar(open, persist) {
         page.classList.toggle("is-sidebar-open", open);
+        document.documentElement.classList.toggle(
+          "artist-sidebar-open",
+          open && !mobileQuery.matches
+        );
 
         sidebarToggle.setAttribute("aria-expanded", String(open));
         sidebarToggle.setAttribute(
