@@ -410,7 +410,8 @@ function renderGallery(product) {
 
   const slides = images.map(function (path, i) {
     return '<img class="product-detail__gallery-slide' + (i === 0 ? " is-active" : "") + '" src="' + src(path) +
-      '" alt="' + name + " - ảnh " + (i + 1) + '"' + (i === 0 ? "" : " hidden") + '>';
+      '" alt="' + name + " - ảnh " + (i + 1) + '" role="button" tabindex="0" aria-label="Phóng to ' +
+      name + " - ảnh " + (i + 1) + '"' + (i === 0 ? "" : " hidden") + '>';
   }).join("");
 
 
@@ -424,22 +425,60 @@ function renderGallery(product) {
     }).join("") + "</div>";
 
 
-  gallery.innerHTML = '<div class="product-detail__gallery-main">' + slides + "</div>" + thumbs;
+  gallery.innerHTML = '<div class="product-detail__gallery-main">' + slides + "</div>" + thumbs +
+    '<dialog class="product-detail__zoom-dialog" aria-label="Ảnh sản phẩm phóng to">' +
+    '<button class="product-detail__zoom-close" type="button" aria-label="Đóng ảnh phóng to">&times;</button>' +
+    '<img class="product-detail__zoom-image" alt="">' +
+    "</dialog>";
+  const zoomDialog = gallery.querySelector(".product-detail__zoom-dialog");
+  const zoomImage = gallery.querySelector(".product-detail__zoom-image");
+  const closeButton = gallery.querySelector(".product-detail__zoom-close");
+
+  function openZoom(slide, trigger) {
+    zoomImage.src = slide.src;
+    zoomImage.alt = slide.alt;
+    trigger.focus();
+    zoomDialog.showModal();
+  }
+
   gallery.addEventListener("click", function (event) {
     const thumb = event.target.closest(".product-detail__gallery-thumb");
-    if (!thumb || !gallery.contains(thumb)) return;
+    if (thumb && gallery.contains(thumb)) {
+      const selectedIndex = Number(thumb.dataset.galleryIndex);
+      const slides = gallery.querySelectorAll(".product-detail__gallery-slide");
+      slides.forEach(function (slide, i) {
+        slide.hidden = i !== selectedIndex;
+        slide.classList.toggle("is-active", i === selectedIndex);
+      });
+      gallery.querySelectorAll(".product-detail__gallery-thumb").forEach(function (button, i) {
+        const selected = i === selectedIndex;
+        button.classList.toggle("is-active", selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
+      openZoom(slides[selectedIndex], thumb);
+      return;
+    }
 
-    const selectedIndex = Number(thumb.dataset.galleryIndex);
-    gallery.querySelectorAll(".product-detail__gallery-slide").forEach(function (slide, i) {
-      slide.hidden = i !== selectedIndex;
-      slide.classList.toggle("is-active", i === selectedIndex);
-    });
-    gallery.querySelectorAll(".product-detail__gallery-thumb").forEach(function (button, i) {
-      const selected = i === selectedIndex;
-      button.classList.toggle("is-active", selected);
-      button.setAttribute("aria-pressed", String(selected));
-    });
+    const slide = event.target.closest(".product-detail__gallery-slide");
+    if (slide && gallery.contains(slide) && !slide.hidden) openZoom(slide, slide);
+    if (event.target === zoomDialog) zoomDialog.close();
   });
+
+  gallery.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && zoomDialog.open) {
+      event.preventDefault();
+      zoomDialog.close();
+      return;
+    }
+
+    const slide = event.target.closest(".product-detail__gallery-slide");
+    if (slide && !slide.hidden && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      openZoom(slide, slide);
+    }
+  });
+
+  closeButton.addEventListener("click", function () { zoomDialog.close(); });
 }
 
 
