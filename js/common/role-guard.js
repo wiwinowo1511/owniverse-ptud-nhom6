@@ -1,7 +1,7 @@
 function requireRole(role, loginPage) {
     const currentUser = getCurrentUser();
     const requiredRole = String(role || "").toLowerCase();
-    const signInPage = loginPage === "login.html" ? loginPage : "login.html";
+    const signInPage = loginPage || LOGIN_PAGE;
 
     if (!isLoggedIn() || !currentUser) {
         const path = window.location.pathname;
@@ -14,7 +14,10 @@ function requireRole(role, loginPage) {
     if (String(currentUser.role || "").toLowerCase() !== requiredRole) {
         showAppMessage("Tài khoản của bạn không có quyền truy cập trang này.", { type: "error", title: "Không đủ quyền" })
             .then(function () {
-                window.location.href = "index.html";
+                const homePage = window.location.pathname.includes("/artist-panel/")
+                    ? "../index.html"
+                    : "index.html";
+                window.location.href = new URL(homePage, window.location.href).href;
             });
         return false;
     }

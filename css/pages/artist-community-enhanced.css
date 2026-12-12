@@ -1,0 +1,841 @@
+/* ===================================================
+   OWNIVERSE - ARTIST COMMUNITY · ENHANCE LAYER
+   Nạp SAU artist-community.css. Không sửa file gốc.
+   Ý tưởng lấy từ tài liệu phân tích FE:
+   - mô-típ đĩa than (hero, tiêu đề shop, popup)
+   - theme theo nghệ sĩ bằng biến CSS (data-artist)
+   - dải chữ chạy, hiện dần khi cuộn, thanh tiến độ
+   - mọi chuyển động tắt khi prefers-reduced-motion
+   =================================================== */
+
+/* ---------- THEME THEO NGHỆ SĨ ---------- */
+/* Màu mặc định (tím thương hiệu). Màu Mira/Rhea là màu tạm,
+   hãy lấy lại từ banner thật rồi sửa tại đây. */
+
+.artist-community-page,
+.ov-spot {
+  --ov-accent: #A78BFA;
+  --ov-accent-ink: #0B0B0F;
+  --ov-accent-deep: #7952B8;
+  --ov-accent-tint: #F3EEFD;
+  --ov-accent-line: #E3D8FA;
+  --ov-glow: rgba(167, 139, 250, .38);
+}
+
+[data-artist="mira"] {
+  --ov-accent: #F49AC1;
+  --ov-accent-deep: #B23A78;
+  --ov-accent-tint: #FDF0F6;
+  --ov-accent-line: #F9D3E5;
+  --ov-glow: rgba(244, 154, 193, .4);
+}
+
+[data-artist="rhea"] {
+  --ov-accent: #5ED0C0;
+  --ov-accent-deep: #18796D;
+  --ov-accent-tint: #E9F9F6;
+  --ov-accent-line: #BFEBE5;
+  --ov-glow: rgba(94, 208, 192, .4);
+}
+
+@keyframes ov-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- HERO: ĐĨA THAN SAU THẺ THÔNG TIN ---------- */
+
+.artist-community-page .community-profile-card {
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.artist-community-page .community-profile-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.artist-community-page .community-profile-card::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: -150px;
+  width: 260px;
+  height: 260px;
+  margin-top: -130px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #fff 0 5px, transparent 6px),
+    radial-gradient(circle at 50% 38%, #fff 0 4px, transparent 5px),
+    radial-gradient(circle, var(--ov-accent) 0 40px, transparent 41px),
+    conic-gradient(from 0deg,
+      transparent 0 18%, rgba(255, 255, 255, .85) 25%, transparent 32% 68%,
+      rgba(255, 255, 255, .85) 75%, transparent 82%),
+    repeating-radial-gradient(circle, var(--ov-accent-tint) 0 2px, var(--ov-accent-line) 3px 4px);
+  box-shadow: inset 0 0 0 1px var(--ov-accent-line);
+  opacity: .8;
+  pointer-events: none;
+  animation: ov-spin 24s linear infinite;
+}
+
+/* ---------- THANH TIẾN ĐỘ CUỘN ---------- */
+
+.ov-progress {
+  position: fixed;
+  z-index: 90;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  pointer-events: none;
+}
+
+.ov-progress i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--ov-accent, #A78BFA), var(--ov-accent-deep, #7952B8));
+  transform: scaleX(var(--p, 0));
+  transform-origin: left;
+}
+
+/* ---------- DẢI CHỮ CHẠY ---------- */
+
+.ov-marquee {
+  overflow: hidden;
+  margin: 0 0 22px;
+  padding: 11px 0;
+  border-radius: 16px;
+  background: #0B0B0F;
+  color: #E5DBFF;
+  font: 700 12px/1 "Montserrat", sans-serif;
+  letter-spacing: .24em;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.ov-marquee__track {
+  display: flex;
+  width: max-content;
+  animation: ov-marquee 46s linear infinite;
+}
+
+.ov-marquee:hover .ov-marquee__track {
+  animation-play-state: paused;
+}
+
+.ov-marquee__half {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.ov-marquee__item {
+  padding: 0 22px;
+}
+
+.ov-marquee__item::after {
+  content: "✦";
+  margin-left: 44px;
+  color: var(--ov-accent);
+}
+
+@keyframes ov-marquee {
+  to { transform: translateX(-50%); }
+}
+
+/* ---------- TAB, COMPOSER, BÀI ĐĂNG ---------- */
+
+.artist-community-page .community-tab.is-active,
+.artist-community-page .community-tab[aria-selected="true"] {
+  box-shadow: 0 6px 18px var(--ov-glow);
+}
+
+.artist-community-page .community-tab {
+  transition: background .2s ease, color .2s ease, box-shadow .2s ease;
+}
+
+.artist-community-page .fan-composer {
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.artist-community-page .fan-composer:focus-within {
+  border-color: #A78BFA;
+  box-shadow: 0 8px 26px rgba(121, 82, 184, .1);
+}
+
+.artist-community-page .community-post {
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+
+.artist-community-page .community-post:hover {
+  transform: translateY(-2px);
+  border-color: #C9B6F3;
+  box-shadow: 0 12px 30px rgba(71, 44, 111, .09);
+}
+
+.artist-community-page .feed-avatar {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ov-accent-line);
+}
+
+.artist-community-page .community-post--official {
+  border-top-color: var(--ov-accent);
+}
+
+.artist-community-page .official-notices {
+  position: relative;
+  overflow: hidden;
+}
+
+.artist-community-page .official-notices::after {
+  content: "";
+  position: absolute;
+  right: -46px;
+  bottom: -46px;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #0B0B0F 0 4px, transparent 5px),
+    radial-gradient(circle, var(--ov-accent) 0 22px, transparent 23px),
+    repeating-radial-gradient(circle, rgba(255, 255, 255, .07) 0 2px, rgba(255, 255, 255, .02) 3px 4px);
+  opacity: .7;
+  pointer-events: none;
+  animation: ov-spin 30s linear infinite;
+}
+
+.artist-community-page .official-notices > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- SHOP ---------- */
+
+.artist-community-page .shop-heading {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(110deg, #F4EFFC 0%, var(--ov-accent-tint) 100%);
+  border: 1px solid var(--ov-accent-line);
+}
+
+.artist-community-page .shop-heading::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: 110px;
+  width: 190px;
+  height: 190px;
+  margin-top: -95px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #fff 0 4px, transparent 5px),
+    radial-gradient(circle at 50% 36%, #fff 0 3px, transparent 4px),
+    radial-gradient(circle, var(--ov-accent) 0 30px, transparent 31px),
+    repeating-radial-gradient(circle, rgba(255, 255, 255, .7) 0 2px, rgba(255, 255, 255, .25) 3px 4px);
+  opacity: .8;
+  pointer-events: none;
+  animation: ov-spin 28s linear infinite;
+}
+
+.artist-community-page .shop-heading > * {
+  position: relative;
+  z-index: 1;
+}
+
+.artist-community-page .community-product-card {
+  padding: 10px;
+}
+
+.artist-community-page .community-product-image-link {
+  position: relative;
+}
+
+.artist-community-page .community-product-image-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .5) 50%, transparent 62%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.artist-community-page .community-product-card:hover .community-product-image-link::after,
+.artist-community-page .community-product-card:focus-within .community-product-image-link::after {
+  transform: translateX(120%);
+  transition: transform .8s ease;
+}
+
+.artist-community-page .community-product-price {
+  color: var(--ov-accent-deep);
+}
+
+.artist-community-page .community-product-stock {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ov-accent-tint);
+  color: #5B5470;
+}
+
+.artist-community-page .community-product-details {
+  border-radius: 999px;
+  border-color: #CDB9F0;
+}
+
+.artist-community-page .community-product-details:hover {
+  border-color: #0B0B0F;
+}
+
+.artist-community-page .category-chip {
+  transition: background-color .2s ease, color .2s ease;
+}
+
+.artist-community-page .category-chip:hover {
+  background: #fff;
+}
+
+/* ---------- HIỆN DẦN KHI CUỘN ---------- */
+/* Class do JS gắn, nên không có JS thì mọi thứ vẫn hiện bình thường. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .ov-reveal {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  .ov-reveal.is-in {
+    opacity: 1;
+    transform: none;
+    transition: opacity .6s ease, transform .6s cubic-bezier(.2, .8, .2, 1);
+    transition-delay: var(--ov-d, 0s);
+  }
+}
+
+/* ---------- NÚT MỞ BẢNG XẾP HẠNG ---------- */
+
+.ov-spot-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 8px 0 0 8px;
+  padding: 7px 13px;
+  border: 1px solid #F2D68A;
+  border-radius: 20px;
+  background: #FFF6DC;
+  color: #7A5200;
+  font: 600 12px/1 "Inter", sans-serif;
+  cursor: pointer;
+  vertical-align: top;
+  transition: background .2s ease, transform .2s ease;
+}
+
+.ov-spot-trigger:hover {
+  background: #FFEDBA;
+  transform: translateY(-1px);
+}
+
+.ov-spot-trigger:focus-visible {
+  outline: 3px solid #A78BFA;
+  outline-offset: 3px;
+}
+
+.ov-spot-trigger svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ===================================================
+   POPUP: NGƯỜI DÙNG SÔI NỔI CỦA TUẦN
+   =================================================== */
+
+html.ov-lock {
+  overflow: hidden;
+}
+
+.ov-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ov-spot {
+  width: min(580px, calc(100vw - 24px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  overflow: visible;
+}
+
+.ov-spot::backdrop {
+  background: rgba(11, 11, 15, .74);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.ov-card {
+  position: relative;
+  overflow: hidden;
+  padding: 30px 26px 24px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 28px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, #3C2A69 0%, #19131F 58%, #0B0B0F 100%);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+  text-align: center;
+}
+
+/* Chùm đèn sân khấu */
+.ov-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(from 180deg at 50% -8%,
+    transparent 152deg, rgba(255, 255, 255, .09) 168deg,
+    rgba(255, 255, 255, .15) 180deg, rgba(255, 255, 255, .09) 192deg, transparent 208deg);
+  pointer-events: none;
+}
+
+.ov-card > * {
+  position: relative;
+}
+
+.ov-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .09);
+  color: #fff;
+  cursor: pointer;
+  transition: background .2s ease;
+}
+
+.ov-close:hover {
+  background: rgba(255, 255, 255, .2);
+}
+
+.ov-close svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.ov-spot button:focus-visible {
+  outline: 3px solid var(--ov-accent);
+  outline-offset: 3px;
+}
+
+.ov-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--ov-accent);
+  font: 700 11px/1 "Montserrat", sans-serif;
+  letter-spacing: .22em;
+}
+
+/* Biểu tượng equalizer */
+.ov-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.ov-eq i {
+  display: block;
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: bottom;
+}
+
+.ov-eq i:nth-child(1) { transform: scaleY(.55); }
+.ov-eq i:nth-child(2) { transform: scaleY(1); }
+.ov-eq i:nth-child(3) { transform: scaleY(.7); }
+
+.ov-title {
+  margin: 12px 0 6px;
+  color: #fff;
+  font: 800 clamp(21px, 5vw, 27px)/1.25 "Montserrat", sans-serif;
+  letter-spacing: -.4px;
+}
+
+.ov-sub {
+  margin: 0;
+  color: rgba(255, 255, 255, .62);
+  font: 500 12.5px/1.5 "Inter", sans-serif;
+}
+
+/* ---------- BỤC ---------- */
+
+.ov-podium {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr 1fr;
+  align-items: end;
+  gap: 8px;
+  margin: 34px 0 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid rgba(255, 255, 255, .22);
+}
+
+.ov-slot {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.ov-podium--empty {
+  display: flex;
+  min-height: 220px;
+  align-items: center;
+  justify-content: center;
+}
+
+.ov-empty {
+  max-width: 300px;
+  color: rgba(255, 255, 255, .72);
+  font: 500 14px/1.6 "Inter", sans-serif;
+}
+
+.ov-slot[data-rank="1"] {
+  order: 2;
+  --rank-c: #F7D57A;
+  --rank-c2: #D99A1E;
+  --rank-glow: rgba(247, 213, 122, .5);
+  --h: 128px;
+  --ov-sd: .75s;
+}
+
+.ov-slot[data-rank="2"] {
+  order: 1;
+  --rank-c: #E4E7EE;
+  --rank-c2: #9AA2B4;
+  --rank-glow: rgba(228, 231, 238, .35);
+  --h: 92px;
+  --ov-sd: .45s;
+}
+
+.ov-slot[data-rank="3"] {
+  order: 3;
+  --rank-c: #EDB58C;
+  --rank-c2: #B06B43;
+  --rank-glow: rgba(237, 181, 140, .35);
+  --h: 68px;
+  --ov-sd: .2s;
+}
+
+.ov-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 0 2px 12px;
+}
+
+.ov-avatar-wrap {
+  position: relative;
+  margin-bottom: 4px;
+}
+
+.ov-slot[data-rank="1"] .ov-avatar-wrap {
+  margin-top: 26px;
+}
+
+.ov-avatar {
+  display: block;
+  width: 70px;
+  height: 70px;
+  border: 3px solid var(--rank-c);
+  border-radius: 50%;
+  background: #2A2236;
+  object-fit: cover;
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, .05), 0 10px 26px var(--rank-glow);
+}
+
+.ov-slot[data-rank="1"] .ov-avatar {
+  width: 96px;
+  height: 96px;
+  border-width: 4px;
+}
+
+.ov-medal {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 2px solid #19131F;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--rank-c), var(--rank-c2));
+  color: #1A1206;
+  font: 800 11px/1 "Montserrat", sans-serif;
+}
+
+.ov-crown {
+  position: absolute;
+  top: -29px;
+  left: 50%;
+  width: 36px;
+  margin-left: -18px;
+  color: #F7D57A;
+  filter: drop-shadow(0 4px 8px rgba(247, 213, 122, .5));
+}
+
+.ov-name {
+  max-width: 100%;
+  color: #fff;
+  font: 700 12.5px/1.3 "Montserrat", sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.ov-score {
+  color: var(--rank-c);
+  font: 700 12px/1.3 "Inter", sans-serif;
+}
+
+.ov-meta {
+  color: rgba(255, 255, 255, .5);
+  font: 500 10.5px/1.3 "Inter", sans-serif;
+}
+
+.ov-step {
+  display: grid;
+  height: var(--h);
+  place-items: center;
+  border-radius: 14px 14px 0 0;
+  background: linear-gradient(180deg, var(--rank-c) 0%, var(--rank-c2) 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5);
+  color: rgba(26, 18, 6, .78);
+  font: 800 34px/1 "Montserrat", sans-serif;
+  transform-origin: bottom;
+}
+
+.ov-slot[data-rank="1"] .ov-step {
+  font-size: 42px;
+}
+
+.ov-rule {
+  margin: 14px 0 18px;
+  color: rgba(255, 255, 255, .5);
+  font: 500 11.5px/1.6 "Inter", sans-serif;
+}
+
+.ov-cta {
+  min-height: 46px;
+  padding: 13px 30px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--ov-accent);
+  color: var(--ov-accent-ink);
+  font: 700 13px/1 "Inter", sans-serif;
+  cursor: pointer;
+  transition: transform .2s ease, filter .2s ease;
+}
+
+.ov-cta:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.ov-demo {
+  margin: 14px 0 0;
+  color: rgba(255, 255, 255, .34);
+  font: 500 10.5px/1 "Inter", sans-serif;
+}
+
+.ov-demo[hidden] {
+  display: none;
+}
+
+/* ---------- CONFETTI ---------- */
+
+.ov-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ov-confetti i {
+  position: absolute;
+  top: -16px;
+  left: var(--x);
+  width: 7px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--c);
+  opacity: 0;
+  animation: ov-fall var(--t) cubic-bezier(.3, .6, .5, 1) var(--d) both;
+}
+
+@keyframes ov-fall {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); }
+  100% { opacity: 0; transform: translate3d(var(--dx), 640px, 0) rotate(720deg); }
+}
+
+/* ---------- CHUYỂN ĐỘNG CỦA POPUP ---------- */
+
+@keyframes ov-pop {
+  from { opacity: 0; transform: translateY(26px) scale(.94); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ov-rise {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes ov-up {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ov-bounce {
+  from { transform: translateY(0) rotate(-4deg); }
+  to { transform: translateY(-5px) rotate(4deg); }
+}
+
+@keyframes ov-eq {
+  0%, 100% { transform: scaleY(.35); }
+  50% { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ov-spot[open] .ov-card {
+    animation: ov-pop .5s cubic-bezier(.2, .9, .3, 1.15) both;
+  }
+
+  .ov-spot[open] .ov-step {
+    animation: ov-rise .7s cubic-bezier(.2, .8, .2, 1) var(--ov-sd) both;
+  }
+
+  .ov-spot[open] .ov-person {
+    animation: ov-up .6s ease calc(var(--ov-sd) + .4s) both;
+  }
+
+  .ov-spot[open] .ov-crown {
+    animation: ov-bounce 1.1s ease-in-out 1.9s infinite alternate;
+  }
+
+  .ov-spot[open] .ov-eq i {
+    animation: ov-eq 1s ease-in-out infinite;
+  }
+
+  .ov-spot[open] .ov-eq i:nth-child(2) { animation-delay: .2s; }
+  .ov-spot[open] .ov-eq i:nth-child(3) { animation-delay: .4s; }
+}
+
+/* ---------- RESPONSIVE ---------- */
+
+@media (max-width: 600px) {
+  .artist-community-page .community-profile-card::before {
+    right: -130px;
+    opacity: .55;
+  }
+
+  .artist-community-page .shop-heading::after {
+    right: -50px;
+    opacity: .5;
+  }
+
+  .ov-marquee {
+    border-radius: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ov-card {
+    padding: 26px 14px 20px;
+    border-radius: 22px;
+  }
+
+  .ov-podium {
+    gap: 5px;
+  }
+
+  .ov-avatar {
+    width: 54px;
+    height: 54px;
+  }
+
+  .ov-slot[data-rank="1"] .ov-avatar {
+    width: 74px;
+    height: 74px;
+  }
+
+  .ov-slot[data-rank="1"] .ov-avatar-wrap {
+    margin-top: 24px;
+  }
+
+  .ov-crown {
+    top: -26px;
+    width: 30px;
+    margin-left: -15px;
+  }
+
+  .ov-name {
+    font-size: 11px;
+  }
+
+  .ov-score {
+    font-size: 11px;
+  }
+
+  .ov-meta {
+    font-size: 9.5px;
+  }
+
+  .ov-slot[data-rank="1"] { --h: 104px; }
+  .ov-slot[data-rank="2"] { --h: 76px; }
+  .ov-slot[data-rank="3"] { --h: 56px; }
+
+  .ov-step {
+    font-size: 26px;
+  }
+
+  .ov-slot[data-rank="1"] .ov-step {
+    font-size: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .artist-community-page .community-profile-card::before,
+  .artist-community-page .shop-heading::after,
+  .artist-community-page .official-notices::after,
+  .ov-marquee__track {
+    animation: none;
+  }
+
+  .ov-confetti {
+    display: none;
+  }
+}

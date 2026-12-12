@@ -163,6 +163,13 @@ public sealed record CommunityCommentView(
     DateTime CreatedAt,
     DateTime? UpdatedAt);
 
+public sealed record CommunitySpotlightLeader(
+    int UserId,
+    string FullName,
+    int Posts,
+    int Comments,
+    int Points);
+
 public sealed record ErrorResponse(
     bool Success,
     string Message,

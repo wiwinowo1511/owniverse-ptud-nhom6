@@ -388,10 +388,8 @@ function safeRedirectTarget(target) {
 
 function goToLogin(redirectTo, loginPage) {
     const target = safeRedirectTarget(redirectTo);
-    const destination = loginPage === "login.html" ? loginPage : LOGIN_PAGE;
-    const destinationUrl = window.location.pathname.includes("/artist-panel/")
-        ? new URL("../" + destination, window.location.href).href
-        : new URL(destination, window.location.href).href;
+    const destination = loginPage || LOGIN_PAGE;
+    const destinationUrl = new URL(destination, window.location.href).href;
     window.location.href = target
         ? `${destinationUrl}?redirect=${encodeURIComponent(target)}`
         : destinationUrl;
