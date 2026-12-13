@@ -23,9 +23,20 @@ html.sky-immersive .site-header { transform: translateY(-100%); opacity: 0; visi
 html.sky-on .site-footer { transition: opacity .6s, visibility .6s; }
 html.sky-immersive .site-footer { opacity: 0; visibility: hidden; }
 
-.sky-tool { display: grid; gap: 12px; max-width: 560px; }
+.sky-tool { display: grid; gap: 12px; width: 100%; max-width: 1000px; }
 .sky-tool input, .sky-tool select { font: inherit; padding: 10px 14px; border: 1px solid #c4b5fd; border-radius: 12px; background: #fff; }
-.sky-tool canvas { width: 100%; border-radius: var(--radius-card); display: block; box-shadow: 0 12px 40px #7c3aed55; }
+.sky-tool canvas { width: 100%; height: auto; aspect-ratio: 720 / 420; border-radius: var(--radius-card); display: block; box-shadow: 0 12px 40px #7c3aed55; }
+
+@media (max-width: 991px) {
+  .sky-tool { max-width: 100%; }
+  .sky-tool canvas { aspect-ratio: 16 / 10; }
+}
+
+@media (max-width: 600px) {
+  .sky-tool { gap: 10px; }
+  .sky-tool input, .sky-tool select { width: 100%; min-height: 44px; }
+  .sky-tool canvas { aspect-ratio: 4 / 3; border-radius: 16px; }
+}
 .sky-skip:focus-visible, .sky-tool input:focus-visible, .sky-tool select:focus-visible { outline: 3px solid var(--brand-purple); outline-offset: 2px; }
 
 @keyframes sky-shimmer { to { background-position: -220% 0; } }

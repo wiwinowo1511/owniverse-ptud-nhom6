@@ -681,7 +681,7 @@ function productMatchesPrice(product, selectedPrices) {
   });
 }
 
-const PRODUCTS_PER_PAGE = 8;
+const PRODUCTS_PER_PAGE = 16;
 let currentPage = 1;
 
 // Lấy danh sách sản phẩm sau khi tìm kiếm, lọc và sắp xếp
@@ -758,7 +758,7 @@ function updateProductList() {
   showCurrentPage();
 }
 
-// Cắt đúng 8 sản phẩm của trang hiện tại
+// Cắt đúng 16 sản phẩm của trang hiện tại
 function showCurrentPage() {
   const filtered = getFilteredProducts();
   const totalPages = Math.max(1, Math.ceil(filtered.length / PRODUCTS_PER_PAGE));

@@ -6,6 +6,9 @@
     if (window.__owniverseMouseTrailStarted) return;
     window.__owniverseMouseTrailStarted = true;
 
+    // Intro đã có hiệu ứng bụi sao theo con trỏ riêng, không tạo luồng thừa.
+    if (document.querySelector(".sky-intro")) return;
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (!document.body) return;
 

@@ -1146,15 +1146,16 @@ main .products-grid .product-card__btn--favorite:active {
   transform: scale(.94);
 }
 
-/* Đã yêu thích: giữ đỏ để phân biệt trạng thái */
+/* Đã yêu thích: dùng gradient tím galaxy của thương hiệu */
 main .products-grid .product-card__btn--favorite.is-favorite {
-  border-color: #dc2626;
-  color: #dc2626;
-  background: #fef2f2;
+  border-color: #a78bfa;
+  color: #ffffff;
+  background: linear-gradient(135deg, #7c3aed 0%, #a855f7 55%, #ec4899 100%);
+  box-shadow: 0 8px 22px rgba(124, 58, 237, .28);
 }
 
 main .products-grid .product-card__btn--favorite.is-favorite svg {
-  fill: #dc2626;
+  fill: currentColor;
 }
 
 main .products-grid .product-card__btn--favorite:disabled {

@@ -150,7 +150,7 @@
       <p class="sky-hello">Chào mừng bạn đến với</p>
       <h2 class="sky-word" aria-label="Owniverse">OWNI<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M2 3H18L10 18L2 3Z" stroke="#A78BFA" stroke-width="3" stroke-linejoin="round"/></svg>ERSE</h2>
       <p class="sky-tag">ARTISTS × FANS × FOREVER</p>
-      <p>Mỗi nghệ sĩ là một chòm sao, mỗi fan là một vì sao.</p>`;
+`;
     root.classList.add("sky-ready");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       root.classList.add("sky-static");
