@@ -470,14 +470,6 @@ async function initArtistDetail() {
     }
     /* Hiển thị hồ sơ nghệ sĩ */
     renderArtist(artist);
-    if (window.OwniverseConstellation && typeof window.OwniverseConstellation.mount === "function") {
-        window.OwniverseConstellation.mount(String(artistSlug || "").trim().toLowerCase());
-        if (typeof window.OwniverseConstellation.syncFromServer === "function") {
-            window.OwniverseConstellation.syncFromServer().catch(function () {
-                /* Backend chưa khả dụng: giữ dữ liệu sao lưu trong trình duyệt */
-            });
-        }
-    }
     const eventId = params.get("event");
     if (eventId && artist.id) {
         try {

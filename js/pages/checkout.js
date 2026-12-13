@@ -920,22 +920,6 @@
         const confirmation = new URL("order-confirmation.html", window.location.href);
         confirmation.searchParams.set("orderId", String(orderId));
         confirmation.searchParams.set("paymentMethod", paymentMethod);
-        try {
-          if (window.OwniverseConstellation &&
-              typeof window.OwniverseConstellation.awardForOrder === "function") {
-            const artistSlugs = [];
-            (latest.items || []).forEach(function (item) {
-              const slug = String(item.artist || "").trim().toLowerCase();
-              if (slug && artistSlugs.indexOf(slug) < 0) artistSlugs.push(slug);
-            });
-            const awards = await window.OwniverseConstellation.awardForOrder(orderId, artistSlugs);
-            if (Array.isArray(awards) && awards.length) {
-              await window.OwniverseConstellation.play(awards);
-            }
-          }
-        } catch (constellationError) {
-          console.warn("Không cập nhật được chòm sao sau khi đặt hàng:", constellationError);
-        }
         window.location.assign(confirmation.href);
       } catch (error) {
         showError((error.message || "Không thể tạo đơn hàng.") +
