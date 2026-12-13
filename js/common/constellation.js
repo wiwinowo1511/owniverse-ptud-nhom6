@@ -5,6 +5,11 @@
 
    Phụ thuộc (nạp trước file này):
    - js/data/constellations.js  -> window.OWNIVERSE_CONSTELLATIONS
+       { slug: { name, fandom, sign, title, color,
+                 stars: [[x,y], ...]   (viewBox 800x800, theo thứ tự thắp),
+                 lines: [[1,2], ...]   (số thứ tự sao, bắt đầu từ 1),
+                 names: [tên từng sao], rewards: [tên quà, ...],
+                 sil: '<svg markup hình bóng>' } }
    - js/auth/auth.js            -> apiRequest(), API_BASE_URL, token "owniverse_token"
      (không có auth.js vẫn chạy: tự suy API base + token, lỗi thì dùng localStorage)
 
@@ -20,6 +25,10 @@
     var STARS_KEY = "owniverse_stars";      // { slug: [starIndex, ...] }
     var SOURCES_KEY = "owniverse_star_sources"; // { "order-{id}:{slug}": true }
     var TOKEN_KEY = "owniverse_token";
+
+    var DEFAULT_VIEWBOX = "0 0 800 800";
+    var REWARD_BADGES = ["🎴", "🏅", "🎧"]; // photocard, huy hiệu, bản demo
+    var BG_STAR_COUNT = 44;
 
     var config = {
         starsKey: STARS_KEY,
@@ -54,10 +63,72 @@
         return result;
     }
 
+    /**
+     * Chuẩn hoá một chòm sao về dạng nội bộ:
+     *   { slug, name, fandom, sign, title, color, viewBox, sil,
+     *     stars: [{ index, x, y, name, description }],
+     *     lines: [[from, to], ...],
+     *     rewards: [{ requiredStars, name, badge, description }] }
+     * Nhận cả dạng dữ liệu tĩnh mới (stars = [x,y], names, rewards = chuỗi)
+     * lẫn dạng object (stars = {index,x,y,...}, rewards = {requiredStars,...}) từ backend.
+     */
+    function normalizeDef(slug, raw) {
+        if (!raw || typeof raw !== "object") return null;
+        var names = Array.isArray(raw.names) ? raw.names : [];
+
+        var stars = (Array.isArray(raw.stars) ? raw.stars : []).map(function (star, position) {
+            if (Array.isArray(star)) {
+                return {
+                    index: position + 1,
+                    x: Number(star[0]),
+                    y: Number(star[1]),
+                    name: names[position] || "",
+                    description: ""
+                };
+            }
+            var item = star && typeof star === "object" ? star : {};
+            return {
+                index: Number(item.index) || position + 1,
+                x: Number(item.x),
+                y: Number(item.y),
+                name: item.name || names[position] || "",
+                description: item.description || ""
+            };
+        });
+        if (!stars.length) return null;
+
+        var total = stars.length;
+        var rawRewards = Array.isArray(raw.rewards) ? raw.rewards : [];
+        var rewards = rawRewards.map(function (reward, position) {
+            if (reward && typeof reward === "object") return reward;
+            // Quà dạng chuỗi: chia đều mốc theo số sao (vd 6 sao -> 2/4/6 sao)
+            return {
+                requiredStars: Math.max(1, Math.ceil(total * (position + 1) / rawRewards.length)),
+                name: String(reward),
+                badge: REWARD_BADGES[position] || "🎁",
+                description: ""
+            };
+        });
+
+        return {
+            slug: normalizeSlug(slug),
+            name: raw.name || normalizeSlug(slug).toUpperCase(),
+            fandom: raw.fandom || "",
+            sign: raw.sign || "",
+            title: raw.title || "",
+            color: raw.color || "#38bdf8",
+            viewBox: raw.viewBox || DEFAULT_VIEWBOX,
+            sil: typeof raw.sil === "string" ? raw.sil : "",
+            stars: stars,
+            lines: Array.isArray(raw.lines) ? raw.lines : [],
+            rewards: rewards
+        };
+    }
+
     function getConstellation(slug) {
         var normalized = normalizeSlug(slug);
         var all = dataMap();
-        return all[normalized] || null;
+        return normalizeDef(normalized, all[normalized]);
     }
 
     function sortedStars(def) {
@@ -203,19 +274,77 @@
         });
     }
 
+    // Sao 8 cánh, bán kính ~34 đơn vị (hệ toạ độ viewBox 800x800)
     function sparklePath() {
-        return "M0,-4.2 L0.95,-0.95 L4.2,0 L0.95,0.95 L0,4.2 L-0.95,0.95 L-4.2,0 L-0.95,-0.95 Z";
+        return "M0,-34 L7.6,-7.6 L34,0 L7.6,7.6 L0,34 L-7.6,7.6 L-34,0 L-7.6,-7.6 Z";
     }
 
     function starTitle(star, isLit) {
         var name = star.name || ("Sao " + star.index);
-        if (!star.description) return name;
-        return name + " — " + star.description + (isLit ? " (Đã thắp)" : " (Chưa thắp)");
+        return name
+            + (star.description ? " — " + star.description : "")
+            + (isLit ? " (Đã thắp)" : " (Chưa thắp)");
     }
 
-    function buildConstellationElement(def, litIndices, unlockedStars) {
+    function viewBoxSize(viewBox) {
+        var parts = String(viewBox || DEFAULT_VIEWBOX).trim().split(/[\s,]+/).map(Number);
+        return {
+            w: parts[2] > 0 ? parts[2] : 800,
+            h: parts[3] > 0 ? parts[3] : 800
+        };
+    }
+
+    // Bộ sinh số ngẫu nhiên cố định theo slug: mỗi chòm sao luôn có cùng bầu trời sao nền
+    function seededRandom(text) {
+        var seed = 0;
+        for (var i = 0; i < text.length; i++) {
+            seed = (seed * 31 + text.charCodeAt(i)) >>> 0;
+        }
+        return function () {
+            seed = (seed * 1664525 + 1013904223) >>> 0;
+            return seed / 4294967296;
+        };
+    }
+
+    function backgroundStarsMarkup(slug, viewBox) {
+        var size = viewBoxSize(viewBox);
+        var rand = seededRandom(slug || "owniverse");
+        var markup = "";
+        for (var i = 0; i < BG_STAR_COUNT; i++) {
+            markup += '<circle class="owc-bg-star" cx="' + Math.round(rand() * size.w)
+                + '" cy="' + Math.round(rand() * size.h)
+                + '" r="' + (1 + rand() * 1.8).toFixed(1)
+                + '" style="--t:' + Math.floor(rand() * 10) + '"/>';
+        }
+        return markup;
+    }
+
+    function linePairs(def, stars) {
+        if (Array.isArray(def.lines) && def.lines.length) return def.lines;
+        var pairs = [];
+        for (var i = 0; i + 1 < stars.length; i++) {
+            pairs.push([stars[i].index, stars[i + 1].index]);
+        }
+        return pairs;
+    }
+
+    function setProgress(widget, litCount, total) {
+        var progress = widget.querySelector(".owc-progress");
+        if (progress) progress.textContent = "Đã thắp " + litCount + "/" + total + " sao";
+        var bar = widget.querySelector(".owc-bar > span");
+        if (bar) bar.style.width = (total ? Math.round((litCount / total) * 100) : 0) + "%";
+    }
+
+    /**
+     * options.compact = true: bỏ danh sách tên sao + danh sách quà (dùng trong overlay).
+     */
+    function buildConstellationElement(def, litIndices, unlockedStars, options) {
+        var opts = options || {};
         var slug = normalizeSlug(def.slug || "");
         var stars = sortedStars(def);
+        var byIndex = {};
+        stars.forEach(function (star) { byIndex[Number(star.index)] = star; });
+
         var litSet = {};
         (litIndices || []).forEach(function (index) { litSet[Number(index)] = true; });
         var unlockedSet = {};
@@ -223,57 +352,75 @@
 
         var litCount = stars.filter(function (star) { return litSet[Number(star.index)]; }).length;
         var color = def.color || "#38bdf8";
+        var viewBox = def.viewBox || DEFAULT_VIEWBOX;
         var widget = global.document.createElement("div");
         widget.className = "ow-constellation";
         widget.dataset.slug = slug;
         widget.style.setProperty("--owc-color", color);
 
-        var lines = "";
-        for (var i = 0; i + 1 < stars.length; i++) {
-            var a = stars[i];
-            var b = stars[i + 1];
+        var lines = linePairs(def, stars).map(function (pair) {
+            var a = byIndex[Number(pair[0])];
+            var b = byIndex[Number(pair[1])];
+            if (!a || !b) return "";
             var bothLit = litSet[Number(a.index)] && litSet[Number(b.index)];
-            lines += '<line class="owc-line' + (bothLit ? " is-lit" : "") + '" x1="' + a.x + '" y1="' + a.y
+            return '<line class="owc-line' + (bothLit ? " is-lit" : "") + '" data-from="' + a.index
+                + '" data-to="' + b.index + '" x1="' + a.x + '" y1="' + a.y
                 + '" x2="' + b.x + '" y2="' + b.y + '"/>';
-        }
+        }).join("");
 
         var starShapes = stars.map(function (star) {
             var isLit = !!litSet[Number(star.index)];
             return '<g class="owc-star' + (isLit ? " is-lit" : "") + '" data-star-index="' + star.index
                 + '" transform="translate(' + star.x + ',' + star.y + ')">'
                 + "<title>" + escapeHtml(starTitle(star, isLit)) + "</title>"
-                + '<circle class="owc-star-halo" r="3.6"/>'
+                + '<circle class="owc-star-halo" r="30"/>'
                 + '<path class="owc-star-sparkle" d="' + sparklePath() + '"/>'
-                + '<circle class="owc-star-dot" r="1.15"/>'
-                + '<text class="owc-star-label" y="7.4">' + escapeHtml(star.name || ("Sao " + star.index)) + "</text>"
+                + '<circle class="owc-star-dot" r="9"/>'
                 + "</g>";
         }).join("");
 
-        var rewards = Array.isArray(def.rewards) ? def.rewards.slice() : [];
-        rewards.sort(function (a, b) { return Number(a.requiredStars) - Number(b.requiredStars); });
-        var rewardItems = rewards.map(function (reward) {
-            var required = Number(reward.requiredStars);
-            var unlocked = unlockedSet[required] || litCount >= required;
-            return '<li class="owc-reward' + (unlocked ? " is-unlocked" : "") + '">'
-                + '<span class="owc-reward-badge" aria-hidden="true">' + escapeHtml(reward.badge || "★") + "</span>"
-                + '<span class="owc-reward-main"><strong>' + escapeHtml(reward.name || "Phần quà")
-                + "</strong><small>" + escapeHtml(reward.description || "") + "</small></span>"
-                + '<span class="owc-reward-state">' + (unlocked ? "Đã mở khóa" : ("Cần " + required + " sao")) + "</span>"
-                + "</li>";
-        }).join("");
+        var starList = "";
+        if (!opts.compact) {
+            starList = '<ul class="owc-list">' + stars.map(function (star) {
+                var isLit = !!litSet[Number(star.index)];
+                return '<li class="' + (isLit ? "is-lit" : "") + '" data-star-index="' + star.index + '">'
+                    + escapeHtml(star.name || ("Sao " + star.index)) + "</li>";
+            }).join("") + "</ul>";
+        }
+
+        var rewardItems = "";
+        if (!opts.compact) {
+            var rewards = Array.isArray(def.rewards) ? def.rewards.slice() : [];
+            rewards.sort(function (a, b) { return Number(a.requiredStars) - Number(b.requiredStars); });
+            rewardItems = rewards.map(function (reward) {
+                var required = Number(reward.requiredStars);
+                var unlocked = unlockedSet[required] || litCount >= required;
+                return '<li class="owc-reward' + (unlocked ? " is-unlocked" : "") + '">'
+                    + '<span class="owc-reward-badge" aria-hidden="true">' + escapeHtml(reward.badge || "★") + "</span>"
+                    + '<span class="owc-reward-main"><strong>' + escapeHtml(reward.name || "Phần quà")
+                    + "</strong><small>" + escapeHtml(reward.description || "") + "</small></span>"
+                    + '<span class="owc-reward-state">' + (unlocked ? "Đã mở khóa" : ("Cần " + required + " sao")) + "</span>"
+                    + "</li>";
+            }).join("");
+        }
 
         var percent = stars.length ? Math.round((litCount / stars.length) * 100) : 0;
+        var displayName = def.name || slug.toUpperCase();
         widget.innerHTML =
             '<div class="owc-head">'
             + '<h3 class="owc-title"><span class="owc-title-star" aria-hidden="true">✦</span> Chòm sao '
-            + escapeHtml(def.name || slug.toUpperCase()) + "</h3>"
+            + escapeHtml(displayName) + "</h3>"
+            + (def.title ? '<span class="owc-subtitle">' + escapeHtml(def.title) + "</span>" : "")
             + '<span class="owc-progress">Đã thắp ' + litCount + "/" + stars.length + " sao</span>"
             + "</div>"
             + '<div class="owc-bar" aria-hidden="true"><span style="width:' + percent + '%"></span></div>'
-            + '<svg class="owc-svg" viewBox="0 0 100 56" role="img" aria-label="Chòm sao '
-            + escapeHtml(def.name || slug.toUpperCase()) + '">'
+            + '<svg class="owc-svg" viewBox="' + escapeHtml(viewBox) + '" role="img" aria-label="Chòm sao '
+            + escapeHtml(displayName) + '">'
+            + backgroundStarsMarkup(slug, viewBox)
+            + (def.sil ? '<g class="owc-sil">' + def.sil + "</g>" : "")
             + lines + starShapes
             + "</svg>"
+            + starList
             + (rewardItems ? '<ul class="owc-rewards">' + rewardItems + "</ul>" : "");
 
         return widget;
@@ -295,26 +442,21 @@
         return widget;
     }
 
-    function backendDefFromResponse(data) {
+    // Chỉ dùng khi không có dữ liệu tĩnh cho slug này (hình học ưu tiên lấy từ constellations.js)
+    function backendDefFromResponse(slug, data) {
         if (!data || !Array.isArray(data.stars) || !data.stars.length) return null;
-        return {
-            slug: normalizeSlug(data.slug || ""),
-            name: data.name || "",
-            color: data.color || "#38bdf8",
-            stars: data.stars,
-            rewards: Array.isArray(data.rewards) ? data.rewards : []
-        };
+        return normalizeDef(normalizeSlug(data.slug || slug), data);
     }
 
     function refreshFromServer(slug, target) {
         return request("/api/constellations/" + encodeURIComponent(slug))
             .then(function (data) {
-                var def = backendDefFromResponse(data);
+                var def = getConstellation(slug) || backendDefFromResponse(slug, data);
                 if (!def) return null;
-                var unlocked = (Array.isArray(data.rewards) ? data.rewards : [])
-                    .filter(function (reward) { return reward.unlocked; })
+                var unlocked = (Array.isArray(data && data.rewards) ? data.rewards : [])
+                    .filter(function (reward) { return reward && reward.unlocked; })
                     .map(function (reward) { return Number(reward.requiredStars); });
-                if (token() && Array.isArray(data.lit)) {
+                if (token() && data && Array.isArray(data.lit)) {
                     replaceLit(slug, data.lit);
                 }
                 return renderInto(slug, target, def, unlocked);
@@ -489,6 +631,47 @@
 
     /* ---------- Hiệu ứng thắp sao (overlay) ---------- */
 
+    // Sao chổi bay tới ngôi sao mới (hoạt ảnh nằm trong CSS: .owc-comet)
+    function addComet(widget, star) {
+        var svg = widget.querySelector(".owc-svg");
+        if (!svg || !star) return;
+        svg.insertAdjacentHTML("beforeend",
+            '<g transform="translate(' + star.x + ',' + star.y + ')">'
+            + '<g class="owc-comet" style="--fx:-300px;--fy:-300px">'
+            + '<path d="M0 0L-90 -90"/><circle r="7"/></g></g>');
+    }
+
+    // Vòng sóng lan ra khi sao bùng sáng (hoạt ảnh nằm trong CSS: .owc-ring)
+    function addRing(widget, star) {
+        var svg = widget.querySelector(".owc-svg");
+        if (!svg || !star) return;
+        svg.insertAdjacentHTML("beforeend",
+            '<circle class="owc-ring" cx="' + star.x + '" cy="' + star.y + '" r="10"/>');
+    }
+
+    function fireStar(entry) {
+        var widget = entry.widget;
+        var index = Number(entry.star.index);
+        var starEl = widget.querySelector('.owc-star[data-star-index="' + index + '"]');
+        if (!starEl) return;
+        starEl.classList.add("is-lit", "is-firing");
+        entry.state.lit[index] = true;
+
+        // Đường nối nào đã đủ 2 đầu sáng thì vẽ ra (is-firing cần pathLength="1")
+        widget.querySelectorAll('.owc-line[data-from="' + index + '"], .owc-line[data-to="' + index + '"]')
+            .forEach(function (line) {
+                var from = Number(line.getAttribute("data-from"));
+                var to = Number(line.getAttribute("data-to"));
+                if (entry.state.lit[from] && entry.state.lit[to] && !line.classList.contains("is-lit")) {
+                    line.setAttribute("pathLength", "1");
+                    line.classList.add("is-lit", "is-firing");
+                }
+            });
+
+        addRing(widget, entry.star);
+        setProgress(widget, Object.keys(entry.state.lit).length, entry.total);
+    }
+
     function play(awards) {
         var list = (Array.isArray(awards) ? awards : []).filter(function (award) {
             return award && award.slug && getConstellation(award.slug);
@@ -517,27 +700,33 @@
             var summary = global.document.createElement("ul");
             summary.className = "owc-overlay-summary";
 
-            var firingPlan = []; // [{ el, index }] theo thứ tự thắp
+            var firingPlan = []; // [{ widget, star, state, total }] theo thứ tự thắp
             list.forEach(function (award) {
                 var def = getConstellation(award.slug);
-                var widget = buildConstellationElement(def, lit(award.slug), []);
+                var stars = sortedStars(def);
+
+                var newlySet = {};
+                (award.newlyLit || []).forEach(function (index) { newlySet[Number(index)] = true; });
+                var newStars = stars.filter(function (star) { return newlySet[Number(star.index)]; });
+
+                // Dựng widget ở trạng thái TRƯỚC khi thắp, rồi thắp dần từng sao
+                var state = { lit: {} };
+                lit(award.slug).forEach(function (index) {
+                    if (!newlySet[index]) state.lit[index] = true;
+                });
+                var widget = buildConstellationElement(def, Object.keys(state.lit), [], { compact: true });
                 card.appendChild(widget);
 
-                var byIndex = {};
-                sortedStars(def).forEach(function (star) { byIndex[Number(star.index)] = star; });
-                (award.newlyLit || []).forEach(function (index) {
-                    var star = byIndex[Number(index)];
-                    if (!star) return;
+                if (newStars.length) addComet(widget, newStars[0]);
+
+                newStars.forEach(function (star) {
                     var item = global.document.createElement("li");
                     item.textContent = "✦ Đã thắp sao " + (star.name || ("Sao " + star.index))
                         + " — chòm sao " + (def.name || award.slug);
                     summary.appendChild(item);
-                    firingPlan.push({
-                        root: widget,
-                        index: Number(star.index),
-                        name: star.name || ""
-                    });
+                    firingPlan.push({ widget: widget, star: star, state: state, total: stars.length });
                 });
+
                 (award.rewardsUnlocked || []).forEach(function (required) {
                     var reward = (def.rewards || []).find(function (entry) {
                         return Number(entry.requiredStars) === Number(required);
@@ -571,8 +760,11 @@
                 finished = true;
                 timers.forEach(global.clearTimeout);
                 global.document.removeEventListener("keydown", onKey);
-                overlay.remove();
-                resolve();
+                overlay.classList.add("is-out");
+                global.setTimeout(function () {
+                    overlay.remove();
+                    resolve();
+                }, 350);
             }
             function onKey(event) {
                 if (event.key === "Escape") finish();
@@ -584,14 +776,16 @@
                 timers.push(global.setTimeout(finish, 1400));
                 return;
             }
-            var stepMs = firingPlan.length > 12 ? 260 : 480;
+
+            // Sao chổi hạ cánh ~2s, sau đó các sao bùng sáng lần lượt
+            var startMs = 2000;
+            var stepMs = Math.max(140, Math.min(380, Math.floor(3000 / firingPlan.length)));
             firingPlan.forEach(function (entry, position) {
                 timers.push(global.setTimeout(function () {
-                    var starEl = entry.root.querySelector('[data-star-index="' + entry.index + '"]');
-                    if (starEl) starEl.classList.add("is-firing");
-                }, 350 + position * stepMs));
+                    fireStar(entry);
+                }, startMs + position * stepMs));
             });
-            timers.push(global.setTimeout(finish, 350 + firingPlan.length * stepMs + 900));
+            timers.push(global.setTimeout(finish, startMs + firingPlan.length * stepMs + 2200));
         });
     }
 
