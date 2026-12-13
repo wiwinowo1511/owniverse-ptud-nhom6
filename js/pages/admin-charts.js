@@ -124,7 +124,7 @@
     wrap.appendChild(tooltip);
     const datasetValues = datasets.map(dataset =>
       (dataset.data || []).map(value => value == null ? null : Number(value)));
-    const values = datasetValues[0] || [];
+    const values = (datasetValues[0] || []).filter(v => Number.isFinite(v));
     if (!values.length) { setState(id, 'Chưa có dữ liệu trong kỳ này'); return; }
 const validTrend = (data.trend || []).filter(p => Number(p.value) > 0);
 if (!validTrend.length) { setState('ow-db-chart', 'Chưa có dữ liệu trong kỳ này'); }
@@ -365,8 +365,8 @@ else { draw('ow-db-chart', 'line', validTrend.map(p => p.label), ...); }
           delta.remove();
         }
       });
-      const trend = data.trend || [];
-      if (!trend.length || trend.every(point => Number(point.value) === 0)) {
+      const trend = (data.trend || []).filter(p => Number.isFinite(p.value) && Number(p.value) > 0);
+      if (!trend.length) {
         setState('ow-db-chart', 'Chưa có dữ liệu trong kỳ này');
       } else {
         draw('ow-db-chart', 'line',
@@ -380,15 +380,16 @@ else { draw('ow-db-chart', 'line', validTrend.map(p => p.label), ...); }
         addSummary('ow-db-chart-panel', `Tổng: ${money(total)}.`);
       }
       place('view-dashboard', 'dashboard-status', 'Cơ cấu đơn theo trạng thái');
-      const statuses = data.status || [];
+      const statuses = (data.status || []).filter(s => Number.isFinite(s.value) && Number(s.value) > 0);
       drawPoints('dashboard-status', 'Cơ cấu đơn theo trạng thái', 'dashboard-status-panel', statuses, 'doughnut');
       place('view-dashboard', 'dashboard-top-products', 'Top 5 sản phẩm bán chạy');
-      const top = data.topProducts || [];
+      const top = (data.topProducts || []).filter(p => Number.isFinite(p.quantity) && Number(p.quantity) > 0);
       drawPoints('dashboard-top-products', 'Top 5 sản phẩm bán chạy', 'dashboard-top-products-panel',
         top.map(item => ({ label: item.label, value: item.quantity })), 'bar', false, true);
       place('view-dashboard', 'dashboard-artists', 'Doanh thu theo nghệ sĩ');
+      const artistRev = (data.artistRevenue || []).filter(a => Number.isFinite(a.revenue) && Number(a.revenue) > 0);
       drawPoints('dashboard-artists', 'Doanh thu theo nghệ sĩ', 'dashboard-artists-panel',
-        data.artistRevenue || [], 'bar', true);
+        artistRev, 'bar', true);
     } catch (error) {
       console.error('Không thể tải dữ liệu tổng quan:', error);
       const message = error instanceof Error ? error.message : String(error);

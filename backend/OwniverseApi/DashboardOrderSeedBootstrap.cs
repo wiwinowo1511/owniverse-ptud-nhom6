@@ -107,6 +107,9 @@ public static class DashboardOrderSeedBootstrap
                     new CommandDefinition("DELETE FROM public.payments WHERE \"orderid\" = ANY(@Ids);",
                         new { Ids = ids }, transaction, cancellationToken: cancellationToken));
                 await connection.ExecuteAsync(
+                    new CommandDefinition("DELETE FROM public.shipments WHERE \"orderid\" = ANY(@Ids);",
+                        new { Ids = ids }, transaction, cancellationToken: cancellationToken));
+                await connection.ExecuteAsync(
                     new CommandDefinition("DELETE FROM public.orderstatushistory WHERE \"orderid\" = ANY(@Ids);",
                         new { Ids = ids }, transaction, cancellationToken: cancellationToken));
                 await connection.ExecuteAsync(
