@@ -803,6 +803,7 @@ function createProductCardHtml(product) {
   const name = escapeHtml(product.name);
   const id = escapeHtml(product.id);
   const inCart = getInCartQuantity(product.id);
+  const isFavorite = wishlistFavoriteIds ? wishlistFavoriteIds.has(Number(product.id)) : false;
   return `
     <li class="products-grid__item">
       <article class="product-card${inCart ? " is-in-cart" : ""}" data-product-id="${id}">
@@ -814,7 +815,10 @@ function createProductCardHtml(product) {
           <p class="product-card__artist">Nghệ sĩ: ${escapeHtml(product.artist)}</p>
           <p class="product-card__price">${formatPrice(product.price)}</p>
           <div class="product-card__actions">
-            <button type="button" class="product-card__btn product-card__btn--add" data-add-to-cart="${id}" aria-label="Thêm ${name} vào giỏ hàng">Thêm vào giỏ</button>
+            <div class="product-card__actions-row">
+              <button type="button" class="product-card__btn product-card__btn--add" data-add-to-cart="${id}" aria-label="Thêm ${name} vào giỏ hàng">Thêm vào giỏ</button>
+              <button type="button" class="product-card__btn product-card__btn--favorite${isFavorite ? " is-favorite" : ""}" data-wishlist-toggle="${id}" aria-pressed="${isFavorite}" aria-label="Yêu thích ${name}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z"/></svg></button>
+            </div>
             <button type="button" class="product-card__btn product-card__btn--remove" data-remove-from-cart="${id}" aria-label="Bỏ ${name} khỏi giỏ hàng"${inCart ? "" : " hidden"}>Bỏ khỏi giỏ (${inCart})</button>
             <a class="product-card__btn" href="${getProductDetailUrl(product.id)}">Xem chi tiết</a>
           </div>
@@ -835,6 +839,70 @@ function syncCartButtons() {
   });
 }
 document.addEventListener("cart:change", syncCartButtons);
+
+// Trạng thái yêu thích (catalog id) đã tải từ backend; null = chưa tải
+let wishlistFavoriteIds = null;
+
+function syncWishlistButtons() {
+  document.querySelectorAll("[data-wishlist-toggle]").forEach(function (button) {
+    const favorite = !!(wishlistFavoriteIds && wishlistFavoriteIds.has(Number(button.dataset.wishlistToggle)));
+    button.classList.toggle("is-favorite", favorite);
+    button.setAttribute("aria-pressed", String(favorite));
+  });
+}
+
+async function loadWishlistState() {
+  if (typeof OwniverseWishlist === "undefined" || typeof isLoggedIn !== "function" || !isLoggedIn()) return;
+  try {
+    const ids = await OwniverseWishlist.getIds();
+    wishlistFavoriteIds = new Set((Array.isArray(ids) ? ids : []).map(Number));
+    syncWishlistButtons();
+  } catch (error) {
+    console.warn("Không tải được trạng thái yêu thích:", error);
+  }
+}
+
+// Nút trái tim trên thẻ sản phẩm: thêm/bỏ khỏi danh sách yêu thích (event delegation)
+document.addEventListener("click", async function (event) {
+  const button = event.target.closest("[data-wishlist-toggle]");
+  if (!button) return;
+  event.preventDefault();
+
+  if (typeof isLoggedIn !== "function" || !isLoggedIn()) {
+    if (typeof goToLogin === "function") goToLogin("products.html");
+    return;
+  }
+  if (button.disabled || typeof OwniverseWishlist === "undefined") return;
+
+  const productId = Number(button.dataset.wishlistToggle);
+  button.disabled = true;
+  try {
+    if (!wishlistFavoriteIds) await loadWishlistState();
+
+    if (wishlistFavoriteIds && wishlistFavoriteIds.has(productId)) {
+      await OwniverseWishlist.remove(productId);
+      wishlistFavoriteIds.delete(productId);
+      if (typeof showToast === "function") showToast("Đã xóa sản phẩm khỏi danh sách yêu thích");
+    } else {
+      await OwniverseWishlist.add(productId);
+      if (!wishlistFavoriteIds) wishlistFavoriteIds = new Set();
+      wishlistFavoriteIds.add(productId);
+      if (typeof showToast === "function") showToast("Đã thêm sản phẩm vào danh sách yêu thích");
+    }
+    syncWishlistButtons();
+  } catch (error) {
+    console.error("Wishlist error:", error);
+    if (typeof isLoggedIn === "function" && !isLoggedIn()) {
+      if (typeof goToLogin === "function") goToLogin("products.html");
+      return;
+    }
+    if (typeof showToast === "function") {
+      showToast(error.message || "Không thể cập nhật sản phẩm yêu thích.");
+    }
+  } finally {
+    button.disabled = false;
+  }
+});
 
 // Hiển thị danh sách sản phẩm vào .products-grid
 function renderProducts(list, totalCount) {
@@ -1000,5 +1068,6 @@ if (pagination) {
   });
 }
   updateProductList(); // thay cho renderProducts(PRODUCTS)
+  loadWishlistState();
 });
 

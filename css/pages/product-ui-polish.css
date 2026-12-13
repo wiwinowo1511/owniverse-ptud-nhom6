@@ -1,0 +1,65 @@
+/* ===== Thẻ sản phẩm (trang Sản phẩm) ===== */
+body .products-grid .product-card { position: relative; border-radius: 16px; overflow: hidden; transition: transform .25s, box-shadow .25s; }
+body .products-grid .product-card:hover { transform: translateY(-4px); box-shadow: 0 16px 36px #6d28d92e; }
+body .products-grid .product-card__media { position: relative; aspect-ratio: 1; overflow: hidden; isolation: isolate; }
+body .products-grid .product-card__media::before { content: ""; position: absolute; inset: -24px; z-index: -1; background: var(--cover) center / cover; filter: blur(22px) brightness(.85); }
+body .products-grid .product-card__image { width: 100%; height: 100%; object-fit: contain; background: transparent; transition: transform .35s; }
+body .products-grid .product-card:hover .product-card__image { transform: scale(1.04); }
+body .products-grid .product-card__body,
+body .products-grid .product-card__actions { position: static; }
+/* Chỉ xếp lớp để nút nằm trên link "Xem chi tiết" phủ cả thẻ; kiểu dáng nút nằm ở products.css */
+body .products-grid button.product-card__btn { position: relative; z-index: 2; }
+body .products-grid button.product-card__btn[hidden] { display: none; }
+/* "Xem chi tiết" phủ cả thẻ: bấm ảnh hoặc tên là mở */
+body .products-grid a.product-card__btn { position: absolute; inset: 0; z-index: 1; opacity: 0; width: auto; height: auto; }
+body .products-grid .product-card:has(a:focus-visible) { outline: 3px solid #a78bfa; }
+
+/* ===== Bộ lọc ===== */
+body .products-filter, body .products-filter_form { scrollbar-width: thin; scrollbar-color: #c4b5fd transparent; }
+.up-hidden { display: none !important; }
+.up-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.up-toggle { width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: #6d28d9; cursor: pointer; transition: rotate .2s; }
+.up-toggle:hover { background: #ede9fe; }
+.up-toggle[aria-expanded="true"] { rotate: 180deg; }
+body main .products-filter_list.up-artists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+body .up-artists label.up-artist { position: relative; display: grid; justify-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
+.up-artist img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid transparent; padding: 2px; }
+.up-artist input { position: absolute; opacity: 0; }
+.up-artist:has(input:checked) { color: #6d28d9; font-weight: 700; }
+.up-artist:has(input:checked) img { border-color: #7c3aed; box-shadow: 0 0 14px #a78bfa; }
+.up-artist:has(input:focus-visible) img { outline: 3px solid #a78bfa; }
+.up-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.up-chips:empty { display: none; }
+.up-chips button { border: 1px solid #c4b5fd; background: #f5f3ff; color: #5b21b6; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+
+/* ===== Khung tìm kiếm ===== */
+body .site-header .site-header__search-panel { background: linear-gradient(180deg, #120b22, #1e1138); border-top: 1px solid #ffffff1a; padding-block: 18px; }
+body .site-header .site-header__search-panel > .container { max-width: 908px; }
+body .site-header .site-header__search-panel form,
+body .site-header .ow-live-status,
+body .site-header .ow-live-results { width: 100%; max-width: 860px; margin-inline: auto; box-sizing: border-box; }
+body .site-header .site-header__search-panel form { display: flex; align-items: center; gap: 6px; padding: 5px; border: 1px solid #a78bfa66; border-radius: 999px; background: #ffffff12; }
+body .site-header .site-header__search-panel form:focus-within { border-color: #a78bfa; box-shadow: 0 0 0 4px #a78bfa33; }
+body .site-header .site-header__search-panel form input { flex: 1; min-width: 0; border: 0; outline: 0; box-shadow: none; background: transparent; color: #fff; padding: 10px 16px; }
+body .site-header .site-header__search-panel form input::placeholder { color: #c4bdd1; }
+body .site-header .site-header__search-panel form button[type="submit"] { background: #7c3aed; color: #fff; border: 0; border-radius: 999px; padding: 10px 22px; }
+body .site-header .site-header__search-panel .site-header__search-close { background: transparent; border: 0; color: #d4c3ff; }
+body .site-header:has(.site-header__search-panel input:placeholder-shown) .ow-live-status { display: none; }
+body .site-header .ow-live-status { color: #c4bdd1; }
+body .site-header .ow-live-results { background: transparent; border: 0; box-shadow: none; padding-inline: 8px; }
+body .site-header .ow-live-results .ow-chip-artist::before { content: ""; width: 24px; height: 24px; margin: -3px 7px -3px -6px; border-radius: 50%; background: var(--avatar) top / cover; }
+/* Làm mờ trang phía sau (trừ trang Sản phẩm, nơi cần thấy kết quả lọc) */
+body:not(:has(.products-grid)) .site-header:has(.site-header__search-panel:not([hidden])) ~ main { filter: blur(4px) brightness(.6); }
+
+@media (prefers-reduced-motion: reduce) { .products-grid .product-card, .products-grid .product-card__image { transition: none !important; } }
+
+/* ===== Màu thẻ: phương án A, trắng ánh tím ===== */
+body .products-grid .product-card { background: #faf8ff; border: 1px solid #ddd3ff; color: #1e1b2e; }
+body .products-grid .product-card__media { background: #ede9fe; }
+body .products-grid .product-card__title { color: #1e1b2e; }
+body .products-grid .product-card__artist { color: #6b6379; }
+body .products-grid .product-card__price { color: #6d28d9; }
+/* Nút Thêm vào giỏ và nút yêu thích: kiểu dáng + hover nằm ở products.css */
+body .products-grid button.product-card__btn--remove,
+body .products-grid button.product-card__btn--remove:focus-visible { background: #fff; border-color: #c4b5fd; color: #5b21b6; border-radius: 8px; }
+body .products-grid button.product-card__btn:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }

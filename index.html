@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="css/chuanFooter.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/pages/home.css">
+  <link rel="stylesheet" href="css/pages/adv-index.css">
   <link rel="stylesheet" href="css/pages/notifications.css">
   <script src="js/common/feedback.js"></script>
   <script src="js/auth/auth.js"></script>
@@ -109,6 +110,33 @@
 
   <main>
 
+
+    <!-- INTRO: BAY QUA BA CHÒM SAO -->
+    <section class="sky-intro" aria-label="Bay qua ba chòm sao">
+      <div class="sky-stage">
+        <canvas class="sky-canvas" aria-hidden="true"></canvas>
+        <div class="sky-card">
+          <h2>Owniverse</h2>
+          <p>Mỗi nghệ sĩ là một chòm sao.</p>
+        </div>
+        <div class="sky-card">
+          <h2>KAIRO</h2>
+          <p>Chòm sao Bọ Cạp</p>
+        </div>
+        <div class="sky-card">
+          <h2>MIRA</h2>
+          <p>Chòm sao Song Tử</p>
+        </div>
+        <div class="sky-card">
+          <h2>RHEA</h2>
+          <p>Chòm sao Sư Tử</p>
+        </div>
+        <button class="sky-skip" type="button">Bỏ qua intro</button>
+        <div class="sky-hint">Cuộn xuống để bay</div>
+        <div class="sky-bar"></div>
+        <div class="sky-dawn"></div>
+      </div>
+    </section>
 
     <!-- HERO BANNER -->
     <section class="index-hero" aria-labelledby="hero-title">
@@ -249,6 +277,25 @@
       </div>
     </section>
 
+    <!-- BẦU TRỜI CỦA BẠN -->
+    <section class="index-section" aria-labelledby="sky-title">
+      <div class="container">
+        <header class="home-section-heading">
+          <h2 id="sky-title">Bầu trời của bạn</h2>
+        </header>
+        <div class="sky-tool">
+          <p>Nhập tên và chọn nghệ sĩ để tạo chòm sao của riêng bạn.</p>
+          <input id="sky-name" type="text" maxlength="24" placeholder="Tên của bạn" aria-label="Tên của bạn">
+          <select id="sky-artist" aria-label="Nghệ sĩ">
+            <option value="0">KAIRO</option>
+            <option value="1">MIRA</option>
+            <option value="2">RHEA</option>
+          </select>
+          <canvas id="sky-personal" width="720" height="420" role="img" aria-label="Chòm sao cá nhân"></canvas>
+        </div>
+      </div>
+    </section>
+
   </main>
 
 
@@ -346,10 +393,12 @@
     </div>
   </footer>
   <script src="js/pages/index-carousel.js"></script>
+  <script src="js/pages/adv-index.js"></script>
   <script src="js/pages/products.js"></script>
   <script src="js/pages/home-products.js"></script>
   <script src="js/common/notifications.js"></script>
   <script src="js/common/global-search.js"></script>
+<script src="js/common/mouse-trail.js"></script>
 </body>
 
 </html>

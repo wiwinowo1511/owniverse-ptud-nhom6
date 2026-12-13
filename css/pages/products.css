@@ -585,22 +585,12 @@ main .products-cta_img {
     border-color: var(--pr-text);
   }
 
-  main .product-card_btn:hover {
-    background-color: var(--pr-text);
-    color: #FFFFFF;
-  }
-
   main .products-pagination_link:hover {
     border-color: var(--pr-text);
   }
 
-  main .product-card_btn--add:hover {
-    background-color: #374151;
-    border-color: #374151;
-    color: #FFFFFF;
-  }
-
-  main .product-card_btn--remove:hover {
+  /* Hover của nút "Thêm vào giỏ" và "Yêu thích" nằm ở khối riêng bên dưới */
+  main .product-card__btn--remove:hover {
     background-color: #B91C1C;
     border-color: #B91C1C;
     color: #FFFFFF;
@@ -610,7 +600,7 @@ main .products-cta_img {
 main .products-toolbar_select:focus-visible,
 main .products-filter_toggle:focus-visible,
 main .products-filter_btn:focus-visible,
-main .product-card_btn:focus-visible,
+main .product-card__btn:focus-visible,
 main .products-cta_btn:focus-visible,
 main .products-pagination_link:focus-visible {
   outline: 2px solid var(--pr-accent);
@@ -762,11 +752,11 @@ main .products-pagination_link:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  main .product-card_artist {
+  main .product-card__artist {
     font-size: 12px;
   }
 
-  main .product-card_btn {
+  main .product-card__btn {
     padding: 9px 8px;
   }
 
@@ -815,7 +805,7 @@ main .products-pagination_link:focus-visible {
     min-height: 36px;
   }
 
-  main .product-card_btn {
+  main .product-card__btn {
     padding-block: 12px;
     min-height: 44px;
   }
@@ -825,7 +815,7 @@ main .products-pagination_link:focus-visible {
 @media (prefers-reduced-motion: reduce) {
 
   main .product-card,
-  main .product-card_btn,
+  main .product-card__btn,
   main .products-filter_btn,
   main .products-cta_btn,
   main .products-pagination_link {
@@ -967,16 +957,135 @@ main .products-grid .product-card__btn {
   border-radius: 6px;
 }
 
-main .products-grid .product-card__btn--add {
-  border-color: var(--brand-purple);
-  color: var(--bg-black);
-  background: var(--brand-purple);
-  font-weight: 700;
+/* ===== Nút Thêm vào giỏ: pastel + hover "tráng gương" ===== */
+/* Đăng ký biến màu để trình duyệt chuyển màu gradient mượt (không "đẩy" màu) */
+@property --ow-c1 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #f1e9fd;
 }
 
-main .products-grid .product-card__btn--add:hover {
-  border-color: var(--brand-purple-soft);
-  background: var(--brand-purple-soft);
+@property --ow-c2 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #f1e9fd;
+}
+
+main .products-grid .product-card__btn--add {
+  /* Trạng thái thường: phẳng, tím nhạt */
+  --ow-c1: #f1e9fd;
+  --ow-c2: #f1e9fd;
+  /* Trạng thái hover: gradient xanh dương pastel → tím pastel */
+  --ow-h1: #bfe0ff;
+  --ow-h2: #d3bffa;
+  --ow-h-text: #2e2a78;
+  --ow-h-border: #b8c4f5;
+  --ow-h-glow: rgba(129, 140, 248, .55);
+
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid #d9c8f7;
+  border-radius: 8px;
+  color: #4a1d96;
+  font-weight: 700;
+  background: linear-gradient(120deg, var(--ow-c1), var(--ow-c2));
+  box-shadow: none;
+  transition: --ow-c1 .45s ease, --ow-c2 .45s ease, color .3s ease, border-color .3s ease,
+    transform .2s ease, box-shadow .3s ease;
+}
+
+/* Muốn đổi tông: chỉnh --ow-h1 (màu bên trái) và --ow-h2 (màu bên phải) ở trên. */
+
+/* Icon túi mua hàng, ăn theo màu chữ (currentColor) nên đổi màu theo chữ khi hover */
+main .products-grid .product-card__btn--add::before {
+  content: "";
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z'/%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M16 10a4 4 0 0 1-8 0'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z'/%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M16 10a4 4 0 0 1-8 0'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Vệt sáng kiểu tráng gương: 1 dải bóng rộng + 1 vạch mảnh, quét qua 1 lần khi hover */
+main .products-grid .product-card__btn--add::after {
+  content: "";
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 55%;
+  z-index: -1;
+  background: linear-gradient(90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, .5) 24%,
+      rgba(255, 255, 255, .9) 38%,
+      rgba(255, 255, 255, 0) 40%,
+      rgba(255, 255, 255, 0) 52%,
+      rgba(255, 255, 255, .75) 54%,
+      rgba(255, 255, 255, .75) 60%,
+      rgba(255, 255, 255, 0) 62%);
+  transform: translateX(-120%) skewX(-24deg);
+  pointer-events: none;
+}
+
+@keyframes ow-mirror-shine {
+  from {
+    transform: translateX(-120%) skewX(-24deg);
+  }
+
+  to {
+    transform: translateX(260%) skewX(-24deg);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  main .products-grid .product-card__btn--add:hover {
+    --ow-c1: var(--ow-h1);
+    --ow-c2: var(--ow-h2);
+    color: var(--ow-h-text);
+    border-color: var(--ow-h-border);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -12px var(--ow-h-glow), inset 0 1px 0 rgba(255, 255, 255, .9);
+  }
+
+  main .products-grid .product-card__btn--add:hover::after {
+    animation: ow-mirror-shine .85s ease-in-out;
+  }
+}
+
+main .products-grid .product-card__btn--add:active {
+  transform: translateY(0) scale(.98);
+}
+
+main .products-grid .product-card__btn--add:focus-visible {
+  outline: 2px solid var(--pr-accent);
+  outline-offset: 2px;
+}
+
+/* BẮT BUỘC: rule display:inline-flex ở trên sẽ đè thuộc tính [hidden],
+   làm nút Thêm/Xóa khỏi giỏ hiện cùng lúc */
+main .products-grid .product-card__btn[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  main .products-grid .product-card__btn--add,
+  main .products-grid .product-card__btn--favorite {
+    transition-duration: .01ms;
+  }
+
+  main .products-grid .product-card__btn--add::after {
+    display: none;
+  }
 }
 
 main .products-grid a.product-card__btn {
@@ -986,6 +1095,71 @@ main .products-grid a.product-card__btn {
   color: #5933a3;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* Hàng "Thêm vào giỏ" + nút yêu thích hình vuông */
+main .products-grid .product-card__actions-row {
+  display: flex;
+  gap: 8px;
+}
+
+main .products-grid .product-card__actions-row .product-card__btn--add {
+  flex: 1;
+}
+
+/* ===== Nút yêu thích: ô vuông trắng, viền tím nhạt ===== */
+main .products-grid .product-card__btn--favorite {
+  flex: 0 0 48px;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #d9c8f7;
+  border-radius: 8px;
+  color: #5b21b6;
+  background: #fff;
+  transition: border-color .25s ease, background-color .25s ease,
+    color .25s ease, transform .2s ease;
+}
+
+main .products-grid .product-card__btn--favorite svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  transition: fill .25s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  main .products-grid .product-card__btn--favorite:hover {
+    border-color: #7c3aed;
+    background: #f6f1fb;
+    color: #5b21b6;
+    transform: translateY(-2px);
+  }
+}
+
+main .products-grid .product-card__btn--favorite:active {
+  transform: scale(.94);
+}
+
+/* Đã yêu thích: giữ đỏ để phân biệt trạng thái */
+main .products-grid .product-card__btn--favorite.is-favorite {
+  border-color: #dc2626;
+  color: #dc2626;
+  background: #fef2f2;
+}
+
+main .products-grid .product-card__btn--favorite.is-favorite svg {
+  fill: #dc2626;
+}
+
+main .products-grid .product-card__btn--favorite:disabled {
+  opacity: .55;
+  cursor: wait;
 }
 
 @media (min-width: 768px) and (max-width: 1279px) {
@@ -1000,7 +1174,7 @@ main .products-grid a.product-card__btn {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  main .product-card__actions>.product-card__btn--add {
+  main .product-card__actions>.product-card__actions-row {
     grid-column: 1;
     grid-row: 1;
   }
