@@ -429,15 +429,24 @@ async function initCommunityShop(artist, artistId) {
       if (tags.some(tag => /^(ao|ao-thun|hoodie|clothing|apparel)/.test(tag))) tags.push("ao");
       if (tags.some(tag => /^(phu-kien|accessor|lightstick|tui|moc-khoa|sticker|pin-cai)/.test(tag))) tags.push("phu-kien");
       if (tags.some(tag => /^(album|dia|cd|music)/.test(tag))) tags.push("album");
-      const catalogId = known
-        ? known.id
-        : Number(communityApiField(product, "catalogId") ?? communityApiField(product, "catalogID") ?? 0);
+      const apiCatalogId = Number(
+        communityApiField(product, "catalogId") ??
+        communityApiField(product, "catalogID") ??
+        0
+      );
+      const catalogProduct = getProductById(apiCatalogId) ||
+        PRODUCTS.find(function (item) {
+          return normalizeCommunityText(item.name) === normalizeCommunityText(product.name);
+        });
+      const catalogId = catalogProduct?.id ?? known?.id ?? apiCatalogId;
+      const catalogImage = catalogProduct?.image || known?.image || "";
+      const apiImage = product.image || "";
       return {
         id: catalogId,
-        name: known ? known.name : product.name,
+        name: catalogProduct?.name || known?.name || product.name,
         price: Number(product.price),
-        image: known ? known.image : (product.image || ""),
-        fallbackImage: known ? known.image : "",
+        image: catalogImage || apiImage,
+        fallbackImage: catalogImage && apiImage !== catalogImage ? apiImage : "",
         stock: product.stock == null ? NaN : Number(product.stock),
         categories: [...new Set(tags)]
       };
