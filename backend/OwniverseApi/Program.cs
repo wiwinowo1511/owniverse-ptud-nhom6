@@ -138,6 +138,7 @@ var updatedArtistSocialLinks = await database.EnsureKairoAndRheaFacebookLinksAsy
     app.Lifetime.ApplicationStopping);
 if (updatedArtistSocialLinks > 0)
     app.Logger.LogInformation("Added Facebook links for KAIRO and RHEA while preserving other social links.");
+await database.EnsureProductPromotionsAsync(app.Lifetime.ApplicationStopping);
 await database.LoadAsync(
     users, artists, categories, products, communities, communityMembers,
     passwordResetTokens, carts, orders);
@@ -451,7 +452,9 @@ object PublicProductView(Product p) => new
     CatalogId = p.CatalogId,
     p.Name,
     p.Description,
-    p.Price,
+    Price = SalePrice(p),
+    OriginalPrice = p.Price,
+    p.DiscountPercent,
     p.ArtistId,
     Artist = artists.FirstOrDefault(a => a.Id == p.ArtistId)?.Name ?? "",
     p.CategoryId,
@@ -461,6 +464,11 @@ object PublicProductView(Product p) => new
     Stock = p.Variants.Sum(v => v.Stock),
     Variants = p.Variants.Select(v => new { v.Id, v.Sku, v.Name, v.Stock }),
 };
+
+int SalePrice(Product product) =>
+    product.DiscountPercent > 0
+        ? (int)decimal.Round(product.Price * (100m - product.DiscountPercent) / 100m, 0, MidpointRounding.AwayFromZero)
+        : product.Price;
 
 string OrderStatusLabel(string status) => status switch
 {
@@ -489,10 +497,10 @@ object CartView(List<CartItem> cart)
             image = product.Image,
             sku = variant.Sku,
             variantName = variant.Name,
-            unitPrice = product.Price,
+            unitPrice = SalePrice(product),
             quantity = item.Quantity,
             stock = variant.Stock,
-            lineTotal = (decimal)product.Price * item.Quantity,
+            lineTotal = (decimal)SalePrice(product) * item.Quantity,
         };
     }).ToList();
 
@@ -2797,16 +2805,16 @@ app.MapGet("/api/products", IResult (
         .Where(p => p.Status == "active")
         .Where(p => artistId is null || p.ArtistId == artistId)
         .Where(p => categoryId is null || p.CategoryId == categoryId)
-        .Where(p => minPrice is null || p.Price >= minPrice)
-        .Where(p => maxPrice is null || p.Price <= maxPrice)
+        .Where(p => minPrice is null || SalePrice(p) >= minPrice)
+        .Where(p => maxPrice is null || SalePrice(p) <= maxPrice)
         .Where(p => keyword == "" || Fold(p.Name).Contains(keyword) ||
             Fold(artists.FirstOrDefault(a => a.Id == p.ArtistId)?.Name).Contains(keyword))
         .ToList();
 
     result = (sort ?? "").Trim().ToLowerInvariant() switch
     {
-        "price-asc" => result.OrderBy(p => p.Price).ThenBy(p => p.Id).ToList(),
-        "price-desc" => result.OrderByDescending(p => p.Price).ThenBy(p => p.Id).ToList(),
+        "price-asc" => result.OrderBy(SalePrice).ThenBy(p => p.Id).ToList(),
+        "price-desc" => result.OrderByDescending(SalePrice).ThenBy(p => p.Id).ToList(),
         "name-asc" => result.OrderBy(p => p.Name).ThenBy(p => p.Id).ToList(),
         _ => result.OrderBy(p => p.Id).ToList(),
     };

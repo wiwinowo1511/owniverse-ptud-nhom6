@@ -419,11 +419,35 @@
 
 
 .product-detail__price {
-  margin: clamp(14px, 2.4vw, 20px) 0;
+  margin: 0;
   font-family: var(--pd-heading);
   font-size: clamp(1.6rem, 1.6vw + 1rem, 2.1rem);
   font-weight: 700;
   line-height: 1;
+}
+
+.product-detail__pricing {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: clamp(14px, 2.4vw, 20px) 0;
+}
+
+.product-detail__original-price {
+  color: var(--pd-muted);
+  font-size: 0.95rem;
+}
+
+.product-detail__promotion {
+  padding: 7px 12px;
+  border: 1px solid #ffffffa6;
+  border-radius: var(--pd-pill);
+  background: linear-gradient(120deg, #21152f, #6d28d9 62%, #a78bfa);
+  box-shadow: 0 4px 16px #2e10654d, inset 0 1px #ffffff45;
+  color: #fff;
+  font: 800 0.78rem/1 var(--pd-heading);
+  letter-spacing: 0.04em;
 }
 
 

@@ -52,6 +52,12 @@ document.addEventListener("DOMContentLoaded", function () {
   setupProductTabs(product);
   setupWishlistButton(product);
   updateProductStock(productId);
+  if (typeof productPromotionsReady !== "undefined") {
+    productPromotionsReady.then(function () {
+      fillProductInfo(product);
+      renderRelatedProducts(product);
+    });
+  }
 
 
   // 4) Giỏ hàng
@@ -400,6 +406,21 @@ function fillProductInfo(product) {
   document.title = product.name + " | Owniverse";
   setText(".product-detail__title", product.name);
   setText(".product-detail__price", formatPrice(product.price));
+  const originalPrice = document.querySelector("[data-original-price]");
+  const promotionBadge = document.querySelector("[data-promotion-badge]");
+  const discountPercent = Number(product.discountPercent) || 0;
+  if (originalPrice) {
+    originalPrice.textContent = discountPercent > 0
+      ? formatPrice(product.originalPrice)
+      : "";
+    originalPrice.hidden = discountPercent <= 0;
+  }
+  if (promotionBadge) {
+    promotionBadge.textContent = discountPercent > 0
+      ? "ƯU ĐÃI -" + discountPercent + "%"
+      : "";
+    promotionBadge.hidden = discountPercent <= 0;
+  }
   setText(".product-detail__summary", product.description);
   setText(".product-detail__artist a", product.artist);
   setText(".product-detail__badge", "Danh mục: " + (CATEGORY_LABELS[product.category] || product.category));

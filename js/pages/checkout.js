@@ -172,6 +172,8 @@
                   category: product.category || "",
                   image: product.image || "",
                   price: price,
+                  originalPrice: product.originalPrice,
+                  discountPercent: product.discountPercent,
                   quantity: buyNowItem.quantity
                 }],
                 invalid: false,
@@ -205,6 +207,8 @@
           category: product.category || "",
           image: product.image || "",
           price: price,
+          originalPrice: product.originalPrice,
+          discountPercent: product.discountPercent,
           quantity: row.quantity
         });
       });
@@ -555,7 +559,12 @@
       details.appendChild(link);
       if (item.artist) details.appendChild(textElement("span", "", "Nghệ sĩ: " + item.artist));
       details.appendChild(textElement("span", "", "Số lượng: " + item.quantity));
-      const price = textElement("div", "ow-order-item-price", money(item.price * item.quantity));
+      const price = document.createElement("div");
+      price.className = "ow-order-item-price";
+      if (Number(item.discountPercent) > 0 && Number(item.originalPrice) > item.price) {
+        price.appendChild(textElement("del", "ow-order-item-price-original", money(item.originalPrice * item.quantity)));
+      }
+      price.appendChild(textElement("span", "ow-order-item-price-current", money(item.price * item.quantity)));
       wrapper.append(image, details, price);
       return wrapper;
     }
@@ -984,6 +993,9 @@
       loadGhnProvinces();
     }
     renderTotals();
+    if (typeof productPromotionsReady !== "undefined") {
+      productPromotionsReady.then(renderTotals);
+    }
 
     fieldNames.forEach(function (name) {
       fieldMap[name].addEventListener("blur", function () { setFieldError(name, getFieldError(name)); });

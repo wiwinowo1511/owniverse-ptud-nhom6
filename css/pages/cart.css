@@ -125,15 +125,29 @@
 }
 
 .cart__item-artist { font-family: var(--ct-font-body); font-size: 13px; color: var(--ct-text-soft); }
-.cart__item-price { font-family: var(--ct-font-body); font-size: 15px; color: var(--ct-text-muted); }
+.cart__item-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-family: var(--ct-font-body);
+  font-size: 15px;
+  color: var(--ct-text-muted);
+}
+.cart__item-price-original { color: var(--ct-text-soft); font-size: 13px; font-weight: 400; }
+.cart__item-price-sale { color: #6d28d9; font-weight: 600; }
 
 .cart__item-total {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   font-family: var(--ct-font-body);
   font-size: 16px;
   font-weight: 600;
   text-align: right;
   color: var(--ct-text);
 }
+.cart__item-total .cart__item-price-original { font-size: 12px; }
 
 .cart__item-remove {
   padding: 8px;

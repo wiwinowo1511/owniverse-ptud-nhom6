@@ -59,6 +59,31 @@ body .products-grid .product-card__media { background: #ede9fe; }
 body .products-grid .product-card__title { color: #1e1b2e; }
 body .products-grid .product-card__artist { color: #6b6379; }
 body .products-grid .product-card__price { color: #6d28d9; }
+body .products-grid .product-card__promotion {
+    position: absolute;
+    z-index: 2;
+    top: 12px;
+    left: 12px;
+    padding: 7px 12px;
+    border: 1px solid #ffffffa6;
+    border-radius: 999px;
+    background: linear-gradient(120deg, #21152f, #6d28d9 62%, #a78bfa);
+    box-shadow: 0 4px 16px #2e10654d, inset 0 1px #ffffff45;
+    color: #fff;
+    font: 800 0.8rem/1 "Montserrat", sans-serif;
+    letter-spacing: 0.04em;
+}
+body .products-grid .product-card__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+}
+body .products-grid .product-card__original-price {
+    color: #81798d;
+    font-size: 0.85rem;
+    font-weight: 400;
+}
 /* Nút Thêm vào giỏ và nút yêu thích: kiểu dáng + hover nằm ở products.css */
 body .products-grid button.product-card__btn--remove,
 body .products-grid button.product-card__btn--remove:focus-visible { background: #fff; border-color: #c4b5fd; color: #5b21b6; border-radius: 8px; }

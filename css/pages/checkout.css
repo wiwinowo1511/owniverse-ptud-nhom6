@@ -143,7 +143,9 @@
 .ow-order-item-details a { display: block; font-size: 15px; font-weight: 700; color: var(--ow-text); line-height: 1.45; }
 .ow-order-item-details a:hover { text-decoration: underline; text-decoration-color: #a78bfa; }
 .ow-order-item-details span { display: block; font-size: 13px; color: var(--ow-text-muted); line-height: 1.55; }
-.ow-order-item-price { color: #101828; text-align: right; align-self: end; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.ow-order-item-price { display: flex; flex-direction: column; gap: 2px; color: #101828; text-align: right; align-self: end; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.ow-order-item-price-original { color: var(--ow-text-muted); font-size: 12px; font-weight: 400; }
+.ow-order-item-price-current { color: inherit; }
 .ow-empty-cart { color: var(--ow-soft); font-size: 13px; padding: 19px 0; }
 .ow-empty-cart a { color: #6d28d9; text-decoration: underline; }
 .ow-voucher-area { border-bottom: 1px solid var(--ow-border); padding: 17px 0 14px; }

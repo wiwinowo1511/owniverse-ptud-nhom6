@@ -639,6 +639,52 @@ function normalizeText(text) {
     .trim();
 }
 
+function loadProductPromotions() {
+  if (typeof apiRequest !== "function") return Promise.resolve();
+
+  return apiRequest("/api/products").then(function (apiProducts) {
+    if (!Array.isArray(apiProducts)) {
+      throw new Error("Backend trả về danh sách sản phẩm không hợp lệ.");
+    }
+
+    const productsByKey = new Map(apiProducts.map(function (product) {
+      const key = [
+        normalizeText(product.name),
+        normalizeText(product.artist),
+        normalizeText(product.category)
+      ].join("|");
+      return [key, product];
+    }));
+
+    PRODUCTS.forEach(function (product) {
+      const key = [
+        normalizeText(product.name),
+        normalizeText(product.artist),
+        normalizeText(product.category)
+      ].join("|");
+      const apiProduct = productsByKey.get(key);
+      if (!apiProduct) return;
+
+      const discountPercent = Number(apiProduct.discountPercent);
+      if (!Number.isFinite(discountPercent) || discountPercent <= 0 || discountPercent > 100) return;
+
+      const originalPrice = Number(apiProduct.originalPrice);
+      const salePrice = Number(apiProduct.price);
+      if (!Number.isSafeInteger(originalPrice) || !Number.isSafeInteger(salePrice) || salePrice >= originalPrice) {
+        throw new Error("Giá khuyến mãi từ Backend không hợp lệ cho " + product.name + ".");
+      }
+
+      product.originalPrice = originalPrice;
+      product.discountPercent = discountPercent;
+      product.price = salePrice;
+    });
+  }).catch(function (error) {
+    console.error("Không tải được thông tin khuyến mãi sản phẩm:", error);
+  });
+}
+
+const productPromotionsReady = loadProductPromotions();
+
 // Kiểm tra danh mục cha và danh mục con
 function productMatchesCategory(product, selectedCategories) {
   if (selectedCategories.length === 0) return true;
@@ -804,16 +850,24 @@ function createProductCardHtml(product) {
   const id = escapeHtml(product.id);
   const inCart = getInCartQuantity(product.id);
   const isFavorite = wishlistFavoriteIds ? wishlistFavoriteIds.has(Number(product.id)) : false;
+  const discountPercent = Number(product.discountPercent) || 0;
+  const promotionBadge = discountPercent > 0
+    ? `<span class="product-card__promotion" aria-label="Giảm ${discountPercent}%">-${discountPercent}%</span>`
+    : "";
+  const originalPrice = discountPercent > 0
+    ? `<del class="product-card__original-price">${formatPrice(product.originalPrice)}</del>`
+    : "";
   return `
     <li class="products-grid__item">
       <article class="product-card${inCart ? " is-in-cart" : ""}" data-product-id="${id}">
         <div class="product-card__media">
           <img class="product-card__image" src="${escapeHtml(encodeURI(product.image))}" alt="${name}" loading="lazy">
+          ${promotionBadge}
         </div>
         <div class="product-card__body">
           <h3 class="product-card__title">${name}</h3>
           <p class="product-card__artist">Nghệ sĩ: ${escapeHtml(product.artist)}</p>
-          <p class="product-card__price">${formatPrice(product.price)}</p>
+          <p class="product-card__price">${formatPrice(product.price)}${originalPrice}</p>
           <div class="product-card__actions">
             <div class="product-card__actions-row">
               <button type="button" class="product-card__btn product-card__btn--add" data-add-to-cart="${id}" aria-label="Thêm ${name} vào giỏ hàng">Thêm vào giỏ</button>
@@ -1068,6 +1122,7 @@ if (pagination) {
   });
 }
   updateProductList(); // thay cho renderProducts(PRODUCTS)
+productPromotionsReady.then(updateProductList);
   loadWishlistState();
 });
 

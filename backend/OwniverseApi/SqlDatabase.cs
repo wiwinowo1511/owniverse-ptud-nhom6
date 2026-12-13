@@ -37,6 +37,61 @@ sealed class SqlDatabase(string connectionString)
         await connection.ExecuteScalarAsync<int>("SELECT 1");
     }
 
+    public async Task EnsureProductPromotionsAsync(CancellationToken cancellationToken = default)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            await connection.ExecuteAsync(new CommandDefinition(
+                """
+                CREATE TABLE IF NOT EXISTS public.productpromotions (
+                    "productid" INTEGER PRIMARY KEY
+                        REFERENCES public.products ("productid") ON DELETE CASCADE,
+                    "discountpercent" NUMERIC(5,2) NOT NULL
+                        CHECK ("discountpercent" > 0 AND "discountpercent" <= 100),
+                    "isactive" BOOLEAN NOT NULL DEFAULT TRUE,
+                    "createdat" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    "updatedat" TIMESTAMP WITH TIME ZONE NULL
+                )
+                """,
+                transaction: transaction,
+                cancellationToken: cancellationToken));
+
+            await connection.ExecuteAsync(new CommandDefinition(
+                """
+                INSERT INTO public.productpromotions
+                    ("productid", "discountpercent", "isactive", "updatedat")
+                SELECT product."productid", target."discountpercent", TRUE, NOW()
+                FROM public.products product
+                JOIN public.artists artist ON artist."artistid" = product."artistid"
+                JOIN public.categories category ON category."categoryid" = product."categoryid"
+                JOIN (VALUES
+                    ('kairo', 10.00::NUMERIC),
+                    ('rhea', 15.00::NUMERIC),
+                    ('mira', 20.00::NUMERIC)
+                ) AS target("artistslug", "discountpercent")
+                    ON LOWER(artist."slug") = target."artistslug"
+                WHERE LOWER(category."slug") = 'album'
+                ON CONFLICT ("productid") DO UPDATE
+                SET "discountpercent" = EXCLUDED."discountpercent",
+                    "isactive" = TRUE,
+                    "updatedat" = NOW()
+                """,
+                transaction: transaction,
+                cancellationToken: cancellationToken));
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+    }
+
     public async Task<int> EnsureKairoAndRheaFacebookLinksAsync(CancellationToken cancellationToken = default)
     {
         await using var connection = new NpgsqlConnection(connectionString);
@@ -245,15 +300,20 @@ sealed class SqlDatabase(string connectionString)
 
         var productRows = await connection.QueryAsync<ProductRow>(
             """
-            SELECT "productid" AS Id,
-                   CASE WHEN "slug" ~ '^owniverse-js-[0-9]+$'
-                        THEN substring("slug" FROM '^owniverse-js-([0-9]+)$')::INT
+            SELECT product."productid" AS Id,
+                   CASE WHEN product."slug" ~ '^owniverse-js-[0-9]+$'
+                        THEN substring(product."slug" FROM '^owniverse-js-([0-9]+)$')::INT
                         ELSE NULL
                    END AS "catalogid",
-                   "name", COALESCE("description", '') AS Description,
-                   CAST("baseprice" AS INT) AS Price, "artistid", "categoryid",
-                   LOWER("status") AS Status
-            FROM public.products
+                   product."name", COALESCE(product."description", '') AS Description,
+                   CAST(product."baseprice" AS INT) AS Price,
+                   product."artistid", product."categoryid",
+                   LOWER(product."status") AS Status,
+                   COALESCE(promotion."discountpercent", 0) AS "discountpercent"
+            FROM public.products product
+            LEFT JOIN public.productpromotions promotion
+                ON promotion."productid" = product."productid"
+               AND promotion."isactive" = true
             """);
         var productList = productRows.ToList();
         var images = (await connection.QueryAsync<ProductImageRow>(
@@ -282,6 +342,7 @@ sealed class SqlDatabase(string connectionString)
                 Name = row.Name,
                 Description = row.Description,
                 Price = row.Price,
+                DiscountPercent = row.DiscountPercent,
                 ArtistId = row.ArtistId,
                 CategoryId = row.CategoryId,
                 Image = productImages.FirstOrDefault(image => image.IsPrimary)?.ImageUrl
@@ -906,6 +967,7 @@ sealed class SqlDatabase(string connectionString)
         public string Name { get; set; } = "";
         public string Description { get; set; } = "";
         public int Price { get; set; }
+        public decimal DiscountPercent { get; set; }
         public int ArtistId { get; set; }
         public int CategoryId { get; set; }
         public string Status { get; set; } = "";

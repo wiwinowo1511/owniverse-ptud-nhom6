@@ -186,6 +186,18 @@ CREATE TABLE public.ProductImages (
         REFERENCES public.Products (ProductId) ON DELETE CASCADE
 );
 
+CREATE TABLE public.ProductPromotions (
+    ProductId       INT               NOT NULL,
+    DiscountPercent DECIMAL(5,2)      NOT NULL,
+    IsActive        BOOLEAN           NOT NULL DEFAULT TRUE,
+    CreatedAt       TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt       TIMESTAMP WITH TIME ZONE NULL,
+    CONSTRAINT PK_ProductPromotions PRIMARY KEY (ProductId),
+    CONSTRAINT CK_ProductPromotions_Discount CHECK (DiscountPercent > 0 AND DiscountPercent <= 100),
+    CONSTRAINT FK_ProductPromotions_Products FOREIGN KEY (ProductId)
+        REFERENCES public.Products (ProductId) ON DELETE CASCADE
+);
+
 CREATE TABLE public.Wishlists (
     UserId     INT        NOT NULL,
     ProductId  INT        NOT NULL,

@@ -12,7 +12,7 @@ Backend mặc định lắng nghe `http://localhost:3000` khi chạy local. Rend
 
 Các bảng cần thiết phải được khởi tạo trước khi gọi API. Để bật phần tin tức, chạy `database/news-postgresql.sql`, sau đó `database/seed-news-articles-postgresql.sql` trên PostgreSQL/Neon. File seed có thể chạy lặp lại và chỉ tạo bài viết ở trạng thái `draft`; tải ảnh lên, cập nhật URL, rồi xuất bản sau khi duyệt. Mỗi request thay đổi dữ liệu của các module hiện có được ghi trong transaction trước khi phản hồi thành công.
 
-Với database đã có dữ liệu, chạy `database/migration-wishlist-product-catalog-ids-postgresql.sql` một lần để ánh xạ wishlist cũ sang ProductId trong database và `database/migration-product-image-case-postgresql.sql` để sửa các đường dẫn ảnh sai chữ hoa/thường. Backend tự bổ sung Facebook cho KAIRO/RHEA khi khởi động; thao tác chỉ cập nhật trường `facebook`, giữ nguyên các liên kết social còn lại. Có thể chạy `database/migration-kairo-rhea-facebook-links-postgresql.sql` thủ công nếu cần áp dụng ngoài backend.
+Với database đã có dữ liệu, chạy `database/migration-wishlist-product-catalog-ids-postgresql.sql` một lần để ánh xạ wishlist cũ sang ProductId trong database và `database/migration-product-image-case-postgresql.sql` để sửa các đường dẫn ảnh sai chữ hoa/thường. Khuyến mãi sản phẩm được lưu riêng trong `public.productpromotions`; backend tự tạo bảng và gán mức giảm cho các album KAIRO (10%), RHEA (15%) và MIRA (20%) theo nghệ sĩ cùng slug danh mục khi khởi động. Có thể chạy lại `database/migration-product-promotions-postgresql.sql` để áp dụng trước khi deploy hoặc cập nhật các mức giảm. Backend tự bổ sung Facebook cho KAIRO/RHEA khi khởi động; thao tác chỉ cập nhật trường `facebook`, giữ nguyên các liên kết social còn lại. Có thể chạy `database/migration-kairo-rhea-facebook-links-postgresql.sql` thủ công nếu cần áp dụng ngoài backend.
 
 ## Hồ sơ nghệ sĩ
 
@@ -99,7 +99,7 @@ Sản phẩm cần tham chiếu nghệ sĩ đã liên kết với tài khoản v
 
 `GET /api/products` hỗ trợ các query tùy chọn `q`, `artistId`, `categoryId`, `minPrice`, `maxPrice` và `sort` (`price-asc`, `price-desc`, `name-asc`). Ví dụ: `/api/products?q=hoodie&artistId=1&sort=price-asc`.
 
-Thông tin sản phẩm gồm ID, tên, mô tả, giá VND, nghệ sĩ, danh mục, ảnh, tổng tồn kho và các biến thể (`id`, `sku`, `name`, `stock`). Sản phẩm ẩn không xuất hiện trong API công khai.
+Thông tin sản phẩm gồm ID, tên, mô tả, `price` (giá đang áp dụng), `originalPrice`, `discountPercent`, nghệ sĩ, danh mục, ảnh, tổng tồn kho và các biến thể (`id`, `sku`, `name`, `stock`). Giá giảm được dùng cho sắp xếp/lọc theo giá, giỏ hàng và tính giá đơn hàng; sản phẩm ẩn không xuất hiện trong API công khai.
 
 ## Tin tức
 

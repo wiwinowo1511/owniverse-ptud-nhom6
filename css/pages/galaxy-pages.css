@@ -57,6 +57,15 @@
 .cart-theme .cart-header_desc { color: #bdb4ea; }
 .cart-theme .cart__item-remove:hover { color: #fda4af; }
 .cart-theme .cart__qty-btn:disabled { color: #6b6588; }
+.cart-theme .cart__item {
+  margin-block: 8px;
+  padding-inline: 12px;
+  border: 1px solid rgba(196, 176, 255, .2);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(26, 20, 74, .5), rgba(26, 20, 74, .5));
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
 
 /* Panel tóm tắt + giỏ trống: kính mờ như .ow-panel của checkout */
 .cart-theme .cart__summary,

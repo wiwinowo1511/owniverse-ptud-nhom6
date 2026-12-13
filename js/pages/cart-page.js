@@ -33,6 +33,14 @@ document.addEventListener("DOMContentLoaded", function () {
   function createCartItemHtml(item, product) {
     const name = escapeHtml(product.name);
     const detailUrl = getProductDetailUrl(product.id);
+    const hasPromotion = Number(product.discountPercent) > 0 &&
+      Number(product.originalPrice) > Number(product.price);
+    const unitPrice = hasPromotion
+      ? `<del class="cart__item-price-original">${formatPrice(product.originalPrice)}</del><span class="cart__item-price-sale">${formatPrice(product.price)}</span>`
+      : formatPrice(product.price);
+    const lineTotal = hasPromotion
+      ? `<del class="cart__item-price-original">${formatPrice(product.originalPrice * item.quantity)}</del><span class="cart__item-price-sale">${formatPrice(product.price * item.quantity)}</span>`
+      : formatPrice(product.price * item.quantity);
     return `
       <li class="cart__item" data-product-id="${escapeHtml(product.id)}">
         <a class="cart__item-media" href="${detailUrl}">
@@ -41,14 +49,14 @@ document.addEventListener("DOMContentLoaded", function () {
         <div class="cart__item-info">
           <h3 class="cart__item-title"><a href="${detailUrl}">${name}</a></h3>
           <p class="cart__item-artist">Nghệ sĩ: ${escapeHtml(product.artist)}</p>
-          <p class="cart__item-price">${formatPrice(product.price)}</p>
+          <p class="cart__item-price">${unitPrice}</p>
         </div>
         <div class="cart__qty" role="group" aria-label="Số lượng ${name}">
           <button type="button" class="cart__qty-btn" data-cart-action="decrease" aria-label="Giảm số lượng"${item.quantity <= 1 ? " disabled" : ""}>−</button>
           <input class="cart__qty-input" type="number" min="1" max="${CART_MAX_QTY}" value="${item.quantity}" inputmode="numeric" aria-label="Số lượng" data-cart-action="set">
           <button type="button" class="cart__qty-btn" data-cart-action="increase" aria-label="Tăng số lượng"${item.quantity >= CART_MAX_QTY ? " disabled" : ""}>+</button>
         </div>
-        <p class="cart__item-total" aria-label="Thành tiền">${formatPrice(product.price * item.quantity)}</p>
+        <p class="cart__item-total" aria-label="Thành tiền">${lineTotal}</p>
         <button type="button" class="cart__item-remove" data-cart-action="remove" aria-label="Xóa ${name} khỏi giỏ hàng">Xóa</button>
       </li>`;
   }
@@ -212,5 +220,8 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   renderCart();
+  if (typeof productPromotionsReady !== "undefined") {
+    productPromotionsReady.then(renderCart);
+  }
   revealCheckoutIfRequested();
 });

@@ -130,6 +130,7 @@ public class Product
     public string Name { get; set; } = "";
     public string Description { get; set; } = "";
     public int Price { get; set; }                  // đơn vị: đồng (VND)
+    public decimal DiscountPercent { get; set; }
     public int ArtistId { get; set; }               // Products.ArtistId
     public int CategoryId { get; set; }             // Products.CategoryId
     public string Image { get; set; } = "";         // ảnh đại diện

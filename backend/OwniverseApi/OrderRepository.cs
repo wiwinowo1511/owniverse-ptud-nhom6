@@ -968,7 +968,8 @@ public sealed class OrderRepository(string connectionString)
                                pv."sku" AS Sku,
                                pv."size" AS Size,
                                pv."color" AS Color,
-                               p."baseprice" + pv."pricedelta" AS UnitPrice,
+                               ROUND((p."baseprice" + pv."pricedelta")
+                                   * (100 - COALESCE(promotion."discountpercent", 0)) / 100, 0) AS UnitPrice,
                                pv."stockquantity" AS Stock,
                                pv."isactive" AS VariantActive,
                                LOWER(p."status") AS ProductStatus,
@@ -977,6 +978,9 @@ public sealed class OrderRepository(string connectionString)
                         JOIN public.cartitems ci ON ci."cartid" = c."cartid"
                         JOIN public.productvariants pv ON pv."variantid" = ci."variantid"
                         JOIN public.products p ON p."productid" = pv."productid"
+                        LEFT JOIN public.productpromotions promotion
+                            ON promotion."productid" = p."productid"
+                           AND promotion."isactive" = TRUE
                         WHERE c."cartid" = @CartId
                         ORDER BY pv."variantid"
                         FOR UPDATE OF c, ci, pv, p;
@@ -1246,12 +1250,16 @@ public sealed class OrderRepository(string connectionString)
                        pv."sku" AS Sku,
                        pv."size" AS Size,
                        pv."color" AS Color,
-                       p."baseprice" + pv."pricedelta" AS UnitPrice,
+                       ROUND((p."baseprice" + pv."pricedelta")
+                           * (100 - COALESCE(promotion."discountpercent", 0)) / 100, 0) AS UnitPrice,
                        pv."stockquantity" AS Stock,
                        pv."isactive" AS VariantActive,
                        LOWER(p."status") AS ProductStatus
                 FROM public.productvariants pv
                 JOIN public.products p ON p."productid" = pv."productid"
+                LEFT JOIN public.productpromotions promotion
+                    ON promotion."productid" = p."productid"
+                   AND promotion."isactive" = TRUE
                 WHERE pv."variantid" = ANY(@VariantIds)
                 ORDER BY pv."variantid"
                 """ + (transaction is null
