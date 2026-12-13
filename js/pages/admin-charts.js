@@ -126,9 +126,6 @@
       (dataset.data || []).map(value => value == null ? null : Number(value)));
     const values = (datasetValues[0] || []).filter(v => Number.isFinite(v));
     if (!values.length) { setState(id, 'Chưa có dữ liệu trong kỳ này'); return; }
-const validTrend = (data.trend || []).filter(p => Number(p.value) > 0);
-if (!validTrend.length) { setState('ow-db-chart', 'Chưa có dữ liệu trong kỳ này'); }
-else { draw('ow-db-chart', 'line', validTrend.map(p => p.label), ...); }
     if (type === 'doughnut') {
       let offset = 0;
       const total = values.reduce((sum, value) => sum + value, 0);
