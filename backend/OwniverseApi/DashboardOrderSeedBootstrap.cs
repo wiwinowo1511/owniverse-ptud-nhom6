@@ -52,11 +52,17 @@ public static class DashboardOrderSeedBootstrap
         var shippingMethodId = await connection.QuerySingleOrDefaultAsync<int?>(
             new CommandDefinition(
                 """
-                SELECT "shippingmethodid" FROM public.shippingmethods
-                WHERE "code" = 'STANDARD' AND "isactive" = TRUE
-                UNION ALL
-                SELECT "shippingmethodid" FROM public.shippingmethods ORDER BY "shippingmethodid" LIMIT 1
-                LIMIT 1;
+                SELECT COALESCE(
+                    (SELECT "shippingmethodid"
+                     FROM public.shippingmethods
+                     WHERE "code" = 'STANDARD' AND "isactive" = TRUE
+                     LIMIT 1),
+                    (SELECT "shippingmethodid"
+                     FROM public.shippingmethods
+                     WHERE "isactive" = TRUE
+                     ORDER BY "shippingmethodid"
+                     LIMIT 1)
+                );
                 """, cancellationToken: cancellationToken));
 
         var paymentMethods = new List<int>();
