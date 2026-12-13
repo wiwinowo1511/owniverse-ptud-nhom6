@@ -354,13 +354,6 @@
   .auth-split .auth-card__form { padding: 26px 20px 30px; }
 }
 
-/* Dịu nền, chỉ ở trang giỏ hàng */
-.cart-theme .ow-galaxy-scene::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgba(6, 5, 26, .45);
-}
 
 /* Thẻ sản phẩm */
 .cart-theme .cart__list { border-top: 0; }
