@@ -448,6 +448,7 @@ object ProductView(Product p)
 object PublicProductView(Product p) => new
 {
     p.Id,
+    CatalogId = p.CatalogId,
     p.Name,
     p.Description,
     p.Price,

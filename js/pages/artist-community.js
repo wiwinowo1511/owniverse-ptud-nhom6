@@ -136,6 +136,13 @@ function createProductCard(product) {
   image.src = product.image;
   image.alt = product.name;
   image.loading = "lazy";
+  image.addEventListener("error", function () {
+    if (product.fallbackImage && image.src !== new URL(product.fallbackImage, document.baseURI).href) {
+      image.src = product.fallbackImage;
+      return;
+    }
+    image.hidden = true;
+  });
   imageLink.appendChild(image);
 
   const title = document.createElement("h3");
@@ -422,9 +429,16 @@ async function initCommunityShop(artist, artistId) {
       if (tags.some(tag => /^(ao|ao-thun|hoodie|clothing|apparel)/.test(tag))) tags.push("ao");
       if (tags.some(tag => /^(phu-kien|accessor|lightstick|tui|moc-khoa|sticker|pin-cai)/.test(tag))) tags.push("phu-kien");
       if (tags.some(tag => /^(album|dia|cd|music)/.test(tag))) tags.push("album");
+      const catalogId = known
+        ? known.id
+        : Number(communityApiField(product, "catalogId") ?? communityApiField(product, "catalogID") ?? 0);
       return {
-        id: Number(product.id), name: product.name, price: Number(product.price),
-        image: product.image, stock: product.stock == null ? NaN : Number(product.stock),
+        id: catalogId,
+        name: known ? known.name : product.name,
+        price: Number(product.price),
+        image: known ? known.image : (product.image || ""),
+        fallbackImage: known ? known.image : "",
+        stock: product.stock == null ? NaN : Number(product.stock),
         categories: [...new Set(tags)]
       };
     }).filter(function (product) {
