@@ -343,9 +343,6 @@
     const days = Number($('ow-db-range').value) || 30;
     $('ow-db-chart-period').textContent = 'Trong ' + days + ' ngày gần nhất';
     const periodOrders = state.orders.filter(order => dateInRange(order.createdAt, days));
-    $('ow-db-orders').textContent = state.errors.orders ? '—' : numberFormat.format(periodOrders.length);
-    $('ow-db-users').textContent = state.errors.users ? '—' : numberFormat.format(state.users.length);
-    $('ow-db-products').textContent = state.errors.products ? '—' : numberFormat.format(state.products.length);
     $('ow-db-order-total').textContent = state.errors.orders ? '—' : periodOrders.length + ' đơn';
     const counts = status => periodOrders.filter(order => String(order.status).toLowerCase() === status).length;
     $('ow-dbs-pending').textContent = state.errors.orders ? '—' : counts('pending');
@@ -759,7 +756,7 @@
         const range = button.dataset.range;
         $('ow-db-range').value = range;
         rangeSegment.querySelectorAll('[data-range]').forEach(item => item.classList.toggle('is-active', item === button));
-        updateDashboard();
+        $('ow-db-range').dispatchEvent(new Event('change'));
       });
     }
     const quickSearch = $('quick-search');

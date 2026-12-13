@@ -268,9 +268,8 @@
   }
 
   function drawPoints(id, title, panelId, points, type = 'bar', isMoney = false, horizontal = false) {
-    const panel = chartContainer(panelId, title);
-    const grid = panel.parentElement;
-    if (!grid) return;
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
     if (!points || !points.length) {
       setState(id, 'Chưa có dữ liệu trong kỳ này');
       addSummary(panelId, 'Không có dữ liệu để tóm tắt.');
@@ -364,8 +363,8 @@
           delta.remove();
         }
       });
-      const trend = (data.trend || []).filter(p => Number.isFinite(p.value) && Number(p.value) > 0);
-      if (!trend.length) {
+      const trend = (data.trend || []).filter(p => Number.isFinite(p.value));
+      if (!trend.some(point => Number(point.value) > 0)) {
         setState('ow-db-chart', 'Chưa có dữ liệu trong kỳ này');
       } else {
         draw('ow-db-chart', 'line',
@@ -386,7 +385,7 @@
       drawPoints('dashboard-top-products', 'Top 5 sản phẩm bán chạy', 'dashboard-top-products-panel',
         top.map(item => ({ label: item.label, value: item.quantity })), 'bar', false, true);
       place('view-dashboard', 'dashboard-artists', 'Doanh thu theo nghệ sĩ');
-      const artistRev = (data.artistRevenue || []).filter(a => Number.isFinite(a.revenue) && Number(a.revenue) > 0);
+      const artistRev = (data.artistRevenue || []).filter(a => Number.isFinite(a.value) && a.value > 0);
       drawPoints('dashboard-artists', 'Doanh thu theo nghệ sĩ', 'dashboard-artists-panel',
         artistRev, 'bar', true);
     } catch (error) {

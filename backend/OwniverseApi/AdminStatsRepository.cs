@@ -36,7 +36,7 @@ public sealed class AdminStatsRepository(string connectionString)
     {
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
-        var end = DateTime.UtcNow.Date;
+        var end = DateTime.UtcNow.AddHours(7).Date; // ngày hiện tại theo giờ VN
         var start = end.AddDays(-(days - 1));
         var previousStart = start.AddDays(-days);
         var previousEnd = start.AddDays(-1);
@@ -175,7 +175,7 @@ public sealed class AdminStatsRepository(string connectionString)
     {
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
-        var end = DateTime.UtcNow.Date;
+        var end = DateTime.UtcNow.AddHours(7).Date; // ngày hiện tại theo giờ VN
         var start = end.AddDays(-(days - 1));
 
         var trend = await connection.QueryAsync<StatsPoint>(new CommandDefinition(
@@ -293,7 +293,7 @@ public sealed class AdminStatsRepository(string connectionString)
     {
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
-        var end = DateTime.UtcNow.Date;
+        var end = DateTime.UtcNow.AddHours(7).Date; // ngày hiện tại theo giờ VN
         var start = end.AddDays(-(days - 1));
         var sales = await connection.QueryAsync<ArtistStats>(new CommandDefinition(
             RecognizedOrdersCte + """
@@ -326,7 +326,7 @@ public sealed class AdminStatsRepository(string connectionString)
     {
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
-        var end = DateTime.UtcNow.Date;
+        var end = DateTime.UtcNow.AddHours(7).Date; // ngày hiện tại theo giờ VN
         var start = end.AddDays(-(days - 1));
         var registrations = await connection.QueryAsync<StatsPoint>(new CommandDefinition(
             """
