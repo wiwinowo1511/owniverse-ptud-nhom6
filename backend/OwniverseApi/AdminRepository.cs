@@ -55,7 +55,9 @@ public sealed class AdminRepository(string connectionString)
                    COALESCE((SELECT SUM(oi."quantity") FROM public.orderitems oi WHERE oi."orderid" = o."orderid"), 0) AS Quantity,
                    o."totalamount" AS Total,
                    LOWER(COALESCE(p."paymentstatus", 'Pending')) AS PaymentStatus,
-                   LOWER(o."orderstatus") AS Status
+                   LOWER(o."orderstatus") AS Status,
+                   o."cancelrequestedat" AS CancelRequestedAt,
+                   o."cancelreason" AS CancelReason
             FROM public.orders o
             INNER JOIN public.users u ON u."userid" = o."userid"
             LEFT JOIN LATERAL (
@@ -85,7 +87,9 @@ public sealed class AdminRepository(string connectionString)
                    COALESCE((SELECT SUM(oi."quantity") FROM public.orderitems oi WHERE oi."orderid" = o."orderid"), 0) AS Quantity,
                    o."totalamount" AS Total,
                    LOWER(COALESCE(p."paymentstatus", 'Pending')) AS PaymentStatus,
-                   LOWER(o."orderstatus") AS Status
+                   LOWER(o."orderstatus") AS Status,
+                   o."cancelrequestedat" AS CancelRequestedAt,
+                   o."cancelreason" AS CancelReason
             FROM public.orders o
             INNER JOIN public.users u ON u."userid" = o."userid"
             LEFT JOIN LATERAL (
@@ -104,8 +108,46 @@ public sealed class AdminRepository(string connectionString)
             new CommandDefinition(sql, new { Id = id }, cancellationToken: cancellationToken));
     }
 
+    public async Task EnsureCancelRequestColumnsAsync(CancellationToken cancellationToken = default)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await connection.ExecuteAsync(new CommandDefinition(
+            """
+            ALTER TABLE public.orders
+                ADD COLUMN IF NOT EXISTS "cancelrequestedat" TIMESTAMPTZ,
+                ADD COLUMN IF NOT EXISTS "cancelreason" VARCHAR(500);
+            """, cancellationToken: cancellationToken));
+    }
+
+    public async Task<bool> HasShipmentAsync(int orderId, CancellationToken cancellationToken = default)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        return await connection.ExecuteScalarAsync<bool>(new CommandDefinition(
+            "SELECT EXISTS (SELECT 1 FROM public.shipments WHERE \"orderid\" = @Id);",
+            new { Id = orderId }, cancellationToken: cancellationToken));
+    }
+
+    public async Task<bool> RequestOrderCancelAsync(
+        int orderId, int userId, string? reason, CancellationToken cancellationToken = default)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        return await connection.ExecuteAsync(new CommandDefinition(
+            """
+            UPDATE public.orders
+            SET "cancelrequestedat" = NOW() AT TIME ZONE 'UTC', "cancelreason" = @Reason
+            WHERE "orderid" = @Id AND "userid" = @UserId AND "cancelrequestedat" IS NULL
+            """,
+            new { Id = orderId, UserId = userId, Reason = reason },
+            cancellationToken: cancellationToken)) == 1;
+    }
+
     public async Task<bool> SetOrderStatusAsync(
-        int id, string status, int changedBy, CancellationToken cancellationToken = default)
+        int id, string status, int? changedBy,
+        string note = "Cập nhật từ trang quản trị",
+        CancellationToken cancellationToken = default)
     {
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
@@ -176,6 +218,17 @@ public sealed class AdminRepository(string connectionString)
                 }
             }
 
+            if (!string.Equals(status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+            {
+                await connection.ExecuteAsync(new CommandDefinition(
+                        """
+                        UPDATE public.orders
+                        SET "cancelrequestedat" = NULL, "cancelreason" = NULL
+                        WHERE "orderid" = @Id AND "cancelrequestedat" IS NOT NULL
+                        """,
+                        new { Id = id }, transaction, cancellationToken: cancellationToken));
+            }
+
             if (!string.Equals(current, status, StringComparison.OrdinalIgnoreCase))
             {
 await connection.ExecuteAsync(new CommandDefinition(
@@ -184,10 +237,26 @@ await connection.ExecuteAsync(new CommandDefinition(
             await connection.ExecuteAsync(new CommandDefinition(
                     """
                     INSERT INTO public.orderstatushistory ("orderid", "status", "changedby", "note")
-                    VALUES (@Id, @Status, @ChangedBy, 'Cập nhật từ trang quản trị');
+                    VALUES (@Id, @Status, @ChangedBy, @Note)
                     """,
-                    new { Id = id, Status = status, ChangedBy = changedBy }, transaction,
+                    new
+                    {
+                        Id = id, Status = status, ChangedBy = changedBy,
+                        Note = note.Length > 255 ? note[..255] : note,
+                    }, transaction,
                     cancellationToken: cancellationToken));
+
+            if (string.Equals(status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+            {
+                await connection.ExecuteAsync(new CommandDefinition(
+                        """
+                        UPDATE public.productvariants pv
+                        SET "stockquantity" = pv."stockquantity" + oi."quantity"
+                        FROM public.orderitems oi
+                        WHERE oi."variantid" = pv."variantid" AND oi."orderid" = @Id
+                        """,
+                        new { Id = id }, transaction, cancellationToken: cancellationToken));
+            }
             }
 
             await transaction.CommitAsync(cancellationToken);
@@ -304,6 +373,8 @@ public sealed class AdminOrderRow
     public decimal Total { get; set; }
     public string PaymentStatus { get; set; } = "pending";
     public string Status { get; set; } = "pending";
+    public DateTime? CancelRequestedAt { get; set; }
+    public string? CancelReason { get; set; }
 }
 
 public sealed class AdminPromotionRow

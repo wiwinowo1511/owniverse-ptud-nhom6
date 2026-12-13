@@ -1,0 +1,316 @@
+/* =========================================================
+   OWNIVERSE – Chòm sao (CONSTELLATION)
+   Widget hiển thị chòm sao theo nghệ sĩ + overlay thắp sao.
+   Màu nhấn của từng widget nằm ở biến --owc-color (js/common/constellation.js gắn theo nghệ sĩ).
+   ========================================================= */
+
+/* ---------- Khung chứa trên trang nghệ sĩ ---------- */
+#constellation.owc-host-section {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px 44px;
+    box-sizing: border-box;
+}
+
+#my-constellations {
+    margin-top: 24px;
+}
+
+#my-constellations > .ow-constellation + .ow-constellation {
+    margin-top: 20px;
+}
+
+/* ---------- Widget chòm sao ---------- */
+.ow-constellation {
+    --owc-color: #38bdf8;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 18px;
+    padding: 20px 22px 18px;
+    color: #e2e8f0;
+    background:
+        radial-gradient(120% 140% at 15% 0%, rgba(56, 189, 248, 0.14), transparent 55%),
+        radial-gradient(100% 130% at 85% 100%, rgba(167, 139, 250, 0.12), transparent 55%),
+        linear-gradient(160deg, #12151f 0%, #0b0b0f 100%);
+    box-shadow: 0 18px 40px rgba(11, 11, 15, 0.35);
+}
+
+.owc-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.owc-title {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: 0.12em;
+    font-weight: 800;
+    color: #f8fafc;
+}
+
+.owc-title .owc-title-star {
+    color: var(--owc-color);
+}
+
+.owc-progress {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--owc-color);
+}
+
+.owc-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    margin: 10px 0 4px;
+    overflow: hidden;
+}
+
+.owc-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--owc-color);
+    transition: width 0.6s ease;
+}
+
+.owc-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.owc-line {
+    stroke: rgba(148, 163, 184, 0.35);
+    stroke-width: 0.45;
+    stroke-dasharray: 1.6 1.4;
+}
+
+.owc-line.is-lit {
+    stroke: var(--owc-color);
+    stroke-dasharray: none;
+    opacity: 0.85;
+}
+
+.owc-star .owc-star-halo {
+    fill: var(--owc-color);
+    opacity: 0;
+}
+
+.owc-star .owc-star-sparkle {
+    fill: var(--owc-color);
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.owc-star .owc-star-dot {
+    fill: #7c869c;
+}
+
+.owc-star .owc-star-label {
+    fill: #94a3b8;
+    font-size: 2.6px;
+    text-anchor: middle;
+    pointer-events: none;
+}
+
+.owc-star.is-lit .owc-star-halo {
+    opacity: 0.16;
+}
+
+.owc-star.is-lit .owc-star-sparkle {
+    opacity: 1;
+}
+
+.owc-star.is-lit .owc-star-dot {
+    fill: #ffffff;
+}
+
+.owc-star.is-lit .owc-star-label {
+    fill: #e2e8f0;
+}
+
+.owc-star.is-firing .owc-star-sparkle {
+    animation: owc-pop 0.65s ease;
+}
+
+.owc-star.is-firing .owc-star-halo {
+    animation: owc-halo 0.65s ease;
+}
+
+@keyframes owc-pop {
+    0% { transform: scale(0.2); opacity: 0; }
+    45% { transform: scale(1.5); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes owc-halo {
+    0% { opacity: 0.45; }
+    100% { opacity: 0.16; }
+}
+
+/* ---------- Danh sách quà ---------- */
+.owc-rewards {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+}
+
+.owc-reward {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+    color: #94a3b8;
+}
+
+.owc-reward-badge {
+    font-size: 22px;
+    line-height: 1;
+    filter: grayscale(1);
+    opacity: 0.55;
+}
+
+.owc-reward-main {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+}
+
+.owc-reward-main strong {
+    color: #cbd5e1;
+    font-size: 14px;
+}
+
+.owc-reward-main small {
+    font-size: 12px;
+}
+
+.owc-reward-state {
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.owc-reward.is-unlocked {
+    border-color: var(--owc-color);
+    background: rgba(255, 255, 255, 0.07);
+    color: #e2e8f0;
+}
+
+.owc-reward.is-unlocked .owc-reward-badge {
+    filter: none;
+    opacity: 1;
+}
+
+.owc-reward.is-unlocked .owc-reward-main strong {
+    color: #ffffff;
+}
+
+.owc-reward.is-unlocked .owc-reward-state {
+    color: var(--owc-color);
+}
+
+.owc-empty {
+    margin: 0;
+    padding: 16px;
+    color: #94a3b8;
+}
+
+/* ---------- Overlay thắp sao sau khi đặt hàng ---------- */
+.owc-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(5, 6, 12, 0.88);
+    backdrop-filter: blur(6px);
+}
+
+.owc-overlay-card {
+    width: min(560px, 100%);
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: linear-gradient(160deg, #141824 0%, #0b0b0f 100%);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+    padding: 24px 26px 20px;
+    color: #e2e8f0;
+    text-align: center;
+}
+
+.owc-overlay-title {
+    margin: 0 0 6px;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #ffffff;
+}
+
+.owc-overlay-sub {
+    margin: 0 0 8px;
+    font-size: 14px;
+    color: #94a3b8;
+}
+
+.owc-overlay-card .ow-constellation {
+    box-shadow: none;
+    padding: 12px 10px 6px;
+    margin-top: 12px;
+    text-align: left;
+}
+
+.owc-overlay-summary {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+    font-size: 14px;
+    color: #cbd5e1;
+}
+
+.owc-overlay-summary .owc-sum-reward {
+    color: var(--owc-color, #38bdf8);
+    font-weight: 700;
+}
+
+.owc-skip {
+    margin-top: 20px;
+    border: 0;
+    border-radius: 999px;
+    padding: 10px 22px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    color: #0b0b0f;
+    background: #f8fafc;
+}
+
+.owc-skip:hover {
+    background: #e2e8f0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .owc-star.is-firing .owc-star-sparkle,
+    .owc-star.is-firing .owc-star-halo {
+        animation: none;
+    }
+
+    .owc-bar > span {
+        transition: none;
+    }
+}

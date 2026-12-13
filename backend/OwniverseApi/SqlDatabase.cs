@@ -355,7 +355,8 @@ sealed class SqlDatabase(string connectionString)
             SELECT "orderid" AS Id, "ordercode" AS Code, "userid", "receivername",
                    "receiverphone", "shippingaddress", COALESCE("note", '') AS Note,
                    "couponid" AS CouponId, "discountamount" AS DiscountAmount,
-                   "shippingfee", "totalamount", "orderstatus" AS Status, "createdat"
+                   "shippingfee", "totalamount", "orderstatus" AS Status, "createdat",
+                   "cancelrequestedat" AS CancelRequestedAt, "cancelreason" AS CancelReason
             FROM public.orders
             """)).ToList();
         var orderItems = (await connection.QueryAsync<OrderItemRow>(
@@ -773,7 +774,7 @@ sealed class SqlDatabase(string connectionString)
                 UPDATE public.orders SET "ordercode"=@Code, "userid"=@UserId, "receivername"=@ReceiverName,
                     "couponid"=@CouponId, "receiverphone"=@ReceiverPhone, "shippingaddress"=@ShippingAddress, "note"=@Note,
                     "discountamount"=@DiscountAmount,
-                    "shippingfee"=@ShippingFee, "totalamount"=@TotalAmount, "orderstatus"=@Status,
+                    "shippingfee"=@ShippingFee, "totalamount"=@TotalAmount,
                     "updatedat"=NOW() AT TIME ZONE 'UTC'
                 WHERE "orderid"=@Id
                 """, args, transaction);

@@ -166,6 +166,8 @@ public class Order
     public decimal ShippingFee { get; set; }
     public decimal TotalAmount { get; set; }
     public string Status { get; set; } = "Pending";
+    public DateTime? CancelRequestedAt { get; set; }
+    public string? CancelReason { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public List<OrderItem> Items { get; set; } = new();
 }

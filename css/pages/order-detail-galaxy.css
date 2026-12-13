@@ -597,6 +597,39 @@
   #order-detail-dialog.od-dialog .od-item .pr { margin-left: 84px; }
   #order-detail-dialog.od-dialog .od-card { padding: 16px; }
 }
+/* ---------- Desktop: vừa màn hình, không cần cuộn ---------- */
+@media (min-width: 901px) {
+  #order-detail-dialog.od-dialog { width: min(1240px, 96vw); max-height: 95dvh; }
+  #order-detail-dialog.od-dialog .account-dialog-form { max-height: 95dvh; }
+  #order-detail-dialog.od-dialog .account-dialog-heading { padding: 14px 26px 0; }
+  #order-detail-dialog.od-dialog #order-detail-title { font-size: 20px; }
+  #order-detail-dialog.od-dialog #order-detail-content { padding: 10px 26px 4px; }
+  #order-detail-dialog.od-dialog .account-dialog-actions { padding: 8px 26px 16px; }
+  #order-detail-dialog.od-dialog .od-hero { padding: 14px 20px; }
+  #order-detail-dialog.od-dialog .od-code { margin: 2px 0 6px; }
+  #order-detail-dialog.od-dialog .od-code b { font-size: clamp(20px, 2.4vw, 26px); }
+  #order-detail-dialog.od-dialog .od-tot b { font-size: clamp(26px, 3vw, 34px); }
+  #order-detail-dialog.od-dialog .od-card { padding: 14px 18px; margin-top: 14px; }
+  #order-detail-dialog.od-dialog .od-card h3 { margin: 0 0 10px; font-size: 15px; }
+  #order-detail-dialog.od-dialog .od-steps { margin-top: 2px; }
+  #order-detail-dialog.od-dialog .od-steps li { gap: 6px; font-size: 12.5px; }
+  #order-detail-dialog.od-dialog .od-steps li .n { width: 32px; height: 32px; }
+  #order-detail-dialog.od-dialog .od-empty { padding: 10px 12px; }
+  #order-detail-dialog.od-dialog .od-ship-live { padding: 10px 12px; }
+  #order-detail-dialog.od-dialog .od-events { max-height: 132px; overflow-y: auto; padding-right: 2px; }
+  #order-detail-dialog.od-dialog .od-events li { padding: 6px 10px; }
+  #order-detail-dialog.od-dialog .od-cols { gap: 14px; }
+  #order-detail-dialog.od-dialog .od-stack { gap: 14px; }
+  #order-detail-dialog.od-dialog .od-item { padding: 7px 0; gap: 12px; }
+  #order-detail-dialog.od-dialog .od-thumb { width: 64px; height: 64px; }
+  #order-detail-dialog.od-dialog .od-thumb svg { width: 30px; height: 30px; }
+  #order-detail-dialog.od-dialog .od-item .nm { font-size: 15px; }
+  #order-detail-dialog.od-dialog .od-item .pr { font-size: 16px; }
+  #order-detail-dialog.od-dialog .od-row { padding: 6px 0; }
+  #order-detail-dialog.od-dialog .od-sum b { font-size: 20px; }
+  #order-detail-dialog.od-dialog .od-foot { margin-top: 14px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #order-detail-dialog.od-dialog *,
   #order-detail-dialog.od-dialog *::before,

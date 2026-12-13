@@ -251,6 +251,15 @@
 
     function init() {
 
+        if (window.OwniverseConstellation && typeof window.OwniverseConstellation.mountAll === "function") {
+            window.OwniverseConstellation.mountAll(document.getElementById("my-constellations"));
+            if (typeof window.OwniverseConstellation.syncFromServer === "function") {
+                window.OwniverseConstellation.syncFromServer().catch(function () {
+                    /* Backend chưa khả dụng: giữ dữ liệu sao lưu trong trình duyệt */
+                });
+            }
+        }
+
         renderCommunityPreview();
         renderAddressPreview();
 

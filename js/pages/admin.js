@@ -53,7 +53,8 @@
     id: raw.id, code: raw.code, customer: raw.customer || '', date: dateOnly(raw.createdAt),
     qty: Number(raw.quantity || 0), total: Number(raw.total || 0),
     payment: String(raw.paymentStatus || 'pending').toLowerCase(),
-    status: String(raw.status || 'pending').toLowerCase(), raw
+    status: String(raw.status || 'pending').toLowerCase(),
+    cancelRequestedAt: raw.cancelRequestedAt || '', cancelReason: raw.cancelReason || '', raw
   });
   const apiPromotion = raw => ({
     id: raw.id, code: raw.code, name: raw.name || '', type: raw.type || 'percent',
@@ -255,7 +256,9 @@
         { name: 'qty', label: 'Số sản phẩm', type: 'number', ro: 'always' },
         { name: 'total', label: 'Tổng tiền (đ)', type: 'number', ro: 'always' },
         { name: 'payment', label: 'Thanh toán', options: PAYMENT, ro: 'always' },
-        { name: 'status', label: 'Trạng thái xử lý', options: ORDER_STATUS }
+        { name: 'status', label: 'Trạng thái xử lý', options: ORDER_STATUS },
+        { name: 'cancelRequestedAt', label: 'Khách yêu cầu hủy lúc', ro: 'always' },
+        { name: 'cancelReason', label: 'Lý do khách yêu cầu hủy', ro: 'always' }
       ],
       filterOptions: { status: ORDER_STATUS, payment: PAYMENT },
       filters: { status: order => order.status, payment: order => order.payment },
@@ -263,7 +266,9 @@
       sort: (a, b) => b.id - a.id,
       row: order => [
         `<b>${esc(order.code)}</b>`, esc(order.customer), dmy(order.date), order.qty,
-        money(order.total), badge(PAYMENT, order.payment), badge(ORDER_STATUS, order.status)
+        money(order.total), badge(PAYMENT, order.payment),
+        badge(ORDER_STATUS, order.status) +
+          (order.cancelRequestedAt ? ' <span class="badge badge--cancelled">Chờ duyệt hủy</span>' : '')
       ],
       validate: () => ({}),
       load: async () => (await apiRequest('/api/admin/orders', { auth: true })).map(apiOrder),

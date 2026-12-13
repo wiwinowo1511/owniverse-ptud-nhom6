@@ -2,5 +2,8 @@
     "Codegeex.GenerationPreference": "automatic",
     "Codegeex.SidebarUI.LanguagePreference": "English",
     "Codegeex.RepoIndex": true,
-    "livePreview.portNumber": 5500
+    "livePreview.portNumber": 5500,
+    "Codegeex.Chat.LanguagePreference": "English",
+    "Codegeex.Comment.LanguagePreference": "English",
+    "Codegeex.CommitMessage.LanguagePreference": "English"
 }

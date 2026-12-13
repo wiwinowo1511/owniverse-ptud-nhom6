@@ -40,6 +40,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 var database = new SqlDatabase(connectionString);
 var adminRepository = new AdminRepository(connectionString);
 var adminStatsRepository = new AdminStatsRepository(connectionString);
+var constellationRepository = new ConstellationRepository(connectionString);
 
 var configuredCorsOrigins = builder.Configuration.GetSection("CorsOrigins").Get<string[]>()
     ?? Array.Empty<string>();
@@ -61,6 +62,7 @@ builder.Services.AddCors(options => options.AddPolicy("FrontendPreview", policy 
         .AllowAnyHeader()
         .AllowAnyMethod()));
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddHostedService<PendingOrderAutoCancelService>();
 // GHN Shipping Service
 builder.Services.AddHttpClient<GhnService>(client =>
 {
@@ -97,6 +99,12 @@ if (await ArtistBootstrap.EnsureKairoAccountAsync(
         passwordHasher,
         app.Lifetime.ApplicationStopping))
     app.Logger.LogWarning("Artist bootstrap is enabled; KAIRO account and community setup were applied.");
+await adminRepository.EnsureCancelRequestColumnsAsync(app.Lifetime.ApplicationStopping);
+await constellationRepository.EnsureSchemaAsync(app.Lifetime.ApplicationStopping);
+
+if (string.Equals(Environment.GetEnvironmentVariable("OWNIVERSE_SEED_DASHBOARD_ORDERS"), "true", StringComparison.OrdinalIgnoreCase))
+    await DashboardOrderSeedBootstrap.EnsureAsync(connectionString, app.Logger, app.Lifetime.ApplicationStopping);
+
 var nextUserId = await userRepository.GetNextUserIdAsync(app.Lifetime.ApplicationStopping);
 
 var artists = SeedData.CreateArtists();
@@ -514,6 +522,8 @@ object OrderView(Order order) => new
     order.Status,
     StatusLabel = OrderStatusLabel(order.Status),
     order.CreatedAt,
+    order.CancelRequestedAt,
+    order.CancelReason,
     Items = order.Items.Select(item => new
     {
         item.VariantId,
@@ -2039,7 +2049,7 @@ admin.MapPut("/orders/{id:int}/status", async Task<IResult> (int id, HttpContext
             id,
             status,
             adminUser.Id,
-            ctx.RequestAborted))
+            cancellationToken: ctx.RequestAborted))
         {
             return Msg(404,
                 "Không tìm thấy đơn hàng");
@@ -3368,34 +3378,145 @@ app.MapPost("/api/orders/{id:int}/cancel",
             + "Vui lòng liên hệ shop để được hoàn tiền.");
     }
 
-    try
-    {
-        var changed = await adminRepository.SetOrderStatusAsync(
-            id,
-            "Cancelled",
-            user.Id,
-            ctx.RequestAborted);
+    if (order.CancelRequestedAt is not null)
+        return Msg(409, "Yêu cầu hủy đơn đang chờ shop duyệt.");
 
-        if (!changed)
-            return Msg(404, "Không tìm thấy đơn hàng");
-    }
-    catch (ShippingStatusConflictException ex)
-    {
-        return Msg(409, ex.Message);
-    }
+    if (await adminRepository.HasShipmentAsync(id, ctx.RequestAborted))
+        return Msg(409,
+            "Đơn hàng đã có vận đơn nên không thể yêu cầu hủy trực tuyến. "
+            + "Vui lòng liên hệ shop.");
+
+    var reason = string.IsNullOrWhiteSpace(req?.Reason)
+        ? null
+        : req.Reason.Trim();
+
+    var requested = await adminRepository.RequestOrderCancelAsync(
+        id, user.Id, reason, ctx.RequestAborted);
+
+    if (!requested)
+        return Msg(409, "Yêu cầu hủy đơn đang chờ shop duyệt.");
 
     lock (dataLock)
     {
         var cachedOrder = orders.FirstOrDefault(o => o.Id == id);
-        if (cachedOrder is not null) cachedOrder.Status = "Cancelled";
+        if (cachedOrder is not null)
+        {
+            cachedOrder.CancelRequestedAt = DateTime.UtcNow;
+            cachedOrder.CancelReason = reason;
+        }
     }
 
     ctx.Items["SkipApiStateSave"] = true;
 
     return Results.Ok(new
     {
-        message = "Đã hủy đơn hàng",
-        status = "Cancelled"
+        message = "Đã gửi yêu cầu hủy đơn. Shop sẽ xem xét và phản hồi.",
+        status = currentStatus,
+        cancelRequested = true
+    });
+});
+
+// =====================================================
+// CHÒM SAO (CONSTELLATION) - điểm sao theo nghệ sĩ
+// =====================================================
+
+// GET /api/constellations/me - toàn bộ sao đã thắp/quà đã mở của người đăng nhập.
+// (Đăng ký trước route theo slug; literal vẫn thắng theo endpoint routing.)
+app.MapGet("/api/constellations/me",
+    async Task<IResult> (HttpContext ctx) =>
+{
+    ctx.Items["SkipApiStateSave"] = true;
+    ctx.Response.Headers["Cache-Control"] = "no-store";
+
+    if (CheckRole(ctx, Roles.Customer) is { } denied)
+    {
+        return denied;
+    }
+
+    var user = GetCurrentUser(ctx)!;
+    var mine = await constellationRepository.GetMineAsync(user.Id, ctx.RequestAborted);
+
+    return Results.Ok(new
+    {
+        constellations = mine.ToDictionary(
+            pair => pair.Key,
+            pair => new
+            {
+                lit = pair.Value.Lit,
+                unlockedRewardStars = pair.Value.UnlockedRewardStars
+            })
+    });
+});
+
+// GET /api/constellations/{slug} - chi tiết chòm sao; chưa đăng nhập thì lit rỗng.
+app.MapGet("/api/constellations/{slug}",
+    async Task<IResult> (string slug, HttpContext ctx) =>
+{
+    ctx.Items["SkipApiStateSave"] = true;
+    ctx.Response.Headers["Cache-Control"] = "no-store";
+
+    var userId = GetCurrentUser(ctx)?.Id ?? 0;
+    var view = await constellationRepository.GetConstellationAsync(slug, userId, ctx.RequestAborted);
+
+    return view is null
+        ? Msg(404, "Không tìm thấy chòm sao")
+        : Results.Ok(new
+        {
+            slug = view.Slug,
+            name = view.Name,
+            color = view.Color,
+            totalStars = view.Stars.Count,
+            lit = view.Lit,
+            stars = view.Stars.Select(star => new
+            {
+                index = star.Index,
+                name = star.Name,
+                x = star.X,
+                y = star.Y,
+                description = star.Description
+            }),
+            rewards = view.Rewards.Select(reward => new
+            {
+                requiredStars = reward.RequiredStars,
+                name = reward.Name,
+                description = reward.Description,
+                badge = reward.Badge,
+                unlocked = reward.Unlocked
+            })
+        });
+});
+
+// POST /api/orders/{id}/stars - thắp sao các chòm sao nghệ sĩ có trong đơn (chỉ chủ đơn).
+app.MapPost("/api/orders/{id:int}/stars",
+    async Task<IResult> (int id, HttpContext ctx) =>
+{
+    ctx.Items["SkipApiStateSave"] = true;
+
+    if (CheckRole(ctx, Roles.Customer) is { } denied)
+    {
+        return denied;
+    }
+
+    if (id <= 0)
+        return Msg(400, "Mã đơn không hợp lệ.");
+
+    var user = GetCurrentUser(ctx)!;
+    var result = await constellationRepository.AwardForOrderAsync(id, user.Id, ctx.RequestAborted);
+
+    if (result is null)
+        return Msg(404, "Không tìm thấy đơn hàng");
+
+    return Results.Ok(new
+    {
+        orderId = id,
+        awards = result.Awards.Select(award => new
+        {
+            slug = award.Slug,
+            newlyLit = award.NewlyLit,
+            lit = award.Lit,
+            totalStars = award.TotalStars,
+            rewardsUnlocked = award.RewardsUnlocked
+        })
     });
 });
 

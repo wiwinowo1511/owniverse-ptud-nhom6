@@ -1325,13 +1325,12 @@ function renderAccountOrderDetail(order) {
     }
   }
 
-  content.appendChild(shippingCard);
-
   /* HAI CỘT: SẢN PHẨM/CHI PHÍ | NGƯỜI NHẬN/THANH TOÁN */
 
   const cols = element("div", undefined, "od-cols");
   const leftStack = element("div", undefined, "od-stack");
   const rightStack = element("div", undefined, "od-stack");
+  rightStack.appendChild(shippingCard);
 
   const productsCard = cardWithTitle(
     "package",
@@ -1562,10 +1561,10 @@ function renderAccountOrderDetail(order) {
     let selectedReason = "";
 
     box.append(
-      element("h3", "Hủy đơn hàng?"),
+      element("h3", "Yêu cầu hủy đơn?"),
       element(
         "p",
-        "Chọn lý do hủy đơn. Sau khi xác nhận, đơn sẽ bị hủy và không được xử lý tiếp."
+        "Chọn lý do hủy đơn. Yêu cầu sẽ được gửi tới shop để duyệt; đơn chỉ bị hủy sau khi shop xác nhận."
       )
     );
 
@@ -1615,7 +1614,7 @@ function renderAccountOrderDetail(order) {
 
     const confirmBtn = element(
       "button",
-      "Xác nhận hủy",
+      "Gửi yêu cầu hủy",
       "od-btn dng"
     );
     confirmBtn.type = "button";
@@ -1655,10 +1654,13 @@ function renderAccountOrderDetail(order) {
 
         closeOverlay();
 
-        await showAppMessage("Đã hủy đơn hàng.", {
-          type: "success",
-          title: "Hủy đơn"
-        });
+        await showAppMessage(
+          "Đã gửi yêu cầu hủy đơn. Shop sẽ xem xét và xác nhận.",
+          {
+            type: "success",
+            title: "Yêu cầu hủy đơn"
+          }
+        );
 
         openAccountOrderDetail(order.id);
 
@@ -1667,7 +1669,7 @@ function renderAccountOrderDetail(order) {
         backBtn.disabled = false;
 
         await showAppMessage(
-          error.message || "Không thể hủy đơn hàng.",
+          error.message || "Không thể gửi yêu cầu hủy đơn.",
           { type: "error", title: "Hủy đơn thất bại" }
         );
       }
@@ -1706,7 +1708,12 @@ function renderAccountOrderDetail(order) {
     !paidOk &&
     !shipment?.hasShipment;
 
-  if (canCancelDirectly) {
+  const cancelRequested = Boolean(order.cancelRequestedAt);
+
+  if (canCancelDirectly && cancelRequested) {
+    hintEl.textContent =
+      "Đã gửi yêu cầu hủy - đang chờ shop duyệt.";
+  } else if (canCancelDirectly) {
     foot.appendChild(
       actionButton("x", "Hủy đơn", "out", openCancelDialog)
     );

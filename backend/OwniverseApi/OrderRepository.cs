@@ -37,7 +37,9 @@ public sealed class OrderRepository(string connectionString)
                         shippingfee AS "ShippingFee",
                         totalamount AS "TotalAmount",
                         orderstatus AS "Status",
-                        createdat AS "CreatedAt"
+                        createdat AS "CreatedAt",
+                        cancelrequestedat AS "CancelRequestedAt",
+                        cancelreason AS "CancelReason"
                     FROM public.orders
                     WHERE userid = @UserId
                       AND (

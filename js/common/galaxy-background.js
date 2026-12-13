@@ -1,6 +1,5 @@
-/* OWNIVERSE – Galaxy background
- * Chỉ vẽ trang trí: không đọc/ghi form, không chặn sự kiện, không tạo biến toàn cục.
- */
+/* OWNIVERSE – Galaxy background */
+
 (() => {
   'use strict';
   const scene = document.querySelector('.ow-galaxy-scene');
