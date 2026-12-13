@@ -17,6 +17,7 @@
   --ov-lav: #E5DBFF;
   --ov-tint: #F3EEFC;
   --ov-line: #E8E2EF;
+  --ov-star-orbit-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 220' fill='none'%3E%3Cellipse cx='180' cy='110' rx='164' ry='37' transform='rotate(-24 180 110)' stroke='%23A78BFA' stroke-width='2' opacity='.7'/%3E%3Cpath d='M215 20C210 82 221 99 286 108C221 115 204 135 189 199C193 135 180 118 115 108C181 101 199 81 215 20Z' fill='%23A78BFA'/%3E%3Cpath d='M59 34L62 44L72 47L62 50L59 60L56 50L46 47L56 44Z' fill='%23E5DBFF'/%3E%3Cpath d='M309 26L311 34L319 36L311 38L309 46L307 38L299 36L307 34Z' fill='white'/%3E%3Cpath d='M317 160L320 169L329 172L320 175L317 184L314 175L305 172L314 169Z' fill='%23E5DBFF'/%3E%3Cpath d='M82 160L84 167L91 169L84 171L82 178L80 171L73 169L80 167Z' fill='white'/%3E%3Ccircle cx='104' cy='38' r='1.5' fill='white'/%3E%3Ccircle cx='284' cy='177' r='1.5' fill='%23E5DBFF'/%3E%3C/svg%3E");
 
   --artist-panel-accent: #7952B8;
   --artist-panel-accent-soft: #F0E9FF;
@@ -261,21 +262,88 @@ html.artist-sidebar-open .artist-panel-sidebar {
 
 /* ---------- 4. TIÊU ĐỀ TRANG & THẺ CHUNG ---------- */
 
+.artist-panel-page .artist-panel-page-heading {
+  position: relative;
+  isolation: isolate;
+  min-height: 154px;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: clamp(24px, 4vw, 36px);
+  overflow: hidden;
+  border: 1px solid rgba(229, 219, 255, .18);
+  border-radius: 22px;
+  background:
+    radial-gradient(1.5px 1.5px at 8% 25%, rgba(255, 255, 255, .95) 50%, transparent 100%),
+    radial-gradient(1px 1px at 17% 72%, rgba(229, 219, 255, .9) 50%, transparent 100%),
+    radial-gradient(2px 2px at 29% 18%, rgba(255, 255, 255, .9) 50%, transparent 100%),
+    radial-gradient(1px 1px at 38% 82%, rgba(229, 219, 255, .8) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 49% 35%, rgba(255, 255, 255, .9) 50%, transparent 100%),
+    radial-gradient(1px 1px at 61% 76%, rgba(229, 219, 255, .85) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 73% 15%, rgba(255, 255, 255, .9) 50%, transparent 100%),
+    radial-gradient(1px 1px at 91% 68%, rgba(229, 219, 255, .85) 50%, transparent 100%),
+    radial-gradient(ellipse at 82% 20%, rgba(115, 77, 165, .28), transparent 32%),
+    radial-gradient(ellipse at 77% 115%, rgba(121, 82, 184, .58), transparent 57%),
+    linear-gradient(112deg, #0B0B0F 0%, #171022 56%, #211432 100%);
+  box-shadow: 0 16px 36px rgba(34, 20, 52, .16), inset 0 1px rgba(255, 255, 255, .06);
+}
+
+.artist-panel-page .artist-panel-page-heading::after {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: clamp(28px, 9vw, 132px);
+  width: clamp(210px, 30vw, 360px);
+  aspect-ratio: 360 / 220;
+  background: var(--ov-star-orbit-art) center / contain no-repeat;
+  content: "";
+  filter: drop-shadow(0 0 16px rgba(167, 139, 250, .38));
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.artist-panel-page .artist-panel-page-heading > * {
+  position: relative;
+  z-index: 1;
+}
+
 .artist-panel-page .artist-panel-page-heading h2 {
-  color: var(--ov-ink);
+  margin-bottom: 10px;
+  color: #fff;
   font-family: "Montserrat", sans-serif;
+  font-size: clamp(1.85rem, 3.8vw, 3rem);
   font-weight: 800;
-  letter-spacing: -.01em;
+  letter-spacing: -.035em;
+  line-height: 1.1;
+  text-shadow: 0 2px 20px rgba(167, 139, 250, .25);
 }
 
 .artist-panel-page .artist-panel-page-heading h2::after {
   display: block;
-  width: 34px;
-  height: 3px;
-  margin-top: 8px;
+  width: 48px;
+  height: 4px;
+  margin-top: 12px;
   border-radius: 3px;
-  background: var(--ov-brand);
+  background: linear-gradient(90deg, var(--ov-brand), #E5DBFF);
+  box-shadow: 0 0 14px rgba(167, 139, 250, .5);
   content: "";
+}
+
+.artist-panel-page .artist-panel-page-heading p {
+  max-width: 62ch;
+  color: #D8CDEA;
+  font-size: clamp(.9rem, 1.2vw, 1rem);
+  line-height: 1.6;
+}
+
+.artist-settings-page-heading .artist-settings-eyebrow {
+  color: #D8C7FF;
+}
+
+.artist-settings-page-heading .artist-settings-heading-icon {
+  border-color: rgba(229, 219, 255, .26);
+  background: rgba(229, 219, 255, .1);
+  color: #E5DBFF;
+  box-shadow: 0 0 24px rgba(167, 139, 250, .18);
 }
 
 .artist-panel-card {
@@ -287,6 +355,40 @@ html.artist-sidebar-open .artist-panel-sidebar {
 
 .artist-panel-text-link {
   color: var(--ov-brand-deep);
+}
+
+.artist-panel-breadcrumb {
+  margin-bottom: 14px;
+  color: #514466;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+.artist-panel-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.artist-panel-breadcrumb a {
+  color: var(--ov-brand-deep);
+  text-decoration: none;
+  transition: color .18s ease;
+}
+
+.artist-panel-breadcrumb a:hover {
+  color: var(--ov-brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.artist-panel-breadcrumb [aria-current="page"] {
+  color: var(--ov-ink);
 }
 
 /* ---------- 5. DASHBOARD ---------- */
@@ -322,11 +424,23 @@ html.artist-sidebar-open .artist-panel-sidebar {
   box-shadow: 0 8px 26px rgba(71, 44, 111, .06);
 }
 
-/* Banner tiêu đề section: đen + quầng tím, có đĩa than tĩnh */
+/* Banner tiêu đề section: nền galaxy và biểu tượng sao quỹ đạo */
 .artist-panel-section-heading {
   background:
-    radial-gradient(ellipse at 100% 0%, #392558 0%, transparent 72%),
+    radial-gradient(1.5px 1.5px at 14% 28%, rgba(255, 255, 255, .9) 50%, transparent 100%),
+    radial-gradient(1px 1px at 25% 72%, rgba(229, 219, 255, .8) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 39% 42%, rgba(255, 255, 255, .85) 50%, transparent 100%),
+    radial-gradient(1px 1px at 48% 82%, rgba(229, 219, 255, .8) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 57% 19%, rgba(255, 255, 255, .85) 50%, transparent 100%),
+    radial-gradient(1px 1px at 68% 58%, rgba(229, 219, 255, .8) 50%, transparent 100%),
+    radial-gradient(1px 1px at 81% 32%, rgba(255, 255, 255, .85) 50%, transparent 100%),
+    radial-gradient(ellipse at 92% 112%, #49316c 0%, transparent 58%),
     #0B0B0F;
+}
+
+.artist-panel-section-heading h2 {
+  font-size: clamp(17px, 1.6vw, 21px);
+  letter-spacing: -.02em;
 }
 
 .artist-panel-section-heading::before {
@@ -335,18 +449,12 @@ html.artist-sidebar-open .artist-panel-sidebar {
 }
 
 .artist-panel-section-heading::after {
-  top: 50%;
-  right: 170px;
-  width: 168px;
-  height: 168px;
-  margin-top: -84px;
-  border: 0;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle, #0B0B0F 0 4px, transparent 5px),
-    radial-gradient(circle, var(--ov-brand) 0 26px, transparent 27px),
-    repeating-radial-gradient(circle, rgba(255, 255, 255, .08) 0 2px, rgba(255, 255, 255, .02) 3px 4px);
-  box-shadow: inset 0 0 0 1px rgba(229, 219, 255, .14);
+  content: none;
+}
+
+.artist-panel-section-heading > * {
+  position: relative;
+  z-index: 1;
 }
 
 .artist-panel-section-eyebrow {
@@ -375,13 +483,16 @@ html.artist-sidebar-open .artist-panel-sidebar {
   border-color: var(--ov-line);
   border-radius: 16px;
   box-shadow: 0 4px 14px rgba(71, 44, 111, .05);
-  transition: border-color .2s ease, box-shadow .2s ease;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
 
 .artist-panel-post-card:hover,
-.artist-panel-event-card:hover {
+.artist-panel-event-card:hover,
+.artist-panel-post-card:focus-within,
+.artist-panel-event-card:focus-within {
+  transform: translateY(-5px);
   border-color: var(--ov-brand);
-  box-shadow: 0 10px 24px rgba(71, 44, 111, .1);
+  box-shadow: 0 16px 30px rgba(71, 44, 111, .16), 0 0 0 1px rgba(167, 139, 250, .18);
 }
 
 .artist-panel-post-media,
@@ -412,6 +523,46 @@ html.artist-sidebar-open .artist-panel-sidebar {
   color: #3F3850;
 }
 
+.artist-panel-activity-link {
+  min-height: 55px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  transition: transform .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+
+.artist-panel-activity-link:hover,
+.artist-panel-activity-link:focus-visible {
+  transform: translateX(4px);
+  background: #f2eaff;
+  box-shadow: 0 6px 18px rgba(95, 64, 152, .13);
+}
+
+.artist-panel-activity-link:focus-visible {
+  outline: 2px solid var(--ov-brand);
+  outline-offset: 2px;
+}
+
+.artist-panel-notification-list .site-header__notification-item {
+  padding: 4px 0;
+}
+
+.artist-panel-notification-list .site-header__notification-link {
+  padding: 10px 12px;
+  border-radius: 10px;
+  transition: background-color .18s ease, box-shadow .18s ease, color .18s ease;
+}
+
+.artist-panel-notification-list .site-header__notification-link:hover,
+.artist-panel-notification-list .site-header__notification-link:focus-visible {
+  background: #f2eaff;
+  box-shadow: 0 5px 16px rgba(95, 64, 152, .12);
+}
+
+.artist-panel-notification-list .site-header__notification-link:focus-visible {
+  outline: 2px solid var(--ov-brand);
+  outline-offset: 2px;
+}
+
 .artist-panel-data-note {
   border-color: var(--ov-line);
   border-radius: 12px;
@@ -423,6 +574,24 @@ html.artist-sidebar-open .artist-panel-sidebar {
 .artist-panel-todo {
   background: var(--ov-lav);
   color: #5F4098;
+}
+
+@media (max-width: 700px) {
+  .artist-panel-page .artist-panel-page-heading {
+    min-height: 132px;
+    padding: 22px;
+    border-radius: 18px;
+  }
+
+  .artist-panel-page .artist-panel-page-heading::after {
+    right: -24px;
+    width: 210px;
+    opacity: .7;
+  }
+
+  .artist-panel-page .artist-panel-page-heading h2 {
+    font-size: clamp(1.7rem, 7vw, 2.25rem);
+  }
 }
 
 /* ---------- 6. FOOTER ---------- */
