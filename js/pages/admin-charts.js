@@ -388,7 +388,9 @@
       drawPoints('dashboard-artists', 'Doanh thu theo nghệ sĩ', 'dashboard-artists-panel',
         data.artistRevenue || [], 'bar', true);
     } catch (error) {
-      setState('ow-db-chart', 'Không thể tải dữ liệu tổng quan.', true);
+      console.error('Không thể tải dữ liệu tổng quan:', error);
+      const message = error instanceof Error ? error.message : String(error);
+      setState('ow-db-chart', `Không thể tải dữ liệu tổng quan: ${message}`, true);
       ['dashboard-status', 'dashboard-top-products', 'dashboard-artists'].forEach(id => setState(id, 'Không thể tải dữ liệu.', true));
     }
   }
