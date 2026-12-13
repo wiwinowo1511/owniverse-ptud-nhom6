@@ -114,15 +114,15 @@ public sealed class AdminStatsRepository(string connectionString)
             """, new { Start = previousStart, End = previousEnd }, cancellationToken: cancellationToken));
 
         var ordersTotal = await connection.ExecuteScalarAsync<long>(new CommandDefinition(
-            """
-            SELECT COUNT(*) FROM public.orders
-            WHERE (("createdat" AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+            RecognizedOrdersCte + """
+            SELECT COUNT(*) FROM recognized_orders
+            WHERE (("recognizedat" AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
                    BETWEEN @Start::date AND @End::date);
             """, new { Start = start, End = end }, cancellationToken: cancellationToken));
         var previousOrders = await connection.ExecuteScalarAsync<long>(new CommandDefinition(
-            """
-            SELECT COUNT(*) FROM public.orders
-            WHERE (("createdat" AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+            RecognizedOrdersCte + """
+            SELECT COUNT(*) FROM recognized_orders
+            WHERE (("recognizedat" AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
                    BETWEEN @Start::date AND @End::date);
             """, new { Start = previousStart, End = previousEnd }, cancellationToken: cancellationToken));
         var usersTotal = await connection.ExecuteScalarAsync<long>(new CommandDefinition(
@@ -137,9 +137,22 @@ public sealed class AdminStatsRepository(string connectionString)
             WHERE (("createdat" AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
                    BETWEEN @Start::date AND @End::date);
             """, new { Start = previousStart, End = previousEnd }, cancellationToken: cancellationToken));
-        var productsTotal = await connection.ExecuteScalarAsync<long>(
-            "SELECT COUNT(*) FROM public.products;");
-        var previousProducts = productsTotal;
+        var productsTotal = await connection.ExecuteScalarAsync<long>(new CommandDefinition(
+            RecognizedOrdersCte + """
+            SELECT COALESCE(SUM(oi."quantity"), 0)
+            FROM recognized_orders r
+            JOIN public.orderitems oi ON oi."orderid" = r."orderid"
+            WHERE (r."recognizedat" AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+                  BETWEEN @Start::date AND @End::date;
+            """, new { Start = start, End = end }, cancellationToken: cancellationToken));
+        var previousProducts = await connection.ExecuteScalarAsync<long>(new CommandDefinition(
+            RecognizedOrdersCte + """
+            SELECT COALESCE(SUM(oi."quantity"), 0)
+            FROM recognized_orders r
+            JOIN public.orderitems oi ON oi."orderid" = r."orderid"
+            WHERE (r."recognizedat" AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+                  BETWEEN @Start::date AND @End::date;
+            """, new { Start = previousStart, End = previousEnd }, cancellationToken: cancellationToken));
 
         return new
         {

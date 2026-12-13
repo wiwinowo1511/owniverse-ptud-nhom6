@@ -347,6 +347,8 @@
         let small = item.querySelector('small');
         const change = Number(data[key]?.changePercent || 0);
         if (index === 0) small.textContent = 'Doanh thu ghi nhận khi xác nhận đơn (gồm COD)';
+        else if (index === 1) small.textContent = 'Số đơn đã xác nhận trong kỳ';
+        else if (index === 3) small.textContent = 'Tổng số lượng sản phẩm đã bán trong kỳ';
         else small.textContent = 'Số liệu trong kỳ đã chọn';
         let delta = item.querySelector('.ow-delta');
         if (!delta) {
