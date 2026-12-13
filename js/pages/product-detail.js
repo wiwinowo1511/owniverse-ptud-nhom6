@@ -51,6 +51,7 @@ document.addEventListener("DOMContentLoaded", function () {
   renderRelatedProducts(product);
   setupProductTabs(product);
   setupWishlistButton(product);
+  updateProductStock(productId);
 
 
   // 4) Giỏ hàng
@@ -85,6 +86,24 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 });
+
+async function updateProductStock(catalogId) {
+  const stockStatus = document.querySelector("[data-stock-status]");
+  if (!stockStatus) return;
+
+  try {
+    const product = await apiRequest("/api/products/catalog/" + encodeURIComponent(catalogId));
+    if (!Number.isSafeInteger(product.stock) || product.stock < 0) {
+      throw new Error("Dữ liệu tồn kho từ máy chủ không hợp lệ.");
+    }
+
+    stockStatus.textContent = "Còn " + product.stock + " sản phẩm";
+  } catch (error) {
+    console.error("Không tải được tồn kho sản phẩm:", error);
+    stockStatus.textContent = "Không tải được tồn kho";
+    stockStatus.setAttribute("aria-label", error.message || "Không thể tải tồn kho sản phẩm.");
+  }
+}
 
 
 function setupProductTabs(product) {
