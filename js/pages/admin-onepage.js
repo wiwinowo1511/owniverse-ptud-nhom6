@@ -306,7 +306,7 @@
     const container = $('ow-db-artist-bars');
     if (!container) return;
     const counts = state.artists.map(artist => ({
-      name: artist.name || 'Nghệ sĩ',
+      name: String(artist.name || 'Nghệ sĩ'),
       count: state.products.filter(product => String(product.artistId) === String(artist.id)).length
     })).filter(item => item.count > 0).sort((a, b) => b.count - a.count).slice(0, 3);
     container.replaceChildren();
@@ -318,7 +318,7 @@
     counts.forEach(item => {
       const row = el('div');
       const head = el('div', undefined, 'ow-artist-bar-head');
-      const name = item.name.toLower();
+      const name = item.name.toLowerCase();
       const image = name.includes('kairo') ? 'kairo.png' : name.includes('mira') ? 'mira.png' : name.includes('rhea') ? 'rhea.png' : null;
       if (image) {
         const img = el('img');
