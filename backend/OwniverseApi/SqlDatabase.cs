@@ -520,7 +520,7 @@ sealed class SqlDatabase(string connectionString)
             await UpsertIdentityAsync(connection, transaction, "public.users", args,
                 """
                 UPDATE public.users SET "fullname"=@FullName, "email"=@Email,
-                    "username"=NULLIF(@Username, ''), "passwordhash"=@Password,
+                    "username"=NULLIF(@Username, ''),
                     "phone"=@Phone, "address"=@Address, "role"=@Role, "status"=@Status,
                     "updatedat"=NOW() AT TIME ZONE 'UTC'
                 WHERE "userid"=@Id

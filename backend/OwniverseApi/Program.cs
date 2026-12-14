@@ -68,6 +68,8 @@ builder.Services.AddHttpClient<GhnService>(client =>
     client.Timeout = TimeSpan.FromSeconds(20);
 });
 builder.Services.AddSingleton<GmailService>();
+builder.Services.AddSingleton<PasswordRecovery>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<PasswordRecovery>());
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 var mailEnabled = builder.Configuration.GetValue<bool>("OrderMail:Enabled");
 var testMailbox = builder.Configuration["OrderMail:TestEmail"]?.Trim();
@@ -321,7 +323,7 @@ string GetToken(HttpContext ctx)
     return authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
         ? authorization[7..].Trim() : "";
 }
-string HashResetToken(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
 
 // Không để reset-token trong response.
 void InvalidateResetTokens(int userId)
@@ -844,47 +846,32 @@ app.MapPost("/api/auth/login", async (LoginRequest req, HttpContext ctx) =>
 });
 
 // Quên mật khẩu: cố ý trả cùng thông báo dù email tồn tại hay không (chống dò tài khoản).
-// CHỈ DEMO: token được ghi ra console Development. Sản phẩm thật phải gửi email qua dịch vụ tin cậy.
-app.MapPost("/api/auth/forgot-password", IResult (ForgotPasswordRequest req) =>
+app.MapPost("/api/auth/forgot-password", IResult (ForgotPasswordRequest req, HttpContext ctx,
+    PasswordRecovery recovery) =>
 {
-    var user = users.FirstOrDefault(u => u.Email == NormalizeEmail(req.Email) && u.Status == "active");
-    if (user is not null)
-    {
-        var rawToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        lock (dataLock)
-        {
-            InvalidateResetTokens(user.Id);
-            passwordResetTokens.Add(new PasswordResetToken
-            {
-                Id = Guid.NewGuid(),
-                UserId = user.Id,
-                TokenHash = HashResetToken(rawToken),
-                ExpiresAt = DateTime.UtcNow.AddMinutes(15)
-            });
-        }
-        if (app.Environment.IsDevelopment())
-            app.Logger.LogWarning("DEMO LOCAL ONLY: Reset token cho {Email}: {Token}", user.Email, rawToken);
-    }
-    return Results.Ok(new { message = "Nếu email tồn tại, hướng dẫn khôi phục mật khẩu sẽ được gửi." });
-});
+    ctx.Items["SkipApiStateSave"] = true;
+    var email = NormalizeEmail(req.Email);
+    if (email.Length > 255 || !IsValidEmail(email)) return Msg(400, "Email không hợp lệ.");
+    if (!recovery.Queue(email)) return Msg(503, "Hệ thống đang bận. Vui lòng thử lại sau.");
+    return Msg(200, "Nếu tài khoản đủ điều kiện, bạn sẽ nhận được email trong ít phút. Hãy kiểm tra cả thư rác.");
+}).RequireRateLimiting("otp");
 
-app.MapPost("/api/auth/reset-password", IResult (ResetPasswordRequest req) =>
+app.MapPost("/api/auth/reset-password", async Task<IResult> (ResetPasswordRequest req,
+    HttpContext ctx, PasswordRecovery recovery) =>
 {
-    if (string.IsNullOrWhiteSpace(req.Token) || string.IsNullOrEmpty(req.NewPassword) || req.NewPassword.Length < 8)
-        return Msg(400, "Token không hợp lệ hoặc mật khẩu phải có ít nhất 8 ký tự");
+    ctx.Items["SkipApiStateSave"] = true;
+    if (string.IsNullOrWhiteSpace(req.NewPassword) || req.NewPassword.Length is < 8 or > 256)
+        return Msg(400, "Mật khẩu phải có từ 8 đến 256 ký tự.");
+    var changed = await recovery.RedeemAsync(req.Token ?? "", req.NewPassword, ctx.RequestAborted);
+    if (changed is null) return Msg(400, "Liên kết đã hết hạn hoặc không hợp lệ. Hãy yêu cầu thư mới.");
     lock (dataLock)
     {
-        var hashed = HashResetToken(req.Token);
-        var t = passwordResetTokens.FirstOrDefault(x => x.TokenHash == hashed && x.UsedAt is null && x.ExpiresAt > DateTime.UtcNow);
-        if (t is null) return Msg(400, "Token không hợp lệ hoặc đã hết hạn");
-        var user = users.FirstOrDefault(u => u.Id == t.UserId && u.Status == "active");
-        if (user is null) return Msg(400, "Token không hợp lệ hoặc đã hết hạn");
-        user.Password = passwordHasher.HashPassword(user, req.NewPassword);
-        InvalidateResetTokens(user.Id);
-        RemoveSessionsOf(user.Id);
-        return Msg(200, "Đặt lại mật khẩu thành công. Vui lòng đăng nhập lại");
+        var cached = users.FirstOrDefault(u => u.Id == changed.Id);
+        if (cached is not null) cached.Password = changed.Password;
+        RemoveSessionsOf(changed.Id);
     }
-});
+    return Msg(200, "Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.");
+}).RequireRateLimiting("otp");
 
 // Đăng xuất
 app.MapPost("/api/auth/logout", IResult (HttpContext ctx) =>
@@ -1283,6 +1270,7 @@ app.MapPut("/api/users/me/password", async (HttpContext ctx, ChangePasswordReque
     if (!await userRepository.UpdatePasswordHashAsync(user.Id, newPasswordHash, ctx.RequestAborted))
         return Msg(401, "Bạn chưa đăng nhập");
 
+    ctx.Items["SkipApiStateSave"] = true;
     user.Password = newPasswordHash;
     CacheUser(user);
     InvalidateResetTokens(user.Id);
@@ -2482,7 +2470,7 @@ admin.MapPut("/users/{id:int}/status", IResult (int id, HttpContext ctx, AdminSe
 });
 
 // Admin đặt lại mật khẩu cho tài khoản. Gửi {"newPassword": "..."}
-admin.MapPut("/users/{id:int}/password", IResult (int id, HttpContext ctx, AdminResetPasswordRequest req) =>
+admin.MapPut("/users/{id:int}/password", async Task<IResult> (int id, HttpContext ctx, AdminResetPasswordRequest req) =>
 {
     if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
 
@@ -2491,8 +2479,11 @@ admin.MapPut("/users/{id:int}/password", IResult (int id, HttpContext ctx, Admin
     if (string.IsNullOrEmpty(req.NewPassword) || req.NewPassword.Length < 8)
         return Msg(400, "Mật khẩu mới tối thiểu 8 ký tự");
 
-    // TODO-DB: UPDATE Users SET Password = @hash WHERE Id = @id (nhớ mã hóa)
-    target.Password = passwordHasher.HashPassword(target, req.NewPassword);
+    ctx.Items["SkipApiStateSave"] = true;
+    var replacement = passwordHasher.HashPassword(target, req.NewPassword);
+    if (!await userRepository.UpdatePasswordHashAsync(target.Id, replacement, ctx.RequestAborted))
+        return Msg(409, "Không thể đổi mật khẩu cho tài khoản này.");
+    target.Password = replacement;
     InvalidateResetTokens(target.Id);
     RemoveSessionsOf(target.Id); // buộc đăng nhập lại
     return Msg(200, "Đã đặt lại mật khẩu");
