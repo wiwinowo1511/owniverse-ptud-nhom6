@@ -112,6 +112,7 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 var app = builder.Build();
+app.Services.GetRequiredService<EmailVerificationService>();
 var passwordHasher = app.Services.GetRequiredService<IPasswordHasher<User>>();
 var userRepository = new UserRepository(connectionString);
 var wishlistRepository = new WishlistRepository(connectionString);
