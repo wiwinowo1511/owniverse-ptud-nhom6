@@ -108,7 +108,7 @@ Hoặc chọn **Code → Download ZIP** trên GitHub, sau đó giải nén.
 
 Các trang frontend tĩnh không yêu cầu cài đặt Node.js. Những luồng gọi API, đặc biệt là quản trị, cần backend và database đang hoạt động. Cổng localhost có thể thay đổi tùy môi trường.
 
-**Khởi tạo PostgreSQL:** cấu hình `ConnectionStrings__Owniverse` cho database PostgreSQL, sau đó chạy các schema/seed tương ứng trong thư mục `database` trên chính database đó. Để bật tin tức, chạy lần lượt `news-postgresql.sql` và `seed-news-articles-postgresql.sql` bằng `psql` hoặc SQL Editor của Neon. Các bài viết mẫu được thêm ở trạng thái `draft`; cần tải ảnh lên, cập nhật URL và xuất bản sau khi duyệt.
+**Khởi tạo PostgreSQL:** cấu hình `ConnectionStrings__Owniverse` cho database PostgreSQL, sau đó chạy các schema/seed tương ứng trong thư mục `database` trên chính database đó. Với database đã tồn tại trước khi bật xác thực email, chạy `database/migration-email-verification-postgresql.sql` một lần trên đúng database của backend (ví dụ SQL Editor của Neon); migration này thêm cột xác thực và bảng `public.emailverificationcodes` mà luồng đăng ký cần. Để bật tin tức, chạy lần lượt `news-postgresql.sql` và `seed-news-articles-postgresql.sql` bằng `psql` hoặc SQL Editor của Neon. Các bài viết mẫu được thêm ở trạng thái `draft`; cần tải ảnh lên, cập nhật URL và xuất bản sau khi duyệt.
 
 Với database PostgreSQL đã có dữ liệu, chạy `database/migration-wishlist-product-catalog-ids-postgresql.sql` một lần để chuyển wishlist cũ sang đúng khóa sản phẩm và `database/migration-product-image-case-postgresql.sql` để sửa đường dẫn ảnh đã lưu. Backend tự bổ sung Facebook cho KAIRO/RHEA khi khởi động, chỉ cập nhật trường Facebook và giữ nguyên các liên kết mạng xã hội khác; SQL tương ứng nằm trong `database/migration-kairo-rhea-facebook-links-postgresql.sql` nếu cần áp dụng thủ công.
 
@@ -132,7 +132,7 @@ powershell -ExecutionPolicy Bypass -File .\backend\test-api.ps1
 2. Chọn framework **Other**; website là static HTML/CSS/JavaScript nên không cần build command hay cài Node.js.
 3. Giữ backend ASP.NET Core và PostgreSQL trên dịch vụ riêng. Frontend mặc định gọi `https://owniverse-api.onrender.com`; URL này có thể được ghi đè bằng thẻ `<meta name="owniverse-api-base" content="https://api.example.com">` trên trang cần cấu hình.
 4. Backend đã cho phép các domain `*.vercel.app` qua CORS. Nếu dùng domain riêng, cấu hình `CorsOrigins__0` (và các chỉ số tiếp theo nếu cần) thành origin đầy đủ, ví dụ `https://owniverse.example.com`.
-5. Đảm bảo backend đã được deploy và có `ConnectionStrings__Owniverse` hợp lệ trước khi kiểm tra đăng nhập hoặc các chức năng gọi API. Không đặt connection string hay bí mật backend trong frontend/Vercel static assets.
+5. Đảm bảo backend đã được deploy và có `ConnectionStrings__Owniverse` hợp lệ trước khi kiểm tra đăng nhập hoặc các chức năng gọi API. Trên Render, cấu hình thêm `EmailVerification__SecretKey` (Base64 của khóa ngẫu nhiên tối thiểu 32 byte) và các biến `Gmail__SenderEmail`, `Gmail__ClientId`, `Gmail__ClientSecret`, `Gmail__RefreshToken` để gửi mã OTP. Không đặt connection string, khóa OTP hay thông tin Gmail trong frontend/Vercel static assets.
 
 Với frontend host trên Render, đặt `CorsOrigins__0` ở backend thành origin HTTPS chính xác của frontend.
 

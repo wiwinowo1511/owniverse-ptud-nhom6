@@ -1,0 +1,135 @@
+.artist-notifications-content {
+  max-width: 1180px;
+}
+
+.artist-notifications-card {
+  overflow: hidden;
+  padding: 0;
+}
+
+.artist-notifications-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 82px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--ov-line);
+  background: linear-gradient(135deg, #f7f4ff 0%, #f1eff7 100%);
+}
+
+.artist-notifications-heading h2 {
+  margin-top: 4px;
+  color: var(--ov-ink);
+  font-family: "Montserrat", sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.artist-notifications-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.artist-notifications-list .site-header__notification-item {
+  position: relative;
+  padding: 18px 22px 18px 50px;
+  border-bottom: 1px solid var(--ov-line);
+  background: #fff;
+  transition: background .16s ease, border-color .16s ease;
+}
+
+.artist-notifications-list .site-header__notification-item:last-child {
+  border-bottom: 0;
+}
+
+.artist-notifications-list .site-header__notification-item.is-unread {
+  background: #faf8ff;
+}
+
+.artist-notifications-list .site-header__notification-item.is-unread::before {
+  content: "";
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ov-brand);
+  box-shadow: 0 0 0 4px rgba(167, 139, 250, .16);
+}
+
+.artist-notifications-list .site-header__notification-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.artist-notifications-list .site-header__notification-item-title {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--ov-ink);
+  font-family: "Montserrat", sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.artist-notifications-list .site-header__notification-item-message {
+  margin: 0 0 8px;
+  color: #686177;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.artist-notifications-list time {
+  color: #8a8396;
+  font-size: 12px;
+}
+
+.artist-notifications-list .site-header__notification-empty {
+  padding: 54px 20px;
+  color: #686177;
+  text-align: center;
+}
+
+.artist-notifications-card .notifications-mark-all,
+.artist-notifications-card [data-notification-mark-all] {
+  display: none;
+}
+
+.artist-notifications-content > .notifications-mark-all {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px 18px;
+  border: 1px solid var(--ov-line);
+  border-radius: 12px;
+  background: #f7f4ff;
+  color: var(--ov-brand-deep);
+  font-family: "Montserrat", sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.artist-notifications-content > .notifications-mark-all:hover,
+.artist-notifications-content > .notifications-mark-all:focus-visible {
+  border-color: var(--ov-brand);
+  background: #eee8ff;
+}
+
+@media (max-width: 700px) {
+  .artist-notifications-heading,
+  .artist-notifications-list .site-header__notification-item {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .artist-notifications-list .site-header__notification-item {
+    padding-left: 42px;
+  }
+
+  .artist-notifications-list .site-header__notification-item.is-unread::before {
+    left: 18px;
+  }
+}

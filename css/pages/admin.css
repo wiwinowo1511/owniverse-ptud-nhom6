@@ -1635,6 +1635,23 @@ textarea {
   border-radius: 12px !important
 }
 
+body.admin select {
+  color-scheme: dark
+}
+
+body.admin select option,
+body.admin select optgroup {
+  background: #14103A;
+  color: #F3EEFF
+}
+
+body.admin select option:hover,
+body.admin select option:focus,
+body.admin select option:checked {
+  background: #8066C4;
+  color: #FFFFFF
+}
+
 input::placeholder,
 textarea::placeholder {
   color: var(--dim)
@@ -1656,9 +1673,16 @@ textarea:focus {
 }
 
 .btn:hover {
-  background: var(--grad) !important;
+  background: #8066C4 !important;
   transform: translateY(-2px);
-  box-shadow: 0 14px 30px -10px #ec4899
+  box-shadow: 0 10px 22px -10px rgba(128, 102, 196, .62)
+}
+
+#crud-form .btn[type="submit"]:hover,
+.dialog_foot .btn:not(.btn--ghost):not(.btn--danger):hover,
+.ow-dialog-foot .btn:not(.btn--ghost):not(.btn--danger):hover {
+  background: #8066C4 !important;
+  color: #FFFFFF !important
 }
 
 .btn--ghost {

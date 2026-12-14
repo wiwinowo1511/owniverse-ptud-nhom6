@@ -5,7 +5,7 @@
   let community = null;
   let currentArtist = null;
   let currentUserId = null;
-  let activeSection = "Fan";
+  let activeSection = "Artist";
   let activePosts = [];
   let searchQuery = "";
   let editingPost = null;
@@ -13,7 +13,7 @@
   let previewRules = [];
   let requestedPostId = null;
   let requestedCommentId = null;
-  let requestedSection = "Fan";
+  let requestedSection = "Artist";
 
   function valueOf(object, key) {
     if (!object || typeof object !== "object") return undefined;

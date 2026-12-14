@@ -11,17 +11,42 @@ public sealed class EmailVerificationService
     public const int ResendCooldownSeconds = 60;
     public const int MaxAttempts = 5;
 
-    public EmailVerificationService(IConfiguration configuration)
+    public EmailVerificationService(
+        IConfiguration configuration,
+        IHostEnvironment environment,
+        ILogger<EmailVerificationService> logger)
     {
-        var secretKey = configuration["EmailVerification:SecretKey"];
+        var secretKey = configuration["EmailVerification:SecretKey"]?.Trim();
 
-        if (string.IsNullOrWhiteSpace(secretKey))
+        if (!string.IsNullOrWhiteSpace(secretKey))
+        {
+            try
+            {
+                _secretKey = Convert.FromBase64String(secretKey);
+            }
+            catch (FormatException ex)
+            {
+                throw new InvalidOperationException(
+                    "EmailVerification:SecretKey không đúng định dạng Base64. " +
+                    "Hãy đặt lại khóa gồm ít nhất 32 byte bằng User Secrets hoặc biến môi trường.",
+                    ex);
+            }
+        }
+        else if (environment.IsDevelopment())
+        {
+            _secretKey = RandomNumberGenerator.GetBytes(32);
+            logger.LogWarning(
+                "Chưa cấu hình EmailVerification:SecretKey; đang dùng khóa tạm cho tiến trình này " +
+                "(chỉ Development). OTP đang chờ sẽ hết hiệu lực khi backend khởi động lại. " +
+                "Hãy đặt EmailVerification__SecretKey hoặc chạy: " +
+                "dotnet user-secrets set \"EmailVerification:SecretKey\" \"<base64-key-32-byte>\"");
+        }
+        else
         {
             throw new InvalidOperationException(
-                "Thiếu cấu hình EmailVerification:SecretKey");
+                "Thiếu cấu hình EmailVerification:SecretKey. Hãy đặt biến môi trường " +
+                "EmailVerification__SecretKey bằng Base64 của khóa gồm ít nhất 32 byte.");
         }
-
-        _secretKey = Convert.FromBase64String(secretKey);
 
         if (_secretKey.Length < 32)
         {
