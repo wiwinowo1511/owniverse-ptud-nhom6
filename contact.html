@@ -104,7 +104,7 @@
             <span class="contact-info__icon" aria-hidden="true">@</span>
             <div>
               <h3>Email hỗ trợ</h3>
-              <a href="mailto:support@owniverse.com">support@owniverse.com</a>
+              <a href="mailto:owniverse.official@gmail.com">owniverse.official@gmail.com</a>
             </div>
           </div>
           <div class="contact-info__item">
@@ -119,32 +119,34 @@
             <span class="contact-help__label">KHU VỰC THÔNG TIN / HỖ TRỢ</span>
             <h3>Bạn cần chúng tôi giúp đỡ?</h3>
             <p>Nếu gặp vấn đề trong quá trình mua sắm hoặc sử dụng tài khoản, hãy gửi yêu cầu để được hỗ trợ.</p>
-            <a href="mailto:support@owniverse.com">Gửi email cho đội ngũ hỗ trợ <span aria-hidden="true">→</span></a>
+            <a href="mailto:owniverse.official@gmail.com">Gửi email cho đội ngũ hỗ trợ <span aria-hidden="true">→</span></a>
           </div>
         </aside>
 
         <section class="contact-form-card" aria-labelledby="contact-form-title">
           <h2 id="contact-form-title">Gửi yêu cầu hỗ trợ</h2>
           <p class="contact-form-card__intro">Điền thông tin bên dưới, đội ngũ Owniverse sẽ sớm phản hồi bạn.</p>
-          <form id="contact-form" action="mailto:support@owniverse.com" method="post" enctype="text/plain">
+          <form id="contact-form" method="post">
             <div class="contact-field">
               <label for="contact-name">Họ và tên</label>
-              <input id="contact-name" name="Họ và tên" type="text" autocomplete="name" placeholder="Nhập thông tin..." required>
+              <input id="contact-name" maxlength="100" name="Họ và tên" type="text" autocomplete="name" placeholder="Nhập thông tin..." required>
             </div>
             <div class="contact-field">
               <label for="contact-email">Địa chỉ email</label>
-              <input id="contact-email" name="Email" type="email" autocomplete="email" placeholder="Nhập thông tin..." required>
+              <input id="contact-email" maxlength="254" name="Email" type="email" autocomplete="email" placeholder="Nhập thông tin..." required>
             </div>
             <div class="contact-field">
               <label for="contact-subject">Chủ đề liên hệ</label>
-              <input id="contact-subject" name="Chủ đề" type="text" placeholder="Nhập thông tin..." required>
+              <input id="contact-subject" maxlength="160" name="Chủ đề" type="text" placeholder="Nhập thông tin..." required>
             </div>
             <div class="contact-field">
               <label for="contact-message">Nội dung cần hỗ trợ</label>
-              <textarea id="contact-message" name="Nội dung" rows="6" placeholder="Nhập nội dung cần hỗ trợ..." required></textarea>
+              <textarea id="contact-message" maxlength="3000" name="Nội dung" rows="6" placeholder="Nhập nội dung cần hỗ trợ..." required></textarea>
             </div>
-            <button class="contact-submit" type="submit">Gửi yêu cầu <span aria-hidden="true">→</span></button>
-            <p class="contact-form-card__note">Chúng tôi sẽ tiếp nhận và phản hồi qua địa chỉ email bạn đã cung cấp.</p>
+            <button class="contact-submit" type="submit" disabled>Gửi yêu cầu <span aria-hidden="true">→</span></button>
+            <p class="contact-form-card__note">Vui lòng không gửi mật khẩu, mã OTP hoặc thông tin thẻ thanh toán.</p>
+            <noscript>Vui lòng bật JavaScript hoặc dùng email hỗ trợ.</noscript>
+            <div id="contact-result" role="status" aria-live="polite" tabindex="-1"></div>
           </form>
         </section>
       </section>
@@ -215,6 +217,8 @@
       </div>
     </div>
   </footer>
+  <script src="js/auth/auth.js"></script>
+  <script src="js/pages/contact.js"></script>
   <script src="js/cart/cart-store.js"></script>
   <script src="js/common/notifications.js"></script>
   <script src="js/common/global-search.js"></script>

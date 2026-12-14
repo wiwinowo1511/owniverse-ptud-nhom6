@@ -67,18 +67,67 @@ builder.Services.AddHttpClient<GhnService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(20);
 });
+builder.Services.AddSingleton<GmailService>();
+builder.Services.AddSingleton<PasswordRecovery>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<PasswordRecovery>());
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+var mailEnabled = builder.Configuration.GetValue<bool>("OrderMail:Enabled");
+var testMailbox = builder.Configuration["OrderMail:TestEmail"]?.Trim();
+var activation = builder.Configuration.GetValue<DateTimeOffset?>("OrderMail:AllVerifiedFromUtc")?.UtcDateTime;
+if (mailEnabled && activation is null && string.IsNullOrWhiteSpace(testMailbox))
+    throw new InvalidOperationException("Configure OrderMail:TestEmail or OrderMail:AllVerifiedFromUtc.");
+// A fixed UTC cutoff survives restarts and excludes old pending messages.
+var orderMailOptions = new OrderMailOptions(mailEnabled,
+    activation.HasValue ? null : testMailbox, activation);
+builder.Services.AddSingleton(orderMailOptions);
+builder.Services.AddSingleton(new OrderRepository(connectionString, orderMailOptions));
+if (mailEnabled) builder.Services.AddHostedService<OrderMailWorker>();
+builder.Services.AddSingleton<EmailVerificationService>();
+builder.Services.AddSingleton<EmailVerificationRepository>(serviceProvider =>
+    new EmailVerificationRepository(
+        connectionString,
+        serviceProvider.GetRequiredService<EmailVerificationService>()
+    )
+);
+var supportEnabled = builder.Configuration.GetValue<bool>("Support:Enabled");
+if (supportEnabled) builder.Services.AddHostedService<SupportMailWorker>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    options.AddPolicy("contact", (HttpContext ctx) =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(5), PermitLimit = 10, QueueLimit = 0
+            }));
+    options.AddPolicy("otp", (HttpContext ctx) =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(1),
+                PermitLimit = 12,
+                QueueLimit = 0
+            }));
+});
 var app = builder.Build();
 var passwordHasher = app.Services.GetRequiredService<IPasswordHasher<User>>();
 var userRepository = new UserRepository(connectionString);
 var wishlistRepository = new WishlistRepository(connectionString);
 var addressRepository = new AddressRepository(connectionString);
 var communityRepository = new CommunityRepository(connectionString);
-var orderRepository = new OrderRepository(connectionString);
+var orderRepository = app.Services.GetRequiredService<OrderRepository>();
 var shippingRepository =
     new ShippingRepository(connectionString);
 var newsRepository = new NewsRepository(connectionString);
 app.UseCors("FrontendPreview");
 app.UseStaticFiles();
+app.UseRateLimiter();
+if (supportEnabled)
+    app.MapPost("/api/contact", SupportApi.Submit)
+        .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(32768))
+        .RequireRateLimiting("contact");
 
 // =====================================================
 // 1. DỮ LIỆU NẠP TỪ POSTGRESQL
@@ -287,7 +336,7 @@ string GetToken(HttpContext ctx)
     return authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
         ? authorization[7..].Trim() : "";
 }
-string HashResetToken(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
 
 // Không để reset-token trong response.
 void InvalidateResetTokens(int userId)
@@ -616,7 +665,71 @@ IResult? AddVariant(Product p, VariantRequest vr)
 // =====================================================
 
 // Đăng ký (luôn tạo tài khoản khách hàng)
-app.MapPost("/api/auth/register", async (RegisterRequest req) =>
+async Task<bool> SendRegistrationCodeAsync(
+    User user,
+    string code)
+{
+    try
+    {
+        app.Logger.LogInformation(
+            "[OTP] Bat dau gui email cho UserId {UserId}",
+            user.Id);
+
+        using var timeout =
+            CancellationTokenSource.CreateLinkedTokenSource(
+                app.Lifetime.ApplicationStopping);
+
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+
+        var mail = app.Services
+            .GetRequiredService<GmailService>();
+
+        app.Logger.LogInformation(
+            "[OTP] Da khoi tao GmailService");
+
+        var messageId = await mail.SendVerificationOtpAsync(
+            user.Email,
+            user.FullName,
+            code,
+            timeout.Token
+        );
+
+        app.Logger.LogInformation(
+            "[OTP] Gmail API gui thanh cong. MessageId: {MessageId}",
+            messageId);
+
+        return true;
+    }
+    catch (Google.GoogleApiException ex)
+    {
+        app.Logger.LogError(
+            "[OTP] Gmail API error: {Status} - {Reason}",
+            ex.HttpStatusCode,
+            ex.Error?.Errors?.FirstOrDefault()?.Reason);
+
+        return false;
+    }
+    catch (Google.Apis.Auth.OAuth2.Responses.TokenResponseException ex)
+    {
+        app.Logger.LogError(
+            "[OTP] OAuth error: {Error}",
+            ex.Error?.Error);
+
+        return false;
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(
+            "[OTP] Exception: {Type} - Inner: {Inner}",
+            ex.GetType().Name,
+            ex.InnerException?.GetType().Name);
+
+        return false;
+    }
+}
+
+app.MapPost("/api/auth/register", async (RegisterRequest req, HttpContext ctx,
+    EmailVerificationRepository codes) =>
 {
     var email = NormalizeEmail(req.Email);
     var fullName = req.FullName?.Trim() ?? "";
@@ -646,10 +759,12 @@ app.MapPost("/api/auth/register", async (RegisterRequest req) =>
         Status = "active",
     };
     newUser.Password = passwordHasher.HashPassword(newUser, req.Password);
+    ctx.Items["SkipApiStateSave"] = true;
+    string otp;
 
     try
     {
-        await userRepository.CreateCustomerAsync(newUser, app.Lifetime.ApplicationStopping);
+        otp = await userRepository.CreateCustomerAsync(newUser, codes, ctx.RequestAborted);
     }
     catch (PostgresException ex) when (ex.SqlState == "23505")
     {
@@ -661,11 +776,50 @@ app.MapPost("/api/auth/register", async (RegisterRequest req) =>
     nextUserId = Math.Max(nextUserId, newUser.Id + 1);
     CacheUser(newUser);
 
-    return Results.Json(new { message = "Đăng ký thành công", user = PublicUser(newUser) }, statusCode: 201);
-});
+    var sent = await SendRegistrationCodeAsync(newUser, otp);
+    return Results.Json(new
+    {
+        user = PublicUser(newUser),
+        requiresVerification = true,
+        emailSent = sent,
+        message = sent ? "Kiểm tra email để lấy mã OTP."
+            : "Tài khoản đang chờ xác thực. Hãy yêu cầu gửi lại mã sau 60 giây."
+    }, statusCode: 201);
+}).RequireRateLimiting("otp");
+
+app.MapPost("/api/auth/verify-email", async Task<IResult> (
+    RegistrationCodeInput req, HttpContext ctx, EmailVerificationRepository codes) =>
+{
+    ctx.Items["SkipApiStateSave"] = true;
+    var email = NormalizeEmail(req.Email);
+    var ct = ctx.RequestAborted;
+    if (email.Length > 255 || !IsValidEmail(email) || req.Otp is not { Length: 6 } otp ||
+        !otp.All(char.IsAsciiDigit))
+        return Msg(400, "Nhập email và mã OTP gồm 6 chữ số.");
+    var user = await userRepository.FindByEmailAsync(email, ct);
+    if (user is null || !await codes.VerifyAsync(user.Id, email, otp, ct))
+        return Msg(400, "Mã không hợp lệ hoặc đã hết hạn.");
+    return Results.Ok(new { message = "Đã xác thực email. Bạn có thể đăng nhập." });
+}).RequireRateLimiting("otp");
+
+app.MapPost("/api/auth/resend-otp", async Task<IResult> (
+    RegistrationCodeInput req, HttpContext ctx, EmailVerificationRepository codes) =>
+{
+    ctx.Items["SkipApiStateSave"] = true;
+    var email = NormalizeEmail(req.Email);
+    if (email.Length > 255 || !IsValidEmail(email)) return Msg(400, "Email không hợp lệ.");
+    var ct = ctx.RequestAborted;
+    var user = await userRepository.FindByEmailAsync(email, ct);
+    if (user is not null)
+    {
+        var code = await codes.IssueAsync(user.Id, email, ct);
+        if (code is not null) await SendRegistrationCodeAsync(user, code);
+    }
+    return Results.Ok(new { message = "Nếu tài khoản đang chờ xác thực và đủ thời gian gửi lại, hãy kiểm tra email." });
+}).RequireRateLimiting("otp");
 
 // Đăng nhập (khách hàng, nghệ sĩ và admin dùng chung API này; xem user.role trong kết quả)
-app.MapPost("/api/auth/login", async (LoginRequest req) =>
+app.MapPost("/api/auth/login", async (LoginRequest req, HttpContext ctx) =>
 {
     var email = NormalizeEmail(req.Email);
 
@@ -688,6 +842,15 @@ app.MapPost("/api/auth/login", async (LoginRequest req) =>
     if (user.Status != "active")
         return Msg(403, "Tài khoản bị khóa");
 
+    if (await userRepository.RequiresVerificationAsync(user.Id, app.Lifetime.ApplicationStopping))
+        return Results.Json(new
+        {
+            code = "EMAIL_NOT_VERIFIED",
+            message = "Vui lòng xác thực email trước khi đăng nhập."
+        }, statusCode: 403);
+    // Đăng nhập chỉ tạo session, không cần lưu toàn bộ dữ liệu
+    ctx.Items["SkipApiStateSave"] = true;
+
     CacheUser(user);
     var token = Guid.NewGuid().ToString();
     sessions[token] = new SessionEntry(user.Id, DateTime.UtcNow);
@@ -696,47 +859,32 @@ app.MapPost("/api/auth/login", async (LoginRequest req) =>
 });
 
 // Quên mật khẩu: cố ý trả cùng thông báo dù email tồn tại hay không (chống dò tài khoản).
-// CHỈ DEMO: token được ghi ra console Development. Sản phẩm thật phải gửi email qua dịch vụ tin cậy.
-app.MapPost("/api/auth/forgot-password", IResult (ForgotPasswordRequest req) =>
+app.MapPost("/api/auth/forgot-password", IResult (ForgotPasswordRequest req, HttpContext ctx,
+    PasswordRecovery recovery) =>
 {
-    var user = users.FirstOrDefault(u => u.Email == NormalizeEmail(req.Email) && u.Status == "active");
-    if (user is not null)
-    {
-        var rawToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        lock (dataLock)
-        {
-            InvalidateResetTokens(user.Id);
-            passwordResetTokens.Add(new PasswordResetToken
-            {
-                Id = Guid.NewGuid(),
-                UserId = user.Id,
-                TokenHash = HashResetToken(rawToken),
-                ExpiresAt = DateTime.UtcNow.AddMinutes(15)
-            });
-        }
-        if (app.Environment.IsDevelopment())
-            app.Logger.LogWarning("DEMO LOCAL ONLY: Reset token cho {Email}: {Token}", user.Email, rawToken);
-    }
-    return Results.Ok(new { message = "Nếu email tồn tại, hướng dẫn khôi phục mật khẩu sẽ được gửi." });
-});
+    ctx.Items["SkipApiStateSave"] = true;
+    var email = NormalizeEmail(req.Email);
+    if (email.Length > 255 || !IsValidEmail(email)) return Msg(400, "Email không hợp lệ.");
+    if (!recovery.Queue(email)) return Msg(503, "Hệ thống đang bận. Vui lòng thử lại sau.");
+    return Msg(200, "Nếu tài khoản đủ điều kiện, bạn sẽ nhận được email trong ít phút. Hãy kiểm tra cả thư rác.");
+}).RequireRateLimiting("otp");
 
-app.MapPost("/api/auth/reset-password", IResult (ResetPasswordRequest req) =>
+app.MapPost("/api/auth/reset-password", async Task<IResult> (ResetPasswordRequest req,
+    HttpContext ctx, PasswordRecovery recovery) =>
 {
-    if (string.IsNullOrWhiteSpace(req.Token) || string.IsNullOrEmpty(req.NewPassword) || req.NewPassword.Length < 8)
-        return Msg(400, "Token không hợp lệ hoặc mật khẩu phải có ít nhất 8 ký tự");
+    ctx.Items["SkipApiStateSave"] = true;
+    if (string.IsNullOrWhiteSpace(req.NewPassword) || req.NewPassword.Length is < 8 or > 256)
+        return Msg(400, "Mật khẩu phải có từ 8 đến 256 ký tự.");
+    var changed = await recovery.RedeemAsync(req.Token ?? "", req.NewPassword, ctx.RequestAborted);
+    if (changed is null) return Msg(400, "Liên kết đã hết hạn hoặc không hợp lệ. Hãy yêu cầu thư mới.");
     lock (dataLock)
     {
-        var hashed = HashResetToken(req.Token);
-        var t = passwordResetTokens.FirstOrDefault(x => x.TokenHash == hashed && x.UsedAt is null && x.ExpiresAt > DateTime.UtcNow);
-        if (t is null) return Msg(400, "Token không hợp lệ hoặc đã hết hạn");
-        var user = users.FirstOrDefault(u => u.Id == t.UserId && u.Status == "active");
-        if (user is null) return Msg(400, "Token không hợp lệ hoặc đã hết hạn");
-        user.Password = passwordHasher.HashPassword(user, req.NewPassword);
-        InvalidateResetTokens(user.Id);
-        RemoveSessionsOf(user.Id);
-        return Msg(200, "Đặt lại mật khẩu thành công. Vui lòng đăng nhập lại");
+        var cached = users.FirstOrDefault(u => u.Id == changed.Id);
+        if (cached is not null) cached.Password = changed.Password;
+        RemoveSessionsOf(changed.Id);
     }
-});
+    return Msg(200, "Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.");
+}).RequireRateLimiting("otp");
 
 // Đăng xuất
 app.MapPost("/api/auth/logout", IResult (HttpContext ctx) =>
@@ -1135,6 +1283,7 @@ app.MapPut("/api/users/me/password", async (HttpContext ctx, ChangePasswordReque
     if (!await userRepository.UpdatePasswordHashAsync(user.Id, newPasswordHash, ctx.RequestAborted))
         return Msg(401, "Bạn chưa đăng nhập");
 
+    ctx.Items["SkipApiStateSave"] = true;
     user.Password = newPasswordHash;
     CacheUser(user);
     InvalidateResetTokens(user.Id);
@@ -2334,7 +2483,7 @@ admin.MapPut("/users/{id:int}/status", IResult (int id, HttpContext ctx, AdminSe
 });
 
 // Admin đặt lại mật khẩu cho tài khoản. Gửi {"newPassword": "..."}
-admin.MapPut("/users/{id:int}/password", IResult (int id, HttpContext ctx, AdminResetPasswordRequest req) =>
+admin.MapPut("/users/{id:int}/password", async Task<IResult> (int id, HttpContext ctx, AdminResetPasswordRequest req) =>
 {
     if (CheckRole(ctx, Roles.Admin) is { } denied) return denied;
 
@@ -2343,8 +2492,11 @@ admin.MapPut("/users/{id:int}/password", IResult (int id, HttpContext ctx, Admin
     if (string.IsNullOrEmpty(req.NewPassword) || req.NewPassword.Length < 8)
         return Msg(400, "Mật khẩu mới tối thiểu 8 ký tự");
 
-    // TODO-DB: UPDATE Users SET Password = @hash WHERE Id = @id (nhớ mã hóa)
-    target.Password = passwordHasher.HashPassword(target, req.NewPassword);
+    ctx.Items["SkipApiStateSave"] = true;
+    var replacement = passwordHasher.HashPassword(target, req.NewPassword);
+    if (!await userRepository.UpdatePasswordHashAsync(target.Id, replacement, ctx.RequestAborted))
+        return Msg(409, "Không thể đổi mật khẩu cho tài khoản này.");
+    target.Password = replacement;
     InvalidateResetTokens(target.Id);
     RemoveSessionsOf(target.Id); // buộc đăng nhập lại
     return Msg(200, "Đã đặt lại mật khẩu");
@@ -3106,7 +3258,7 @@ async Task<IResult> CreateStandardOrderAsync(HttpContext ctx, CreateOrderRequest
 
     var user = GetCurrentUser(ctx)!;
     var result = await orderRepository.CreateOrderFromCartAsync(
-        user.Id, receiverName, receiverPhone, shippingAddress, note, req.CouponCode, ctx.RequestAborted, req.Items);
+        user.Id, receiverName, receiverPhone, shippingAddress, note, req.CouponCode, ctx.RequestAborted, req.Items, req.PaymentMethod);
     if (!result.Success || result.Order is null)
         return Results.Json(
             new { message = result.Message },
@@ -3271,6 +3423,26 @@ app.MapPost("/api/orders",
 // Danh sách đơn của người dùng hiện tại
 
 // Danh sách đơn hàng lấy trực tiếp từ PostgreSQL
+app.MapGet("/api/orders/{id:int:min(1)}/invoice", async Task<IResult> (HttpContext ctx, int id) =>
+{
+    if (CheckRole(ctx, Roles.Customer) is { } denied) return denied;
+    var uid = GetCurrentUser(ctx)!.Id;
+    var order = (await orderRepository.GetCustomerOrdersAsync(uid, id, ctx.RequestAborted)).SingleOrDefault();
+    if (order is null) return Results.NotFound();
+    string? method = null;
+    if (mailEnabled)
+    {
+        await using var conn = new Npgsql.NpgsqlConnection(connectionString);
+        await conn.OpenAsync(ctx.RequestAborted);
+        await using var cmd = new Npgsql.NpgsqlCommand(
+            "SELECT method FROM public.order_confirmation_mail WHERE orderid=@id", conn);
+        cmd.Parameters.AddWithValue("id", id);
+        method = await cmd.ExecuteScalarAsync(ctx.RequestAborted) as string;
+    }
+    ctx.Response.Headers.CacheControl = "private, no-store";
+    return Results.File(InvoiceService.Generate(order, method), "application/pdf", $"OWNIVERSE-{id}.pdf");
+});
+
 app.MapGet("/api/orders",
     async Task<IResult> (HttpContext ctx) =>
 {
@@ -3873,3 +4045,5 @@ app.MapPost("/api/payments/sepay/ipn",
 });
 
 app.Run();
+
+public sealed record RegistrationCodeInput(string? Email, string? Otp = null);

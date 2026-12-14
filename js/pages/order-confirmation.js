@@ -312,6 +312,35 @@
         throw new Error("Backend trả về dữ liệu đơn hàng không hợp lệ.");
       }
       renderOrder(order);
+      const download = document.createElement("button");
+      download.type = "button";
+      download.className = "ow-confirm-button";
+      download.textContent = "Tải phiếu đơn hàng PDF";
+      document.querySelector(".ow-confirm-buttons")?.append(download);
+      download.onclick = async () => {
+        download.disabled = true;
+        download.textContent = "Đang tạo PDF…";
+        try {
+          const response = await fetch(API_BASE_URL + "/api/orders/" + orderId + "/invoice", {
+            headers: { Authorization: "Bearer " + getStoredToken() }, cache: "no-store"
+          });
+          if (!response.ok || !response.headers.get("Content-Type")?.includes("application/pdf"))
+            throw new Error("PDF unavailable");
+          const url = URL.createObjectURL(await response.blob());
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "OWNIVERSE-" + orderId + ".pdf";
+          document.body.append(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 60000);
+        } catch {
+          setMessage("Chưa tải được PDF. Kiểm tra phiên đăng nhập và thử lại.", true);
+        } finally {
+          download.disabled = false;
+          download.textContent = "Tải phiếu đơn hàng PDF";
+        }
+      };
       if (paymentMethod === "bank_transfer") {
         confirmationGrid.classList.remove("is-cod");
         title.textContent = "Hoàn tất thanh toán chuyển khoản";

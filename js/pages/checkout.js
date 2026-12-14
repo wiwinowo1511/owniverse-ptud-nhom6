@@ -864,6 +864,7 @@
         const user = typeof getCurrentUser === "function" ? getCurrentUser() : null;
         if (!user || !user.id) throw new Error("Không tìm thấy thông tin tài khoản. Vui lòng đăng nhập lại.");
         const orderRequest = {
+          paymentMethod,
           receiverName: valueOf("fullName"),
           receiverPhone: normalizedPhone(valueOf("phone")),
           shippingAddress: [valueOf("addressLine"), valueOf("ward"), valueOf("city")].filter(Boolean).join(", "),

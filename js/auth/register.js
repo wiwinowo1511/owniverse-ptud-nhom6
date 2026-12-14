@@ -69,7 +69,11 @@ registerForm?.addEventListener("submit", async function (e) {
     registerForm.setAttribute("aria-busy", "true");
 
     try {
-        await register({ fullName: fullName, email, phone, password, username });
+        const result = await register({ fullName, email, phone, password, username }, true);
+        if (result.requiresVerification) {
+            openEmailVerification(email, result.emailSent);
+            return;
+        }
         // Giữ lại redirect (nếu khách bị chuyển tới từ trang cần đăng nhập)
         const redirect = new URLSearchParams(window.location.search).get("redirect");
         window.location.href = safeRedirectTarget(redirect)

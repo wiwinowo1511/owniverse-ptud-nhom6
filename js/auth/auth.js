@@ -88,6 +88,7 @@ async function apiRequest(path, { method = "GET", body, auth = false, signal } =
         }
         const error = new Error((data && data.message) || "Có lỗi xảy ra, vui lòng thử lại");
         error.status = res.status;
+        error.code = data?.code;
         throw error;
     }
     return data;
@@ -297,7 +298,7 @@ window.confirmOwniverseLogout = confirmOwniverseLogout;
 initializeIdleSessionMonitor();
 
 /* ---------- Đăng ký ---------- */
-async function register(userData) {
+async function register(userData, includeDetails = false) {
     const data = await apiRequest("/api/auth/register", {
         method: "POST",
         body: {
@@ -308,7 +309,7 @@ async function register(userData) {
             username: userData.username
         }
     });
-    return data.user;
+    return includeDetails ? data : data.user;
 }
 
 /* ---------- Đăng nhập ---------- */
@@ -429,4 +430,17 @@ function requireLogin() {
     const page = window.location.pathname.split("/").pop() || HOME_PAGE;
     goToLogin(page + window.location.search);
     return false;
+}
+
+function openEmailVerification(email, sent = null) {
+    const normalized = normalizeEmail(email);
+    const key = 'owniverse.otp';
+    if (sent !== null || sessionStorage.getItem(key) !== normalized) {
+        sessionStorage.setItem(key + '.time', String(sent === null ? 0 : Date.now()));
+        sessionStorage.setItem(key + '.failed', String(sent === false));
+    }
+    sessionStorage.setItem(key, normalized);
+    const target = safeRedirectTarget(new URLSearchParams(location.search).get('redirect'));
+    location.href = 'verify-email.html' + (target && !target.startsWith('//')
+        ? '?redirect=' + encodeURIComponent(target) : '');
 }
