@@ -1,16 +1,14 @@
 /* ===================================================
-   OWNIVERSE - ARTIST COMMUNITY · ENHANCE LAYER
-   Nạp SAU artist-community.css. Không sửa file gốc.
-   Ý tưởng lấy từ tài liệu phân tích FE:
-   - mô-típ đĩa than (hero, tiêu đề shop, popup)
-   - theme theo nghệ sĩ bằng biến CSS (data-artist)
-   - dải chữ chạy, hiện dần khi cuộn, thanh tiến độ
-   - mọi chuyển động tắt khi prefers-reduced-motion
+   OWNIVERSE - CỘNG ĐỒNG NGHỆ SĨ · LỚP TINH CHỈNH
+   Được nạp sau artist-community.css mà không sửa file gốc.
+   Các hiệu ứng bao gồm mô-típ đĩa than, theme theo nghệ sĩ,
+   dải chữ chạy, hiện dần khi cuộn và thanh tiến độ.
+   Tất cả chuyển động sẽ tắt khi bật prefers-reduced-motion.
    =================================================== */
 
-/* ---------- THEME THEO NGHỆ SĨ ---------- */
-/* Màu mặc định (tím thương hiệu). Màu Mira/Rhea là màu tạm,
-   hãy lấy lại từ banner thật rồi sửa tại đây. */
+/* ---------- GIAO DIỆN THEO NGHỆ SĨ ---------- */
+/* Màu mặc định dùng tím thương hiệu. Màu Mira/Rhea là tạm thời
+   và có thể cập nhật sau khi lấy màu từ banner thật. */
 
 .artist-community-page,
 .ov-spot {
@@ -31,14 +29,22 @@
 }
 
 [data-artist="rhea"] {
-  --ov-accent: #EF4F5F;        /* màu chính: nhãn đĩa, dải chữ, thanh tiến độ, nút trong popup */
-  --ov-accent-deep: #B3202F;   /* đỏ đậm: giá sản phẩm, thanh tiến độ */
-  --ov-accent-tint: #FEF0F1;   /* nền đỏ rất nhạt: rãnh đĩa, nhãn "Còn hàng" */
-  --ov-accent-line: #F9CDD1;   /* viền đỏ nhạt: viền đĩa, viền avatar */
-  --ov-glow: rgba(239, 79, 95, .4);  /* bóng đổ phát sáng quanh tab đang chọn */
+  --ov-accent: #EF4F5F;
+  /* Màu chính cho nhãn đĩa, dải chữ, thanh tiến độ và nút trong cửa sổ popup */
+  --ov-accent-deep: #B3202F;
+  /* đỏ đậm: giá sản phẩm, thanh tiến độ */
+  --ov-accent-tint: #FEF0F1;
+  /* nền đỏ rất nhạt: rãnh đĩa, nhãn "Còn hàng" */
+  --ov-accent-line: #F9CDD1;
+  /* viền đỏ nhạt: viền đĩa, viền avatar */
+  --ov-glow: rgba(239, 79, 95, .4);
+  /* bóng đổ phát sáng quanh tab đang chọn */
 }
+
 @keyframes ov-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ---------- HERO: ĐĨA THAN SAU THẺ THÔNG TIN ---------- */
@@ -48,7 +54,7 @@
   isolation: isolate;
 }
 
-.artist-community-page .community-profile-card > * {
+.artist-community-page .community-profile-card>* {
   position: relative;
   z-index: 1;
 }
@@ -140,7 +146,9 @@
 }
 
 @keyframes ov-marquee {
-  to { transform: translateX(-50%); }
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 /* ---------- TAB, COMPOSER, BÀI ĐĂNG ---------- */
@@ -203,12 +211,12 @@
   animation: ov-spin 30s linear infinite;
 }
 
-.artist-community-page .official-notices > * {
+.artist-community-page .official-notices>* {
   position: relative;
   z-index: 1;
 }
 
-/* ---------- SHOP ---------- */
+/* ---------- CỬA HÀNG SẢN PHẨM ---------- */
 
 .artist-community-page .shop-heading {
   position: relative;
@@ -238,7 +246,7 @@
   animation: ov-spin 28s linear infinite;
 }
 
-.artist-community-page .shop-heading > * {
+.artist-community-page .shop-heading>* {
   position: relative;
   z-index: 1;
 }
@@ -294,8 +302,8 @@
   background: #fff;
 }
 
-/* ---------- HIỆN DẦN KHI CUỘN ---------- */
-/* Class do JS gắn, nên không có JS thì mọi thứ vẫn hiện bình thường. */
+/* ---------- HIỆN DẦN KHI CUỘN TRANG ---------- */
+/* Lớp do JavaScript gắn; không có JavaScript thì nội dung vẫn hiển thị bình thường. */
 
 @media (prefers-reduced-motion: no-preference) {
   .ov-reveal {
@@ -350,7 +358,7 @@
 }
 
 /* ===================================================
-   POPUP: NGƯỜI DÙNG SÔI NỔI CỦA TUẦN
+   CỬA SỔ POPUP: NGƯỜI DÙNG SÔI NỔI CỦA TUẦN
    =================================================== */
 
 html.ov-lock {
@@ -396,18 +404,18 @@ html.ov-lock {
   text-align: center;
 }
 
-/* Chùm đèn sân khấu */
+/* Ánh sáng sân khấu */
 .ov-card::before {
   content: "";
   position: absolute;
   inset: 0;
   background: conic-gradient(from 180deg at 50% -8%,
-    transparent 152deg, rgba(255, 255, 255, .09) 168deg,
-    rgba(255, 255, 255, .15) 180deg, rgba(255, 255, 255, .09) 192deg, transparent 208deg);
+      transparent 152deg, rgba(255, 255, 255, .09) 168deg,
+      rgba(255, 255, 255, .15) 180deg, rgba(255, 255, 255, .09) 192deg, transparent 208deg);
   pointer-events: none;
 }
 
-.ov-card > * {
+.ov-card>* {
   position: relative;
 }
 
@@ -473,9 +481,17 @@ html.ov-lock {
   transform-origin: bottom;
 }
 
-.ov-eq i:nth-child(1) { transform: scaleY(.55); }
-.ov-eq i:nth-child(2) { transform: scaleY(1); }
-.ov-eq i:nth-child(3) { transform: scaleY(.7); }
+.ov-eq i:nth-child(1) {
+  transform: scaleY(.55);
+}
+
+.ov-eq i:nth-child(2) {
+  transform: scaleY(1);
+}
+
+.ov-eq i:nth-child(3) {
+  transform: scaleY(.7);
+}
 
 .ov-title {
   margin: 12px 0 6px;
@@ -490,7 +506,7 @@ html.ov-lock {
   font: 500 12.5px/1.5 "Inter", sans-serif;
 }
 
-/* ---------- BỤC ---------- */
+/* ---------- BỤC XẾP HẠNG ---------- */
 
 .ov-podium {
   display: grid;
@@ -675,7 +691,7 @@ html.ov-lock {
   display: none;
 }
 
-/* ---------- CONFETTI ---------- */
+/* ---------- HOA GIẤY ---------- */
 
 .ov-confetti {
   position: absolute;
@@ -697,35 +713,73 @@ html.ov-lock {
 }
 
 @keyframes ov-fall {
-  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); }
-  100% { opacity: 0; transform: translate3d(var(--dx), 640px, 0) rotate(720deg); }
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx), 640px, 0) rotate(720deg);
+  }
 }
 
-/* ---------- CHUYỂN ĐỘNG CỦA POPUP ---------- */
+/* ---------- CHUYỂN ĐỘNG CỦA CỬA SỔ POPUP ---------- */
 
 @keyframes ov-pop {
-  from { opacity: 0; transform: translateY(26px) scale(.94); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @keyframes ov-rise {
-  from { transform: scaleY(0); }
-  to { transform: scaleY(1); }
+  from {
+    transform: scaleY(0);
+  }
+
+  to {
+    transform: scaleY(1);
+  }
 }
 
 @keyframes ov-up {
-  from { opacity: 0; transform: translateY(18px); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @keyframes ov-bounce {
-  from { transform: translateY(0) rotate(-4deg); }
-  to { transform: translateY(-5px) rotate(4deg); }
+  from {
+    transform: translateY(0) rotate(-4deg);
+  }
+
+  to {
+    transform: translateY(-5px) rotate(4deg);
+  }
 }
 
 @keyframes ov-eq {
-  0%, 100% { transform: scaleY(.35); }
-  50% { transform: scaleY(1); }
+
+  0%,
+  100% {
+    transform: scaleY(.35);
+  }
+
+  50% {
+    transform: scaleY(1);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -749,11 +803,16 @@ html.ov-lock {
     animation: ov-eq 1s ease-in-out infinite;
   }
 
-  .ov-spot[open] .ov-eq i:nth-child(2) { animation-delay: .2s; }
-  .ov-spot[open] .ov-eq i:nth-child(3) { animation-delay: .4s; }
+  .ov-spot[open] .ov-eq i:nth-child(2) {
+    animation-delay: .2s;
+  }
+
+  .ov-spot[open] .ov-eq i:nth-child(3) {
+    animation-delay: .4s;
+  }
 }
 
-/* ---------- RESPONSIVE ---------- */
+/* ---------- GIAO DIỆN ĐÁP ỨNG ---------- */
 
 @media (max-width: 600px) {
   .artist-community-page .community-profile-card::before {
@@ -813,9 +872,17 @@ html.ov-lock {
     font-size: 9.5px;
   }
 
-  .ov-slot[data-rank="1"] { --h: 104px; }
-  .ov-slot[data-rank="2"] { --h: 76px; }
-  .ov-slot[data-rank="3"] { --h: 56px; }
+  .ov-slot[data-rank="1"] {
+    --h: 104px;
+  }
+
+  .ov-slot[data-rank="2"] {
+    --h: 76px;
+  }
+
+  .ov-slot[data-rank="3"] {
+    --h: 56px;
+  }
 
   .ov-step {
     font-size: 26px;
@@ -827,6 +894,7 @@ html.ov-lock {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .artist-community-page .community-profile-card::before,
   .artist-community-page .shop-heading::after,
   .artist-community-page .official-notices::after,

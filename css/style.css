@@ -33,9 +33,13 @@
 }
 
 /* ==========================================================================
-   2. RESET & CÀI ĐẶT CƠ BẢN
+   2. ĐẶT LẠI VÀ CÀI ĐẶT CƠ BẢN
    ========================================================================== */
-* { margin: 0; padding: 0; box-sizing: border-box; }
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
 
 body {
   font-family: var(--font-body);
@@ -45,11 +49,27 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-a { text-decoration: none; color: inherit; transition: var(--transition); }
-ul { list-style: none; }
-img { display: block; max-width: 100%; height: auto; }
+a {
+  text-decoration: none;
+  color: inherit;
+  transition: var(--transition);
+}
 
-.container { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+ul {
+  list-style: none;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.container {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
 
 a:focus-visible,
 button:focus-visible,
@@ -83,6 +103,7 @@ input:focus-visible {
   color: var(--pure-white);
   box-shadow: var(--shadow-sm);
 }
+
 .btn--primary:hover {
   background: var(--brand-purple);
   border-color: var(--brand-purple);
@@ -90,6 +111,7 @@ input:focus-visible {
   box-shadow: var(--shadow-md);
   transform: translateY(-1px);
 }
+
 .btn--primary:active {
   transform: translateY(0);
   box-shadow: var(--shadow-sm);
@@ -100,12 +122,14 @@ input:focus-visible {
   color: var(--bg-black);
   box-shadow: var(--shadow-sm);
 }
+
 .btn--secondary:hover {
   background: var(--brand-purple-soft);
   border-color: var(--brand-purple);
   box-shadow: var(--shadow-md);
   transform: translateY(-1px);
 }
+
 .btn--secondary:active {
   transform: translateY(0);
   box-shadow: var(--shadow-sm);
@@ -119,7 +143,10 @@ input:focus-visible {
 /* ==========================================================================
    4. TIÊU ĐỀ MỤC DÙNG CHUNG
    ========================================================================== */
-.section-title { text-align: center; margin-bottom: 32px; }
+.section-title {
+  text-align: center;
+  margin-bottom: 32px;
+}
 
 .section-title_heading {
   font-family: var(--font-heading);
@@ -135,7 +162,7 @@ input:focus-visible {
 }
 
 /* ==========================================================================
-   5. CARD NGHỆ SĨ & CARD SẢN PHẨM DÙNG CHUNG
+   5. THẺ NGHỆ SĨ VÀ THẺ SẢN PHẨM DÙNG CHUNG
    ========================================================================== */
 .artist-card,
 .product-card {
@@ -167,8 +194,14 @@ input:focus-visible {
   border-radius: var(--radius-image);
   transition: var(--transition);
 }
-.artist-card__image { aspect-ratio: 3 / 2; }
-.product-card__image { aspect-ratio: 1 / 1; }
+
+.artist-card__image {
+  aspect-ratio: 3 / 2;
+}
+
+.product-card__image {
+  aspect-ratio: 1 / 1;
+}
 
 .artist-card:hover .artist-card__image,
 .product-card:hover .product-card__image {
@@ -193,7 +226,10 @@ input:focus-visible {
 }
 
 .artist-card__genre,
-.product-card__artist { font-size: 0.875rem; color: var(--text-muted); }
+.product-card__artist {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
 
 .artist-card__link {
   align-self: flex-start;
@@ -202,6 +238,7 @@ input:focus-visible {
   font-size: 0.875rem;
   font-weight: 600;
 }
+
 .artist-card__link:hover {
   text-decoration: underline;
   text-decoration-color: var(--brand-purple);
@@ -209,40 +246,52 @@ input:focus-visible {
   text-underline-offset: 4px;
 }
 
-.product-card__price { font-size: 1.125rem; font-weight: 600; }
-.product-card__button { margin-top: auto; }
+.product-card__price {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.product-card__button {
+  margin-top: auto;
+}
+
+/* Bố cục toàn trang */
 html,
 body {
-    min-height: 100%;
+  min-height: 100%;
 }
 
 body {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 main {
-    flex: 1;
+  flex: 1;
 }
 
 /* ==========================================================================
-   6. INPUT & FORM IMPROVEMENTS
+   6. TINH CHỈNH TRƯỜNG NHẬP VÀ BIỂU MẪU
    ========================================================================== */
-input, textarea, select {
+input,
+textarea,
+select {
   font-family: var(--font-body);
   font-size: 1rem;
   transition: var(--transition-fast);
 }
 
-input:focus, textarea:focus, select:focus {
+input:focus,
+textarea:focus,
+select:focus {
   outline: none;
   border-color: var(--brand-purple);
   box-shadow: 0 0 0 3px var(--brand-purple-soft);
 }
 
 /* ==========================================================================
-   7. UTILITY CLASSES
+   7. CÁC LỚP TIỆN ÍCH
    ========================================================================== */
 .visually-hidden {
   position: absolute;
@@ -256,7 +305,7 @@ input:focus, textarea:focus, select:focus {
   border: 0;
 }
 
-/* Smooth scroll */
+/* Cuộn trang mượt */
 html {
   scroll-behavior: smooth;
 }
@@ -265,6 +314,7 @@ html {
   html {
     scroll-behavior: auto;
   }
+
   *,
   *::before,
   *::after {

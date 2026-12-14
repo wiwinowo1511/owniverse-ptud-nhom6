@@ -1,9 +1,11 @@
+/* Khung trang tổng cộng đồng */
 .community-page {
   width: 100%;
   padding-top: 24px;
   padding-bottom: 64px;
 }
 
+/* Biểu ngữ giới thiệu cộng đồng */
 .community-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 0.72fr);
@@ -100,6 +102,7 @@
   transform: rotate(28deg);
 }
 
+/* Tiêu đề và nội dung từng khu vực cộng đồng */
 .community-section {
   margin-bottom: 40px;
 }
@@ -128,6 +131,7 @@
   font-size: 0.82rem;
 }
 
+/* Tìm kiếm cộng đồng */
 .community-search {
   display: flex;
   align-items: center;
@@ -208,6 +212,7 @@
   color: var(--bg-black, #0B0B0F);
 }
 
+/* Cộng đồng đã tham gia */
 .joined-community {
   display: flex;
   align-items: center;
@@ -337,10 +342,12 @@
   text-align: center;
 }
 
+/* Khu vực khám phá cộng đồng */
 .discover-section {
   margin-bottom: 0;
 }
 
+/* Lưới thẻ cộng đồng đề xuất */
 .discover-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -445,6 +452,7 @@
   color: var(--bg-black, #0B0B0F);
 }
 
+/* Nội dung hỗ trợ ẩn khỏi giao diện */
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -462,6 +470,7 @@
   outline-offset: 3px;
 }
 
+/* Điều chỉnh bố cục cộng đồng trên máy tính bảng */
 @media (max-width: 760px) {
   .community-page {
     padding-top: 18px;
@@ -490,6 +499,7 @@
   }
 }
 
+/* Điều chỉnh bố cục cộng đồng trên thiết bị di động */
 @media (max-width: 560px) {
   .community-page {
     padding-top: 14px;
@@ -589,6 +599,7 @@
   }
 }
 
+/* Điều chỉnh bố cục cộng đồng trên màn hình rất nhỏ */
 @media (max-width: 360px) {
   .community-hero {
     padding: 21px 16px;
@@ -610,6 +621,7 @@
   }
 }
 
+/* Tắt chuyển động nếu người dùng bật chế độ giảm chuyển động */
 @media (prefers-reduced-motion: reduce) {
 
   .community-page *,
@@ -622,7 +634,7 @@
   }
 }
 
-/* OWNIVERSE - COMMUNITY REDESIGN */
+/* Thiết kế lại giao diện cộng đồng */
 
 .community-page {
   --ov-black: #0B0B0F;
@@ -864,12 +876,14 @@
   display: none !important;
 }
 
+/* Điều chỉnh lưới cộng đồng ở kích thước vừa */
 @media (max-width: 1000px) {
   .community-page .discover-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
+/* Điều chỉnh biểu ngữ và lưới cộng đồng trên thiết bị di động */
 @media (max-width: 600px) {
   .community-page .community-hero {
     padding: 28px 22px;
@@ -884,6 +898,7 @@
   }
 }
 
+/* Giảm chuyển động cho thẻ cộng đồng */
 @media (prefers-reduced-motion: reduce) {
   .community-page .discover-card {
     transition: none;
@@ -894,7 +909,7 @@
   }
 }
 
-/* OWNIVERSE - COMMUNITY CARD REFINEMENT */
+/* Tinh chỉnh thẻ cộng đồng */
 
 .community-page .discover-card__cover {
   height: auto;
@@ -998,7 +1013,7 @@
   background: #562633;
 }
 
-/* Breadcrumb */
+/* Đường dẫn điều hướng */
 .breadcrumb {
   margin-bottom: 16px;
   font-size: 13px;
@@ -1273,6 +1288,7 @@
   background: var(--brand-purple-soft);
 }
 
+/* Căn liên kết cộng đồng đã tham gia trên màn hình rộng */
 @media (min-width: 768px) {
   .community-page .joined-community__info {
     position: relative;
@@ -1289,6 +1305,7 @@
   }
 }
 
+/* Chuyển biểu ngữ và khu vực cộng đồng sang bố cục một cột */
 @media (max-width: 767px) {
 
   .community-page .community-hero,
@@ -1309,6 +1326,7 @@
   }
 }
 
+/* Thu gọn liên kết cộng đồng trên thiết bị di động */
 @media (max-width: 600px) {
   .community-page .discover-grid {
     grid-template-columns: minmax(0, 1fr);

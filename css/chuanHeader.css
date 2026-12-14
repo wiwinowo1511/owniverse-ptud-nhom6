@@ -1,11 +1,11 @@
 /* =====================================================
-   OWNIVERSE - HEADER RESPONSIVE
-   Tương thích với HTML Header mới nhất
-   Desktop - Laptop - Tablet - Mobile
+  OWNIVERSE - PHẦN ĐẦU TRANG ĐÁP ỨNG
+  Tương thích với HTML phần đầu trang mới nhất
+  Máy tính để bàn - Máy tính xách tay - Máy tính bảng - Thiết bị di động
 ===================================================== */
 
 /* =========================
-   1. HEADER BASE
+  1. KIỂU DÁNG CƠ BẢN CỦA PHẦN ĐẦU TRANG
 ========================= */
 
 .site-header {
@@ -27,7 +27,7 @@
 }
 
 /* =========================
-   2. LOGO
+  2. LOGO
 ========================= */
 
 .site-header__brand {
@@ -85,7 +85,7 @@
 }
 
 /* =========================
-   3. MAIN NAVIGATION
+  3. ĐIỀU HƯỚNG CHÍNH
 ========================= */
 
 .site-header__nav {
@@ -137,7 +137,7 @@
 }
 
 /* =========================
-   4. HEADER ACTIONS
+  4. CÁC NÚT TÁC VỤ CỦA PHẦN ĐẦU TRANG
 ========================= */
 
 .site-header__actions {
@@ -368,7 +368,7 @@
     transform: translateY(-2px);
 }
 
-/* Account */
+/* Tài khoản */
 
 .site-header__account {
     width: 44px;
@@ -395,8 +395,8 @@
 }
 
 /* =========================
-   5. LAPTOP
-   1025px - 1200px
+  5. MÁY TÍNH XÁCH TAY
+  1025px - 1200px
 ========================= */
 
 @media (max-width: 1200px) {
@@ -435,8 +435,8 @@
 }
 
 /* =========================
-   6. TABLET
-   769px - 1024px
+  6. MÁY TÍNH BẢNG
+  769px - 1024px
 ========================= */
 
 @media (max-width: 1024px) {
@@ -491,8 +491,8 @@
 }
 
 /* =========================
-   7. MOBILE
-   481px - 768px
+  7. THIẾT BỊ DI ĐỘNG
+  481px - 768px
 ========================= */
 
 @media (max-width: 768px) {
@@ -558,8 +558,8 @@
 }
 
 /* =========================
-   8. MOBILE NHỎ
-   376px - 480px
+  8. THIẾT BỊ DI ĐỘNG NHỎ
+  376px - 480px
 ========================= */
 
 @media (max-width: 480px) {
@@ -631,8 +631,8 @@
 }
 
 /* =========================
-   9. MOBILE SIÊU NHỎ
-   <= 375px
+  9. THIẾT BỊ DI ĐỘNG SIÊU NHỎ
+  <= 375px
 ========================= */
 
 @media (max-width: 375px) {
@@ -689,7 +689,7 @@
 }
 
 /* =========================
-   10. ACCESSIBILITY
+  10. KHẢ NĂNG TIẾP CẬN
 ========================= */
 
 @media (prefers-reduced-motion: reduce) {
@@ -709,12 +709,12 @@
 }
 
 /* ==========================================================================
-   HEADER RESPONSIVE DÙNG CHUNG
-   Link SAU chuanHeader.css trên MỌI trang (hoặc dán vào cuối chuanHeader.css).
-   Bố cục dưới 1200px:  Hàng 1 = logo (trái) + tiện ích (phải)
-                        Hàng 2 = menu cuộn ngang, không xuống dòng
-   Selector có tiền tố .site-header nên luôn thắng các rule cũ trong chuanHeader.css.
-   ========================================================================== */
+  PHẦN ĐẦU TRANG ĐÁP ỨNG DÙNG CHUNG
+  Liên kết sau chuanHeader.css trên mọi trang (hoặc dán vào cuối chuanHeader.css).
+  Bố cục dưới 1200px:  Hàng 1 = logo (trái) + tiện ích (phải)
+            Hàng 2 = menu cuộn ngang, không xuống dòng
+  Bộ chọn có tiền tố .site-header nên luôn thắng các quy tắc cũ trong chuanHeader.css.
+  ========================================================================== */
 
 .site-header .site-header__brand,
 .site-header .site-header__actions,
@@ -804,7 +804,7 @@
     }
 }
 
-/* Điện thoại: Tìm kiếm / Giỏ hàng chỉ còn icon, logo gọn hơn */
+/* Điện thoại: tìm kiếm và giỏ hàng chỉ còn biểu tượng, logo gọn hơn */
 @media (max-width: 600px) {
     .site-header .site-header__actions {
         gap: clamp(6px, 2vw, 9px);
@@ -813,10 +813,10 @@
 
     .site-header .site-header__action {
         font-size: 0;
-        /* ẩn chữ, giữ icon */
+        /* Ẩn chữ, giữ biểu tượng */
         gap: 0;
         padding: 11px;
-        /* vùng chạm ~40px */
+        /* Vùng chạm khoảng 40px */
         margin: -11px;
     }
 
@@ -832,7 +832,7 @@
     }
 }
 
-/* Avatar mặc định dùng chung trên mọi header; nội dung tên vẫn được JS giữ để hỗ trợ truy cập. */
+/* Avatar mặc định dùng chung trên mọi phần đầu trang; JavaScript giữ tên để hỗ trợ truy cập. */
 .site-header .site-header__account {
     position: relative;
     overflow: hidden;
@@ -853,10 +853,10 @@
 }
 
 /* =========================
-   11. THANH TÌM KIẾM TRÊN HEADER
+  11. THANH TÌM KIẾM TRÊN PHẦN ĐẦU TRANG
 ========================= */
 
-/* Nút "Tìm kiếm" là <button> nên cần reset để giống các .site-header__action khác */
+/* Nút "Tìm kiếm" là <button> nên đặt lại kiểu để giống các .site-header__action khác */
 .site-header__search-toggle {
     appearance: none;
     background: none;
@@ -865,7 +865,7 @@
     cursor: pointer;
 }
 
-/* Panel xổ xuống dưới header (nằm trong .site-header nên dính theo header khi cuộn) */
+/* Bảng tìm kiếm xổ xuống dưới phần đầu trang và vẫn dính khi cuộn */
 .site-header__search-panel {
     background-color: var(--pure-white);
     border-top: 1px solid var(--border-gray);
@@ -938,7 +938,7 @@
     opacity: 1;
 }
 
-/* Điện thoại */
+/* Thiết bị di động */
 @media (max-width: 600px) {
     .site-header__search-panel {
         padding: 10px 0;
@@ -966,8 +966,8 @@
 }
 
 /* ======================================
-   GLOBAL SEARCH - AUTH LAYOUT FIX
-   ====================================== */
+  TÌM KIẾM TOÀN CỤC - TINH CHỈNH BỐ CỤC XÁC THỰC
+  ====================================== */
 
 .auth-layout .site-header__search-panel[hidden] {
     display: none;
@@ -984,8 +984,7 @@
 }
 
 /* Ô nhập từ khóa */
-.auth-layout .site-header__search-form
-.site-header__search-input {
+.auth-layout .site-header__search-form .site-header__search-input {
     flex: 1 1 0%;
     width: 0;
     min-width: 0;
@@ -1007,8 +1006,7 @@
 }
 
 /* Nút tìm kiếm */
-.auth-layout .site-header__search-form
-.site-header__search-submit {
+.auth-layout .site-header__search-form .site-header__search-submit {
     flex: 0 0 auto;
     width: auto;
     min-width: 85px;
@@ -1028,8 +1026,7 @@
 }
 
 /* Nút đóng tìm kiếm */
-.auth-layout .site-header__search-form
-.site-header__search-close {
+.auth-layout .site-header__search-form .site-header__search-close {
     flex: 0 0 40px;
     width: 40px;
     height: 40px;
@@ -1042,28 +1039,25 @@
     cursor: pointer;
 }
 
-/* Responsive trên điện thoại */
+/* Giao diện đáp ứng trên thiết bị di động */
 @media (max-width: 600px) {
     .auth-layout .site-header__search-form {
         gap: 8px;
     }
 
-    .auth-layout .site-header__search-form
-    .site-header__search-input {
+    .auth-layout .site-header__search-form .site-header__search-input {
         height: 42px;
         padding: 0 12px;
         font-size: 14px;
     }
 
-    .auth-layout .site-header__search-form
-    .site-header__search-submit {
+    .auth-layout .site-header__search-form .site-header__search-submit {
         min-width: 56px;
         height: 42px;
         padding: 0 14px;
     }
 
-    .auth-layout .site-header__search-form
-    .site-header__search-close {
+    .auth-layout .site-header__search-form .site-header__search-close {
         flex-basis: 32px;
         width: 32px;
     }

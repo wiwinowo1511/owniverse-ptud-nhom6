@@ -1,9 +1,11 @@
+/* Trang cộng đồng nghệ sĩ */
 .artist-community-page {
   width: 100%;
   padding-top: 16px;
   padding-bottom: 64px;
 }
 
+/* Hồ sơ cộng đồng */
 .community-profile {
   position: relative;
   margin-bottom: 18px;
@@ -122,6 +124,7 @@
   color: var(--bg-black, #0B0B0F);
 }
 
+/* Điều hướng giữa các tab cộng đồng */
 .community-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -166,6 +169,7 @@
   display: none;
 }
 
+/* Tab cửa hàng của cộng đồng */
 .shop-panel {
   padding: 0 12px;
 }
@@ -538,6 +542,7 @@
   margin-top: 16px;
 }
 
+/* Bố cục bài đăng và thanh bên */
 .community-content-layout {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(220px, 0.92fr);
@@ -738,6 +743,7 @@
   display: none;
 }
 
+/* Danh sách bài đăng cộng đồng */
 .community-post-list {
   display: grid;
   gap: 14px;
@@ -974,6 +980,7 @@
   overflow-wrap: anywhere;
 }
 
+/* Thanh thông tin và thông báo cộng đồng */
 .community-sidebar {
   display: grid;
   gap: 12px;
@@ -1146,6 +1153,7 @@
   transform: scale(1.05);
 }
 
+/* Trạng thái không tìm thấy cộng đồng */
 .community-not-found {
   max-width: 680px;
   margin: 48px auto;
@@ -1564,7 +1572,7 @@
 }
 
 /* ===================================================
-   OWNIVERSE - ARTIST COMMUNITY REDESIGN
+   Thiết kế lại trang cộng đồng nghệ sĩ
    =================================================== */
 
 .artist-community-page {
@@ -1576,7 +1584,7 @@
   padding-bottom: 65px;
 }
 
-/* HERO */
+/* Khu vực ảnh bìa và hồ sơ */
 
 .artist-community-page .community-profile {
   position: relative;
@@ -1660,7 +1668,7 @@
   font-weight: 600;
 }
 
-/* JOIN BUTTON */
+/* Nút tham gia cộng đồng */
 
 .artist-community-page .community-join-button {
   display: inline-flex;
@@ -1694,7 +1702,7 @@
   cursor: wait;
 }
 
-/* NAVIGATION TABS */
+/* Thanh điều hướng tab */
 
 .artist-community-page .community-tabs {
   display: grid;
@@ -1745,7 +1753,7 @@
   border-color: transparent;
 }
 
-/* FAN & ARTIST FEED */
+/* Bảng tin người hâm mộ và nghệ sĩ */
 
 .artist-community-page #panel-fan,
 .artist-community-page #panel-artist {
@@ -1780,7 +1788,7 @@
   font-size: 12px;
 }
 
-/* POST COMPOSER */
+/* Khu vực tạo bài đăng */
 
 .artist-community-page .fan-composer {
   background: #fff;
@@ -1844,7 +1852,7 @@
   background: #E5DBFF;
 }
 
-/* POST CARD */
+/* Thẻ bài đăng */
 
 .artist-community-page .community-post-list {
   display: grid;
@@ -1936,7 +1944,7 @@
   cursor: not-allowed;
 }
 
-/* SIDEBAR */
+/* Thanh bên cộng đồng */
 
 .artist-community-page .community-sidebar {
   display: grid;
@@ -2009,7 +2017,7 @@
   color: #7952b8;
 }
 
-/* SHOP */
+/* Cửa hàng cộng đồng */
 
 .artist-community-page .shop-heading {
   padding: 24px;
@@ -2089,7 +2097,7 @@
   display: none !important;
 }
 
-/* RESPONSIVE */
+/* Điều chỉnh giao diện đáp ứng */
 
 @media (max-width: 900px) {
   .artist-community-page .community-content-layout {
@@ -2174,7 +2182,7 @@
   fill: none;
 }
 
-/* OWNIVERSE - FULL WIDTH COMMUNITY BANNER */
+/* Ảnh bìa cộng đồng toàn chiều rộng */
 
 .artist-community-page .community-cover {
   position: relative;
@@ -2213,7 +2221,7 @@
   z-index: 2;
 }
 
-/* Responsive */
+/* Điều chỉnh giao diện khu vực hồ sơ */
 
 @media (max-width: 768px) {
   .artist-community-page .community-cover {
@@ -2227,19 +2235,16 @@
 }
 
 /* ===================================================
-   OWNIVERSE - SOCIAL POST ACTIONS
+   Hành động tương tác với bài đăng
    =================================================== */
 
 .artist-community-page .community-post-actions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-
   align-items: stretch;
   gap: 8px;
-
   margin-top: 16px;
   padding-top: 13px;
-
   border-top: 1px solid #E5E7EB;
 }
 
@@ -2247,47 +2252,36 @@
   display: flex;
   align-items: center;
   justify-content: center;
-
   gap: 7px;
   width: 100%;
   min-width: 0;
   min-height: 43px;
-
   padding: 10px 6px;
   box-sizing: border-box;
-
   background: transparent;
   border: 1px solid transparent;
   border-radius: 10px;
-
   color: #756b81;
-
   font-family: "Inter", sans-serif;
   font-size: 13px;
   font-weight: 500;
-
   cursor: pointer;
-
   transition:
     background .2s ease,
     color .2s ease;
 }
 
-/* SVG ICONS */
+/* Biểu tượng hành động */
 
 .artist-community-page .post-action svg {
   display: block;
-
   width: 21px;
   height: 21px;
-
   flex: 0 0 21px;
-
   stroke: currentColor;
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
-
   fill: none;
 }
 
@@ -2300,14 +2294,14 @@
   color: inherit;
 }
 
-/* HOVER */
+/* Trạng thái khi di chuột */
 
 .artist-community-page .post-action:not(:disabled):hover {
   background: #F0E9FF;
   color: #7952B8;
 }
 
-/* LIKED STATE */
+/* Trạng thái đã thích */
 
 .artist-community-page .post-action.is-liked,
 .artist-community-page .post-action[aria-pressed="true"] {
@@ -2321,21 +2315,21 @@
   stroke: #7952B8;
 }
 
-/* DISABLED */
+/* Trạng thái nút vô hiệu hóa */
 
 .artist-community-page .post-action:disabled {
   opacity: .5;
   cursor: not-allowed;
 }
 
-/* KEYBOARD FOCUS */
+/* Trạng thái tập trung bàn phím */
 
 .artist-community-page .post-action:focus-visible {
   outline: 2px solid #A78BFA;
   outline-offset: 2px;
 }
 
-/* COMMENT INPUT */
+/* Khu vực nhập bình luận */
 
 .artist-community-page .post-comment-form {
   display: flex;
@@ -2346,12 +2340,9 @@
 .artist-community-page .post-comment-form input {
   flex: 1;
   min-width: 0;
-
   padding: 12px 16px;
-
   border: 1px solid #E5E7EB;
   border-radius: 30px;
-
   background: #F8F6FC;
   font: 400 13px "Inter", sans-serif;
 }
@@ -2363,18 +2354,15 @@
 
 .artist-community-page .post-comment-form button {
   padding: 10px 20px;
-
   border: 0;
   border-radius: 30px;
-
   background: #A78BFA;
   color: #0B0B0F;
   font-weight: 600;
-
   cursor: pointer;
 }
 
-/* MOBILE */
+/* Điều chỉnh hành động trên thiết bị di động */
 
 @media (max-width: 600px) {
 
@@ -2404,17 +2392,12 @@
 
 .artist-community-page img.community-post-media {
   display: block;
-
   width: 100%;
   height: auto;
   max-height: none;
-
   aspect-ratio: auto;
-
   object-fit: contain;
-
   margin: 16px 0 0;
-
   background: transparent;
   border-radius: 12px;
 }
@@ -2426,7 +2409,7 @@
   background: #0B0B0F;
 }
 
-/* Breadcrumb */
+/* Đường dẫn điều hướng */
 .breadcrumb {
   margin-bottom: 16px;
   font-size: 13px;
@@ -2464,7 +2447,7 @@
   font-weight: 500;
 }
 
-/* Preserve multiline community rules from the shared content. */
+/* Giữ nguyên quy tắc hiển thị nội dung cộng đồng nhiều dòng được chia sẻ. */
 #fan-community-about {
   white-space: pre-wrap;
 }
