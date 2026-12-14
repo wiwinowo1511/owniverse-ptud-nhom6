@@ -127,8 +127,13 @@
   }
 
   function renderPost(post) {
-    const card = document.createElement("article");
+    const postId = valueOf(post, "postId");
+    const card = document.createElement(postId ? "a" : "article");
     card.className = "artist-panel-post-card";
+    if (postId) {
+      card.href = "community.html?section=Artist&post=" + encodeURIComponent(postId);
+      card.setAttribute("aria-label", "Mở bài viết nghệ sĩ");
+    }
     const mediaWrap = document.createElement("div");
     mediaWrap.className = "artist-panel-post-media";
     const media = Array.isArray(valueOf(post, "media")) ? valueOf(post, "media") : [];
