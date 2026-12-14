@@ -1,7 +1,7 @@
 using Dapper;
 using Npgsql;
 
-public sealed class OrderRepository(string connectionString)
+public sealed class OrderRepository(string connectionString, OrderMailOptions? mailOptions = null)
 {
 
     private sealed class CustomerOrderItemRow
@@ -879,6 +879,7 @@ public sealed class OrderRepository(string connectionString)
                 Items = orderItems,
             };
 
+            await OrderMailWorker.QueueAsync(transaction, order, paymentMethod, mailOptions, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return OrderCreationResult.Created(order, stockRows.ToDictionary(row => row.VariantId, row => row.Stock));
         }
@@ -918,7 +919,7 @@ public sealed class OrderRepository(string connectionString)
         string note,
         string? couponCode,
         CancellationToken cancellationToken = default,
-        IReadOnlyCollection<CouponValidationItem>? items = null)
+        IReadOnlyCollection<CouponValidationItem>? items = null, string? paymentMethod = null)
     {
         if (!string.IsNullOrWhiteSpace(couponCode) && couponCode.Trim().Length > 30)
             return OrderCreationResult.Invalid("Mã giảm giá không hợp lệ.", StatusCodes.Status400BadRequest);
@@ -1166,6 +1167,7 @@ public sealed class OrderRepository(string connectionString)
                 Items = orderItems,
             };
 
+            await OrderMailWorker.QueueAsync(transaction, order, paymentMethod, mailOptions, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return OrderCreationResult.Created(order, stockRows.ToDictionary(row => row.VariantId, row => row.Stock));
         }

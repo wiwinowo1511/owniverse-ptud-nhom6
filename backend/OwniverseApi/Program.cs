@@ -68,6 +68,16 @@ builder.Services.AddHttpClient<GhnService>(client =>
     client.Timeout = TimeSpan.FromSeconds(20);
 });
 builder.Services.AddSingleton<GmailService>();
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+var mailEnabled = builder.Configuration.GetValue<bool>("OrderMail:Enabled");
+var testMailbox = builder.Configuration["OrderMail:TestEmail"]?.Trim();
+if (mailEnabled && !builder.Environment.IsProduction() && string.IsNullOrWhiteSpace(testMailbox))
+    throw new InvalidOperationException("Set OrderMail:TestEmail before enabling order emails in development.");
+var orderMailOptions = new OrderMailOptions(mailEnabled,
+    string.IsNullOrWhiteSpace(testMailbox) ? null : testMailbox);
+builder.Services.AddSingleton(orderMailOptions);
+builder.Services.AddSingleton(new OrderRepository(connectionString, orderMailOptions));
+if (mailEnabled) builder.Services.AddHostedService<OrderMailWorker>();
 builder.Services.AddSingleton<EmailVerificationService>();
 builder.Services.AddSingleton<EmailVerificationRepository>(serviceProvider =>
     new EmailVerificationRepository(
@@ -94,7 +104,7 @@ var userRepository = new UserRepository(connectionString);
 var wishlistRepository = new WishlistRepository(connectionString);
 var addressRepository = new AddressRepository(connectionString);
 var communityRepository = new CommunityRepository(connectionString);
-var orderRepository = new OrderRepository(connectionString);
+var orderRepository = app.Services.GetRequiredService<OrderRepository>();
 var shippingRepository =
     new ShippingRepository(connectionString);
 var newsRepository = new NewsRepository(connectionString);
@@ -3242,7 +3252,7 @@ async Task<IResult> CreateStandardOrderAsync(HttpContext ctx, CreateOrderRequest
 
     var user = GetCurrentUser(ctx)!;
     var result = await orderRepository.CreateOrderFromCartAsync(
-        user.Id, receiverName, receiverPhone, shippingAddress, note, req.CouponCode, ctx.RequestAborted, req.Items);
+        user.Id, receiverName, receiverPhone, shippingAddress, note, req.CouponCode, ctx.RequestAborted, req.Items, req.PaymentMethod);
     if (!result.Success || result.Order is null)
         return Results.Json(
             new { message = result.Message },
@@ -3407,6 +3417,26 @@ app.MapPost("/api/orders",
 // Danh sách đơn của người dùng hiện tại
 
 // Danh sách đơn hàng lấy trực tiếp từ PostgreSQL
+app.MapGet("/api/orders/{id:int:min(1)}/invoice", async Task<IResult> (HttpContext ctx, int id) =>
+{
+    if (CheckRole(ctx, Roles.Customer) is { } denied) return denied;
+    var uid = GetCurrentUser(ctx)!.Id;
+    var order = (await orderRepository.GetCustomerOrdersAsync(uid, id, ctx.RequestAborted)).SingleOrDefault();
+    if (order is null) return Results.NotFound();
+    string? method = null;
+    if (mailEnabled)
+    {
+        await using var conn = new Npgsql.NpgsqlConnection(connectionString);
+        await conn.OpenAsync(ctx.RequestAborted);
+        await using var cmd = new Npgsql.NpgsqlCommand(
+            "SELECT method FROM public.order_confirmation_mail WHERE orderid=@id", conn);
+        cmd.Parameters.AddWithValue("id", id);
+        method = await cmd.ExecuteScalarAsync(ctx.RequestAborted) as string;
+    }
+    ctx.Response.Headers.CacheControl = "private, no-store";
+    return Results.File(InvoiceService.Generate(order, method), "application/pdf", $"OWNIVERSE-{id}.pdf");
+});
+
 app.MapGet("/api/orders",
     async Task<IResult> (HttpContext ctx) =>
 {
