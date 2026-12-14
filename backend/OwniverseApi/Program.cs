@@ -89,9 +89,18 @@ builder.Services.AddSingleton<EmailVerificationRepository>(serviceProvider =>
         serviceProvider.GetRequiredService<EmailVerificationService>()
     )
 );
+var supportEnabled = builder.Configuration.GetValue<bool>("Support:Enabled");
+if (supportEnabled) builder.Services.AddHostedService<SupportMailWorker>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
+    options.AddPolicy("contact", (HttpContext ctx) =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(5), PermitLimit = 10, QueueLimit = 0
+            }));
     options.AddPolicy("otp", (HttpContext ctx) =>
         System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
             ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -115,6 +124,10 @@ var newsRepository = new NewsRepository(connectionString);
 app.UseCors("FrontendPreview");
 app.UseStaticFiles();
 app.UseRateLimiter();
+if (supportEnabled)
+    app.MapPost("/api/contact", SupportApi.Submit)
+        .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(32768))
+        .RequireRateLimiting("contact");
 
 // =====================================================
 // 1. DỮ LIỆU NẠP TỪ POSTGRESQL

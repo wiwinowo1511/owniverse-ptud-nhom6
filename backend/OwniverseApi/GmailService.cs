@@ -58,12 +58,14 @@ public sealed class GmailService : IDisposable
         string plainText,
         byte[]? pdf = null,
         string fileName = "DonHang.pdf",
-        CancellationToken ct = default)
+        CancellationToken ct = default, string? replyTo = null)
     {
         var email = new MimeMessage();
 
         email.From.Add(new MailboxAddress(_senderName, _sender));
         email.To.Add(MailboxAddress.Parse(to));
+        if (!string.IsNullOrWhiteSpace(replyTo))
+            email.ReplyTo.Add(MailboxAddress.Parse(replyTo));
         email.Subject = subject;
 
         var body = new BodyBuilder
