@@ -1,3 +1,4 @@
+/* Khung trang câu hỏi thường gặp */
 .faq-page {
   padding: 28px 0 72px;
   background: var(--pure-white, #fff);
@@ -8,6 +9,7 @@
   margin: 0 auto;
 }
 
+/* Đường dẫn điều hướng trang FAQ */
 .faq-breadcrumb {
   margin-bottom: 30px;
   color: var(--text-muted, #626273);
@@ -24,7 +26,7 @@
   list-style: none;
 }
 
-.faq-breadcrumb li + li::before {
+.faq-breadcrumb li+li::before {
   content: "›";
   margin-right: 10px;
   color: #9a9aa3;
@@ -34,6 +36,7 @@
   color: var(--brand-purple-hover, #9370f0);
 }
 
+/* Tiêu đề giới thiệu trang FAQ */
 .faq-intro {
   margin: 0 auto 42px;
   text-align: center;
@@ -56,18 +59,20 @@
   text-transform: uppercase;
 }
 
-.faq-intro > p:last-child {
+.faq-intro>p:last-child {
   color: var(--text-secondary, #4b4b5a);
   font-size: 1.02rem;
   line-height: 1.7;
 }
 
+/* Bố cục hai cột danh mục câu hỏi */
 .faq-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(24px, 4vw, 56px);
 }
 
+/* Nhóm câu hỏi theo từng cột */
 .faq-column {
   display: flex;
   flex-direction: column;
@@ -75,6 +80,7 @@
   min-width: 0;
 }
 
+/* Tiêu đề từng danh mục FAQ */
 .faq-category h2 {
   padding-bottom: 13px;
   margin-bottom: 14px;
@@ -86,11 +92,13 @@
   text-transform: uppercase;
 }
 
+/* Danh sách câu hỏi trong danh mục */
 .faq-list {
   display: grid;
   gap: 10px;
 }
 
+/* Thẻ câu hỏi có thể mở hoặc đóng */
 .faq-item {
   overflow: hidden;
   border: 1px solid var(--border-gray, #e5e7eb);
@@ -124,6 +132,7 @@
   display: none;
 }
 
+/* Biểu tượng dấu cộng trừ của câu hỏi */
 .faq-item__icon {
   position: relative;
   display: grid;
@@ -162,6 +171,7 @@
   line-height: 1.7;
 }
 
+/* Trạng thái tập trung bàn phím trong FAQ */
 .faq-item summary:focus-visible,
 .faq-breadcrumb a:focus-visible,
 .faq-contact a:focus-visible {
@@ -169,6 +179,7 @@
   outline-offset: 3px;
 }
 
+/* Khu vực liên hệ hỗ trợ thêm */
 .faq-contact {
   display: flex;
   gap: 24px;
@@ -234,6 +245,7 @@
   transform: translateY(-1px);
 }
 
+/* Điều chỉnh bố cục FAQ trên máy tính bảng */
 @media (max-width: 760px) {
   .faq-container {
     width: min(100% - 32px, 620px);
@@ -260,6 +272,7 @@
   }
 }
 
+/* Điều chỉnh khoảng cách FAQ trên thiết bị di động nhỏ */
 @media (max-width: 420px) {
   .faq-container {
     width: min(100% - 24px, 620px);

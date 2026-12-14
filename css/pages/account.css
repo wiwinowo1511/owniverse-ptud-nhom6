@@ -1,6 +1,6 @@
-/* OWNIVERSE | Customer account stylesheet
-   Consolidated from supplied account.css; existing component hooks preserved.
-*/
+/* OWNIVERSE | Biểu mẫu kiểu dáng trang tài khoản khách hàng */
+
+/* Cuộn trang và lề bố cục tài khoản */
 
 body {
   overflow-x: clip;
@@ -742,7 +742,7 @@ body {
 }
 
 /* ==========================================
-   OWNIVERSE - CUSTOMER ACCOUNT REDESIGN
+   Thiết kế lại trang tài khoản khách hàng
    ========================================== */
 
 .account-page {
@@ -856,7 +856,7 @@ body {
   border-radius: 30px;
 }
 
-/* Sidebar */
+/* Thanh điều hướng tài khoản */
 
 .account-layout {
   grid-template-columns: 250px minmax(0, 1fr);
@@ -1150,9 +1150,9 @@ body {
   line-height: 1.6;
 }
 
-/* Wishlist */
+/* Danh sách yêu thích */
 
-/* Responsive */
+/* Điều chỉnh giao diện đáp ứng */
 
 @media (max-width: 1000px) {
   .account-layout {
@@ -1245,7 +1245,7 @@ body {
 
 }
 
-/* ===== ACCOUNT WISHLIST ===== */
+/* Danh sách yêu thích của tài khoản */
 
 .account-stat-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1299,7 +1299,7 @@ body {
 }
 
 /* ==========================================
-   OWNIVERSE - ACCOUNT TAB SYSTEM
+   Hệ thống tab tài khoản
    ========================================== */
 
 .account-content [hidden] {
@@ -1362,7 +1362,7 @@ body {
   }
 }
 
-/* Sidebar */
+/* Trạng thái thanh điều hướng */
 
 .account-navigation-link.is-active {
   position: relative;
@@ -1377,7 +1377,7 @@ body {
   border-radius: 10px;
 }
 
-/* Responsive */
+/* Điều chỉnh giao diện đáp ứng */
 
 @media (max-width: 760px) {
 
@@ -1401,7 +1401,7 @@ body {
 }
 
 /* ==========================================
-   OWNIVERSE - ORDER DETAIL
+   Chi tiết đơn hàng
    ========================================== */
 
 .account-order-dialog {
@@ -1614,7 +1614,7 @@ body {
 }
 
 /* ==========================================
-   OWNIVERSE - ACCOUNT SECTION POLISH
+   Hoàn thiện các phần nội dung tài khoản
    ========================================== */
 
 .account-detail-card,
@@ -1807,7 +1807,7 @@ body {
 }
 
 /* ==========================================
-   OWNIVERSE - ACCOUNT UI REFINEMENT
+   Tinh chỉnh giao diện tài khoản
    ========================================== */
 
 .account-page,
@@ -2320,7 +2320,7 @@ body {
 }
 
 /* =====================================================
-   OWNIVERSE - ADDRESS BOOK
+   Sổ địa chỉ tài khoản
    ===================================================== */
 
 #addresses {
@@ -2781,7 +2781,7 @@ body {
 }
 
 /* =====================================================
-   OWNIVERSE - ADDRESS BOOK UI REFINEMENT
+   Tinh chỉnh giao diện sổ địa chỉ
    ===================================================== */
 
 #addresses {
@@ -2800,7 +2800,7 @@ body {
   box-sizing: border-box;
 }
 
-/* ================= HEADER ================= */
+/* Tiêu đề sổ địa chỉ */
 
 #addresses .account-address-heading {
   display: flex;
@@ -2837,7 +2837,7 @@ body {
   border-radius: 10px;
 }
 
-/* ================= ADDRESS GRID ================= */
+/* Lưới danh sách địa chỉ */
 
 #addresses #account-address-list {
   display: grid;
@@ -2848,7 +2848,7 @@ body {
   max-width: none;
 }
 
-/* ================= ADDRESS CARD ================= */
+/* Thẻ địa chỉ */
 
 #account-address-list>.address-card {
   position: relative;
@@ -2871,7 +2871,7 @@ body {
   box-shadow: 0 5px 18px rgba(62, 39, 98, .06);
 }
 
-/* ================= DEFAULT ADDRESS ================= */
+/* Địa chỉ mặc định */
 
 #account-address-list>.address-card.is-default {
   background: linear-gradient(135deg,
@@ -2927,7 +2927,7 @@ body {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-/* ================= ADDRESS INFORMATION ================= */
+/* Thông tin địa chỉ */
 
 .address-card-contact strong {
   font-size: 15px;
@@ -2949,7 +2949,7 @@ body {
   color: #554b63;
 }
 
-/* ================= ACTIONS ================= */
+/* Hành động với địa chỉ */
 
 .address-card .address-card-actions {
   margin-top: auto;
@@ -2981,7 +2981,7 @@ body {
   color: #302044;
 }
 
-/* ================= EMPTY STATE ================= */
+/* Trạng thái danh sách địa chỉ trống */
 
 #account-address-list>.address-empty {
   grid-column: 1 / -1;
@@ -3019,7 +3019,7 @@ body {
   padding: 13px 24px;
 }
 
-/* ================= STATUS MESSAGE ================= */
+/* Thông báo trạng thái địa chỉ */
 
 #addresses #account-address-status {
   width: 100%;
@@ -3033,7 +3033,7 @@ body {
   border-left-color: #c75068;
 }
 
-/* ================= RESPONSIVE ================= */
+/* Điều chỉnh địa chỉ theo kích thước màn hình */
 
 @media (max-width: 1100px) {
   #addresses #account-address-list {
@@ -3083,7 +3083,7 @@ body {
 }
 
 /* =====================================================
-   OWNIVERSE - MY COMMUNITIES
+   Cộng đồng của tài khoản
    ===================================================== */
 
 #communities {
@@ -3478,7 +3478,7 @@ body {
 }
 
 /* =====================================================
-   OWNIVERSE - ACCOUNT OVERVIEW
+   Tổng quan tài khoản
    ===================================================== */
 
 .account-content:not([data-active-tab="overview"]) .overview-only {
@@ -3606,10 +3606,7 @@ body {
   color: #0B0B0F;
 }
 
-.account-content[data-active-tab="overview"] #account-orders-body>tr:nth-child(n
-
-  /**/
-  +4) {
+.account-content[data-active-tab="overview"] #account-orders-body>tr:nth-child(n+4) {
   display: none !important;
 }
 
@@ -3921,17 +3918,14 @@ body {
   margin-top: 14px;
 }
 
-.account-content[data-active-tab="overview"] #account-wishlist-list>.account-wishlist-item:nth-child(n
-
-  /**/
-  +4) {
+.account-content[data-active-tab="overview"] #account-wishlist-list>.account-wishlist-item:nth-child(n+4) {
   display: none !important;
 }
 
-/* Responsive */
+/* Điều chỉnh tổng quan theo kích thước màn hình */
 
 /* ==================================================
-   OWNIVERSE - COSMIC PREMIUM ACCOUNT
+   Giao diện cao cấp tài khoản khách hàng
    ================================================== */
 
 .account-page:not(.artist-account-page) .account-profile-card {
@@ -4394,7 +4388,7 @@ body {
 }
 
 /* ==================================================
-   OWNIVERSE - COSMIC COLLECTION & ORDERS
+   Giao diện tổng quan đơn hàng và sản phẩm yêu thích
    ================================================== */
 
 .account-content[data-active-tab="overview"] #orders,
@@ -4414,7 +4408,7 @@ body {
 }
 
 /* ==================================================
-   COSMIC HEADER
+   Tiêu đề vùng tổng quan
    ================================================== */
 
 .account-content[data-active-tab="overview"] #orders .account-card-heading,
@@ -4521,7 +4515,7 @@ body {
 }
 
 /* ==================================================
-   ORDER EMPTY STATE
+   Trạng thái đơn hàng trống
    ================================================== */
 
 .account-content[data-active-tab="overview"] #account-orders-empty:not([hidden]) {
@@ -4591,7 +4585,7 @@ body {
 }
 
 /* ==================================================
-   PREMIUM PRODUCT COLLECTION
+   Bộ sưu tập sản phẩm yêu thích
    ================================================== */
 
 .account-content[data-active-tab="overview"] #account-wishlist-list {
@@ -4668,7 +4662,7 @@ body {
 }
 
 /* ==================================================
-   RESPONSIVE
+   Điều chỉnh giao diện khu vực tổng quan
    ================================================== */
 
 @media (max-width: 1000px) {
@@ -4718,7 +4712,7 @@ body {
 }
 
 /* =====================================================
-   ORDER HISTORY - DETAIL TAB
+   Lịch sử đơn hàng - Thẻ chi tiết
    ===================================================== */
 
 .account-content[data-active-tab="orders"] #account-orders-empty:not([hidden]) {
@@ -4768,7 +4762,7 @@ body {
 }
 
 /* =====================================================
-   WISHLIST - DETAIL TAB
+   Danh sách yêu thích - Thẻ chi tiết
    ===================================================== */
 
 .account-content[data-active-tab="wishlist"] #account-wishlist-list {
@@ -4867,7 +4861,7 @@ body {
 }
 
 /* =====================================================
-   FANDOM MEMBERSHIP CARD - LAVENDER EDITION
+   Thẻ thành viên fandom - Phiên bản màu oải hương
    ===================================================== */
 
 #communities .my-community-card {
@@ -4994,9 +4988,9 @@ body {
 }
 
 /* =====================================================
-   CUSTOMER ACCOUNT - FINAL COMPONENT LAYOUT
+   Bố cục thành phần cuối của tài khoản khách hàng
    ===================================================== */
-/* Scope to customer account; do not change artist account styles. */
+/* Chỉ áp dụng cho tài khoản khách hàng, không thay đổi kiểu tài khoản nghệ sĩ. */
 .account-content[data-active-tab] :is(#personal-info, #orders, #wishlist, #addresses, #security, #communities) {
   --detail-padding: 28px;
   display: block;
@@ -5132,7 +5126,7 @@ body {
   border-color: #e5dbff;
 }
 
-/* PROFILE: explicit grid placement prevents old dl rules from wrapping values. */
+/* Hồ sơ: đặt vị trí lưới rõ ràng để giá trị không bị xuống dòng. */
 #personal-info .account-info-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -5239,7 +5233,7 @@ body {
   color: #0b0b0f;
 }
 
-/* SECURITY */
+/* Bảo mật tài khoản */
 #security .security-password-panel {
   display: flex;
   align-items: center;
@@ -5390,7 +5384,7 @@ body {
   font-weight: 700;
 }
 
-/* Wishlist remains vertical and left-aligned in both modes. */
+/* Danh sách yêu thích vẫn xếp dọc và căn trái trong cả hai chế độ. */
 .account-content[data-active-tab] #account-wishlist-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -5434,14 +5428,14 @@ body {
   padding-top: 12px;
 }
 
-/* The hidden attribute always wins over component display declarations. */
+/* Thuộc tính ẩn luôn ưu tiên hơn khai báo hiển thị của thành phần. */
 .account-content [hidden],
 .account-content:not([data-active-tab="overview"]) .overview-only,
 .account-content[data-active-tab="overview"] .detail-only {
   display: none !important;
 }
 
-/* Final responsive rules for customer-specific components. */
+/* Quy tắc đáp ứng cuối cho các thành phần dành riêng của tài khoản khách hàng. */
 @media (max-width: 1000px) {
   .account-content[data-active-tab] #account-wishlist-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5552,77 +5546,79 @@ body {
 }
 
 /* =====================================
-   GHN ORDER TRACKING
+   Theo dõi đơn hàng GHN
    ===================================== */
 
 .ghn-tracking-status {
-    padding: 18px;
-    margin: 16px 0;
-    border: 1px solid rgba(34, 160, 107, 0.4);
-    border-radius: 8px;
-    background: rgba(34, 160, 107, 0.08);
+  padding: 18px;
+  margin: 16px 0;
+  border: 1px solid rgba(34, 160, 107, 0.4);
+  border-radius: 8px;
+  background: rgba(34, 160, 107, 0.08);
 }
 
 .ghn-tracking-status p {
-    font-size: 11px;
-    letter-spacing: 1px;
-    margin: 0 0 8px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  margin: 0 0 8px;
 }
 
 .ghn-tracking-status strong {
-    display: block;
-    color: #22a06b;
-    font-size: 18px;
-    margin-bottom: 8px;
+  display: block;
+  color: #22a06b;
+  font-size: 18px;
+  margin-bottom: 8px;
 }
 
 .ghn-tracking-status small {
-    display: block;
-    font-size: 12px;
-    opacity: 0.8;
-    line-height: 1.5;
+  display: block;
+  font-size: 12px;
+  opacity: 0.8;
+  line-height: 1.5;
 }
 
 .ghn-tracking-timeline {
-    list-style: none;
-    padding: 0 0 0 12px;
-    margin: 18px 0;
+  list-style: none;
+  padding: 0 0 0 12px;
+  margin: 18px 0;
 }
 
 .ghn-tracking-event {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 0 0 24px 22px;
-    border-left: 2px solid rgba(128, 128, 128, 0.3);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 24px 22px;
+  border-left: 2px solid rgba(128, 128, 128, 0.3);
 }
 
 .ghn-tracking-event::before {
-    content: "";
-    position: absolute;
-    left: -6px;
-    top: 3px;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: #22a06b;
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #22a06b;
 }
 
 .ghn-tracking-event strong {
-    font-size: 14px;
-    line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .ghn-tracking-event small {
-    font-size: 12px;
-    opacity: 0.7;
+  font-size: 12px;
+  opacity: 0.7;
 }
 
 .ghn-tracking-event:last-child {
-    padding-bottom: 0;
-    border-left-color: transparent;
+  padding-bottom: 0;
+  border-left-color: transparent;
 }
+
+/* Giới hạn lề trang tài khoản khách hàng */
 main.account-page.container:not(.artist-account-page) {
   max-width: none;
   padding-inline: clamp(16px, 4vw, 72px);

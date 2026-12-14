@@ -1,4 +1,4 @@
-/* Header About */
+/* Header của trang giới thiệu */
 .page-about .site-header {
   background: var(--bg-black);
   border-bottom-color: #ffffff24;
@@ -433,6 +433,7 @@
   }
 }
 
+/* Desktop: bố cục câu chuyện theo ba hàng */
 @media (min-width: 1024px) {
   .about-story__grid {
     grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);

@@ -1,6 +1,6 @@
-/* Owniverse – Chi tiết đơn hàng (galaxy).
-   Nạp sau account.css. Scope toàn bộ trong #order-detail-dialog.od-dialog.
-   Dữ liệu/thao tác thật giữ nguyên từ account.js (renderAccountOrderDetail). */
+/* Giao diện chi tiết đơn hàng galaxy của Owniverse.
+   Được nạp sau account.css và giới hạn trong #order-detail-dialog.od-dialog.
+   Dữ liệu và thao tác được giữ nguyên trong account.js. */
 
 #order-detail-dialog.od-dialog {
   --od-ink: #f3f0ff;
@@ -30,6 +30,7 @@
   color: var(--od-ink);
   font-family: var(--od-font);
 }
+
 #order-detail-dialog.od-dialog::backdrop {
   background:
     radial-gradient(60vw 60vw at 10% 0%, rgba(109, 40, 217, .35), transparent 60%),
@@ -37,12 +38,14 @@
     rgba(5, 3, 20, .7);
   backdrop-filter: blur(6px);
 }
+
 #order-detail-dialog.od-dialog .account-dialog-form {
   display: flex;
   flex-direction: column;
   max-height: 92dvh;
   min-height: 0;
 }
+
 #order-detail-dialog.od-dialog .account-dialog-heading {
   display: flex;
   align-items: flex-start;
@@ -50,6 +53,7 @@
   gap: 16px;
   padding: 20px 28px 0;
 }
+
 #order-detail-dialog.od-dialog .account-eyebrow {
   font-size: 12px;
   letter-spacing: .2em;
@@ -57,12 +61,14 @@
   font-weight: 700;
   margin: 0 0 6px;
 }
+
 #order-detail-dialog.od-dialog #order-detail-title {
   margin: 0;
   font-size: 22px;
   font-weight: 800;
   color: var(--od-ink);
 }
+
 #order-detail-dialog.od-dialog .account-dialog-close {
   width: 38px;
   height: 38px;
@@ -78,10 +84,12 @@
   place-items: center;
   transition: .2s;
 }
+
 #order-detail-dialog.od-dialog .account-dialog-close:hover {
   background: rgba(251, 113, 133, .3);
   transform: rotate(90deg);
 }
+
 #order-detail-dialog.od-dialog #order-detail-content {
   overflow-y: auto;
   min-height: 0;
@@ -90,12 +98,14 @@
   scrollbar-color: rgba(167, 139, 250, .5) transparent;
   overscroll-behavior: contain;
 }
+
 #order-detail-dialog.od-dialog .account-dialog-actions {
   display: flex;
   justify-content: flex-end;
   padding: 10px 28px 20px;
   margin: 0;
 }
+
 #order-detail-dialog.od-dialog .account-dialog-actions .account-button {
   border-radius: 12px;
   border: 1px solid var(--od-line);
@@ -106,9 +116,12 @@
   cursor: pointer;
   transition: .2s;
 }
-#order-detail-dialog.od-dialog .account-dialog-actions .account-button:hover { background: rgba(139, 92, 246, .4); }
 
-/* ---------- Hero: mã đơn + chip trạng thái + tổng ---------- */
+#order-detail-dialog.od-dialog .account-dialog-actions .account-button:hover {
+  background: rgba(139, 92, 246, .4);
+}
+
+/* Hero hiển thị mã đơn, trạng thái và tổng tiền */
 #order-detail-dialog.od-dialog .od-hero {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -119,7 +132,12 @@
   background: linear-gradient(120deg, rgba(139, 92, 246, .32), rgba(232, 121, 249, .12));
   border: 1px solid var(--od-line);
 }
-#order-detail-dialog.od-dialog .od-lbl { font-size: 12.5px; color: var(--od-mute); }
+
+#order-detail-dialog.od-dialog .od-lbl {
+  font-size: 12.5px;
+  color: var(--od-mute);
+}
+
 #order-detail-dialog.od-dialog .od-code {
   display: flex;
   align-items: center;
@@ -127,6 +145,7 @@
   flex-wrap: wrap;
   margin: 2px 0 10px;
 }
+
 #order-detail-dialog.od-dialog .od-code b {
   font-size: clamp(20px, 3.2vw, 30px);
   font-weight: 800;
@@ -137,7 +156,14 @@
   background-clip: text;
   color: transparent;
 }
-#order-detail-dialog.od-dialog .od-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+#order-detail-dialog.od-dialog .od-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
 #order-detail-dialog.od-dialog .od-chip {
   display: inline-flex;
   align-items: center;
@@ -150,23 +176,36 @@
   border: 1px solid var(--od-line);
   color: var(--od-ink);
 }
+
 #order-detail-dialog.od-dialog .od-chip .d {
-  width: 7px; height: 7px; border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
   background: currentColor;
   box-shadow: 0 0 8px currentColor;
 }
+
 #order-detail-dialog.od-dialog .od-chip.ok {
   background: rgba(52, 211, 153, .16);
   border-color: rgba(52, 211, 153, .45);
   color: var(--od-ok);
 }
+
 #order-detail-dialog.od-dialog .od-chip.bad {
   background: rgba(251, 113, 133, .16);
   border-color: rgba(251, 113, 133, .5);
   color: #fb7185;
 }
-#order-detail-dialog.od-dialog .od-date { color: var(--od-mute); font-size: 13px; }
-#order-detail-dialog.od-dialog .od-tot { text-align: right; }
+
+#order-detail-dialog.od-dialog .od-date {
+  color: var(--od-mute);
+  font-size: 13px;
+}
+
+#order-detail-dialog.od-dialog .od-tot {
+  text-align: right;
+}
+
 #order-detail-dialog.od-dialog .od-tot b {
   display: block;
   font-size: clamp(28px, 4vw, 40px);
@@ -178,7 +217,9 @@
 
 /* Nút sao chép (mã đơn / mã vận đơn) */
 #order-detail-dialog.od-dialog .od-cp {
-  width: 32px; height: 32px; flex: none;
+  width: 32px;
+  height: 32px;
+  flex: none;
   display: inline-grid;
   place-items: center;
   border-radius: 10px;
@@ -191,9 +232,25 @@
   overflow: hidden;
   padding: 0;
 }
-#order-detail-dialog.od-dialog .od-cp:hover { background: rgba(139, 92, 246, .45); }
-#order-detail-dialog.od-dialog .od-cp:active { transform: scale(.9); }
-#order-detail-dialog.od-dialog .od-cp svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+#order-detail-dialog.od-dialog .od-cp:hover {
+  background: rgba(139, 92, 246, .45);
+}
+
+#order-detail-dialog.od-dialog .od-cp:active {
+  transform: scale(.9);
+}
+
+#order-detail-dialog.od-dialog .od-cp svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 #order-detail-dialog.od-dialog .od-cp .t {
   position: absolute;
   stroke: var(--od-ok);
@@ -201,12 +258,28 @@
   stroke-dashoffset: 24;
   opacity: 0;
 }
-#order-detail-dialog.od-dialog .od-cp.ok { border-color: var(--od-ok); background: rgba(52, 211, 153, .15); }
-#order-detail-dialog.od-dialog .od-cp.ok .c { opacity: 0; }
-#order-detail-dialog.od-dialog .od-cp.ok .t { opacity: 1; animation: od-dw .4s forwards; }
-@keyframes od-dw { to { stroke-dashoffset: 0; } }
 
-/* ---------- Card + tiến trình 5 bước ---------- */
+#order-detail-dialog.od-dialog .od-cp.ok {
+  border-color: var(--od-ok);
+  background: rgba(52, 211, 153, .15);
+}
+
+#order-detail-dialog.od-dialog .od-cp.ok .c {
+  opacity: 0;
+}
+
+#order-detail-dialog.od-dialog .od-cp.ok .t {
+  opacity: 1;
+  animation: od-dw .4s forwards;
+}
+
+@keyframes od-dw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Thẻ hiển thị tiến trình đơn hàng năm bước */
 #order-detail-dialog.od-dialog .od-card {
   border-radius: 20px;
   border: 1px solid var(--od-line);
@@ -214,6 +287,7 @@
   padding: 20px 22px;
   margin-top: 18px;
 }
+
 #order-detail-dialog.od-dialog .od-card h3 {
   margin: 0 0 12px;
   font-size: 16px;
@@ -223,15 +297,22 @@
   gap: 10px;
   color: var(--od-ink);
 }
+
 #order-detail-dialog.od-dialog .od-ic {
-  width: 18px; height: 18px; flex: none;
+  width: 18px;
+  height: 18px;
+  flex: none;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-#order-detail-dialog.od-dialog .od-card h3 .od-ic { color: #c4b5fd; }
+
+#order-detail-dialog.od-dialog .od-card h3 .od-ic {
+  color: #c4b5fd;
+}
+
 #order-detail-dialog.od-dialog .od-steps {
   list-style: none;
   margin: 6px 0 2px;
@@ -240,6 +321,7 @@
   grid-template-columns: repeat(5, 1fr);
   position: relative;
 }
+
 #order-detail-dialog.od-dialog .od-steps::before,
 #order-detail-dialog.od-dialog .od-steps::after {
   content: "";
@@ -249,13 +331,19 @@
   height: 3px;
   border-radius: 3px;
 }
-#order-detail-dialog.od-dialog .od-steps::before { width: 80%; background: rgba(255, 255, 255, .1); }
+
+#order-detail-dialog.od-dialog .od-steps::before {
+  width: 80%;
+  background: rgba(255, 255, 255, .1);
+}
+
 #order-detail-dialog.od-dialog .od-steps::after {
   width: calc(80% * var(--od-p, 0));
   background: linear-gradient(90deg, var(--od-v), var(--od-pk), var(--od-c));
   box-shadow: 0 0 12px rgba(232, 121, 249, .7);
   transition: width 1.1s cubic-bezier(.3, .8, .2, 1) .3s;
 }
+
 #order-detail-dialog.od-dialog .od-steps li {
   position: relative;
   z-index: 1;
@@ -267,8 +355,10 @@
   font-size: 13px;
   color: var(--od-mute);
 }
+
 #order-detail-dialog.od-dialog .od-steps li .n {
-  width: 36px; height: 36px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -278,23 +368,41 @@
   border: 2px solid rgba(255, 255, 255, .14);
   transition: .4s;
 }
+
 #order-detail-dialog.od-dialog .od-steps li.done .n {
   background: linear-gradient(135deg, var(--od-v), var(--od-pk));
   border-color: transparent;
   color: #fff;
 }
-#order-detail-dialog.od-dialog .od-steps li.cur { color: var(--od-ink); font-weight: 600; }
+
+#order-detail-dialog.od-dialog .od-steps li.cur {
+  color: var(--od-ink);
+  font-weight: 600;
+}
+
 #order-detail-dialog.od-dialog .od-steps li.cur .n {
   background: linear-gradient(135deg, var(--od-v), var(--od-pk));
   border-color: transparent;
   color: #fff;
   animation: od-ping 2s infinite;
 }
+
 @keyframes od-ping {
-  0% { box-shadow: 0 0 0 0 rgba(232, 121, 249, .7); }
-  70%, 100% { box-shadow: 0 0 0 12px rgba(232, 121, 249, 0); }
+  0% {
+    box-shadow: 0 0 0 0 rgba(232, 121, 249, .7);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 12px rgba(232, 121, 249, 0);
+  }
 }
-#order-detail-dialog.od-dialog .od-steps.off { opacity: .45; filter: grayscale(.6); }
+
+#order-detail-dialog.od-dialog .od-steps.off {
+  opacity: .45;
+  filter: grayscale(.6);
+}
+
 #order-detail-dialog.od-dialog .od-note {
   text-align: center;
   margin: 12px 0 0;
@@ -302,9 +410,13 @@
   font-size: 14px;
   color: #fb7185;
 }
-#order-detail-dialog.od-dialog .od-note-neutral { color: var(--od-mute); font-weight: 500; }
 
-/* ---------- Vận chuyển ---------- */
+#order-detail-dialog.od-dialog .od-note-neutral {
+  color: var(--od-mute);
+  font-weight: 500;
+}
+
+/* Thông tin vận chuyển và sự kiện giao hàng */
 #order-detail-dialog.od-dialog .od-empty {
   display: flex;
   gap: 14px;
@@ -316,15 +428,19 @@
   border-radius: 14px;
   border: 1.5px dashed var(--od-line);
 }
+
 #order-detail-dialog.od-dialog .od-empty .tr,
 #order-detail-dialog.od-dialog .od-ship-live .tr {
-  width: 44px; height: 44px; flex: none;
+  width: 44px;
+  height: 44px;
+  flex: none;
   border-radius: 12px;
   display: grid;
   place-items: center;
   background: rgba(103, 232, 249, .1);
   color: var(--od-c);
 }
+
 #order-detail-dialog.od-dialog .od-ship-live {
   display: flex;
   gap: 14px;
@@ -337,7 +453,11 @@
   font-size: 14px;
   line-height: 1.55;
 }
-#order-detail-dialog.od-dialog .od-ship-live .od-lbl { display: block; }
+
+#order-detail-dialog.od-dialog .od-ship-live .od-lbl {
+  display: block;
+}
+
 #order-detail-dialog.od-dialog .od-events {
   list-style: none;
   margin: 14px 0 2px;
@@ -345,6 +465,7 @@
   display: grid;
   gap: 8px;
 }
+
 #order-detail-dialog.od-dialog .od-events li {
   display: flex;
   justify-content: space-between;
@@ -355,36 +476,81 @@
   border-radius: 10px;
   background: rgba(255, 255, 255, .04);
 }
-#order-detail-dialog.od-dialog .od-events small { color: var(--od-mute); white-space: nowrap; }
 
-/* ---------- Bố cục 2 cột: sản phẩm/chi phí | người nhận/thanh toán ---------- */
+#order-detail-dialog.od-dialog .od-events small {
+  color: var(--od-mute);
+  white-space: nowrap;
+}
+
+/* Bố cục sản phẩm và chi phí bên trái, người nhận và thanh toán bên phải */
 #order-detail-dialog.od-dialog .od-cols {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
-#order-detail-dialog.od-dialog .od-stack { display: grid; gap: 18px; align-content: start; }
+
+#order-detail-dialog.od-dialog .od-stack {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+
 #order-detail-dialog.od-dialog .od-item {
   display: flex;
   gap: 16px;
   align-items: center;
   padding: 10px 0;
 }
-#order-detail-dialog.od-dialog .od-item + .od-item { border-top: 1px solid rgba(167, 139, 250, .12); }
+
+#order-detail-dialog.od-dialog .od-item+.od-item {
+  border-top: 1px solid rgba(167, 139, 250, .12);
+}
+
 #order-detail-dialog.od-dialog .od-thumb {
-  width: 84px; height: 84px; flex: none;
+  width: 84px;
+  height: 84px;
+  flex: none;
   border-radius: 16px;
   display: grid;
   place-items: center;
   background: radial-gradient(circle at 30% 20%, #c4b5fd, #7c3aed 55%, #2e1065);
   box-shadow: 0 10px 30px -8px rgba(124, 58, 237, .8);
 }
-#order-detail-dialog.od-dialog .od-thumb svg { width: 38px; height: 38px; fill: #fff; opacity: .9; filter: drop-shadow(0 0 8px #fff); }
-#order-detail-dialog.od-dialog .od-item .nm { font-weight: 700; font-size: 16px; color: var(--od-ink); }
-#order-detail-dialog.od-dialog .od-item .sub { font-size: 13px; color: var(--od-mute); margin-top: 2px; }
-#order-detail-dialog.od-dialog .od-item .pr { margin-left: auto; font-weight: 800; font-size: 18px; white-space: nowrap; color: var(--od-ink); }
-#order-detail-dialog.od-dialog .od-muted { color: var(--od-mute); font-size: 14px; margin: 0; }
+
+#order-detail-dialog.od-dialog .od-thumb svg {
+  width: 38px;
+  height: 38px;
+  fill: #fff;
+  opacity: .9;
+  filter: drop-shadow(0 0 8px #fff);
+}
+
+#order-detail-dialog.od-dialog .od-item .nm {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--od-ink);
+}
+
+#order-detail-dialog.od-dialog .od-item .sub {
+  font-size: 13px;
+  color: var(--od-mute);
+  margin-top: 2px;
+}
+
+#order-detail-dialog.od-dialog .od-item .pr {
+  margin-left: auto;
+  font-weight: 800;
+  font-size: 18px;
+  white-space: nowrap;
+  color: var(--od-ink);
+}
+
+#order-detail-dialog.od-dialog .od-muted {
+  color: var(--od-mute);
+  font-size: 14px;
+  margin: 0;
+}
 
 #order-detail-dialog.od-dialog .od-row {
   display: flex;
@@ -394,9 +560,21 @@
   padding: 8px 0;
   font-size: 14px;
 }
-#order-detail-dialog.od-dialog .od-row span:first-child { color: var(--od-mute); }
-#order-detail-dialog.od-dialog .od-row span:last-child { font-weight: 600; text-align: right; color: var(--od-ink); }
-#order-detail-dialog.od-dialog .od-row.disc span:last-child { color: var(--od-ok); }
+
+#order-detail-dialog.od-dialog .od-row span:first-child {
+  color: var(--od-mute);
+}
+
+#order-detail-dialog.od-dialog .od-row span:last-child {
+  font-weight: 600;
+  text-align: right;
+  color: var(--od-ink);
+}
+
+#order-detail-dialog.od-dialog .od-row.disc span:last-child {
+  color: var(--od-ok);
+}
+
 #order-detail-dialog.od-dialog .od-sum {
   margin-top: 6px;
   padding-top: 12px;
@@ -406,22 +584,54 @@
   align-items: baseline;
   gap: 12px;
 }
-#order-detail-dialog.od-dialog .od-sum span { font-weight: 700; color: var(--od-ink); }
-#order-detail-dialog.od-dialog .od-sum b { font-size: 22px; font-weight: 800; color: #e9d5ff; }
 
-#order-detail-dialog.od-dialog .od-who { display: grid; gap: 12px; }
+#order-detail-dialog.od-dialog .od-sum span {
+  font-weight: 700;
+  color: var(--od-ink);
+}
+
+#order-detail-dialog.od-dialog .od-sum b {
+  font-size: 22px;
+  font-weight: 800;
+  color: #e9d5ff;
+}
+
+#order-detail-dialog.od-dialog .od-who {
+  display: grid;
+  gap: 12px;
+}
+
 #order-detail-dialog.od-dialog .od-who .l {
   display: flex;
   align-items: flex-start;
   gap: 12px;
   font-size: 14px;
 }
-#order-detail-dialog.od-dialog .od-who .l .od-ic { margin-top: 3px; color: #c4b5fd; }
-#order-detail-dialog.od-dialog .od-who .l div { flex: 1; min-width: 0; }
-#order-detail-dialog.od-dialog .od-who .l small { display: block; color: var(--od-mute); font-size: 12px; margin-bottom: 2px; }
-#order-detail-dialog.od-dialog .od-who .l span { font-weight: 600; word-break: break-word; color: var(--od-ink); }
 
-/* ---------- Footer hành động ---------- */
+#order-detail-dialog.od-dialog .od-who .l .od-ic {
+  margin-top: 3px;
+  color: #c4b5fd;
+}
+
+#order-detail-dialog.od-dialog .od-who .l div {
+  flex: 1;
+  min-width: 0;
+}
+
+#order-detail-dialog.od-dialog .od-who .l small {
+  display: block;
+  color: var(--od-mute);
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+
+#order-detail-dialog.od-dialog .od-who .l span {
+  font-weight: 600;
+  word-break: break-word;
+  color: var(--od-ink);
+}
+
+/* Hành động cuối hộp thoại chi tiết đơn hàng */
 #order-detail-dialog.od-dialog .od-foot {
   display: flex;
   gap: 10px;
@@ -430,7 +640,13 @@
   flex-wrap: wrap;
   margin-top: 18px;
 }
-#order-detail-dialog.od-dialog .od-hint { margin-right: auto; font-size: 13px; color: var(--od-mute); }
+
+#order-detail-dialog.od-dialog .od-hint {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--od-mute);
+}
+
 #order-detail-dialog.od-dialog .od-btn {
   position: relative;
   overflow: hidden;
@@ -446,42 +662,71 @@
   gap: 8px;
   transition: .2s;
 }
-#order-detail-dialog.od-dialog .od-btn:hover { background: rgba(139, 92, 246, .4); }
-#order-detail-dialog.od-dialog .od-btn svg { width: 16px; height: 16px; }
+
+#order-detail-dialog.od-dialog .od-btn:hover {
+  background: rgba(139, 92, 246, .4);
+}
+
+#order-detail-dialog.od-dialog .od-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
 #order-detail-dialog.od-dialog .od-btn.out {
   border-color: rgba(251, 113, 133, .5);
   color: #fda4af;
   background: rgba(251, 113, 133, .08);
 }
-#order-detail-dialog.od-dialog .od-btn.out:hover { background: rgba(251, 113, 133, .25); }
+
+#order-detail-dialog.od-dialog .od-btn.out:hover {
+  background: rgba(251, 113, 133, .25);
+}
+
 #order-detail-dialog.od-dialog .od-btn.pri {
   border-color: transparent;
   background: linear-gradient(120deg, var(--od-v), var(--od-pk));
   box-shadow: 0 10px 30px -8px rgba(168, 85, 247, .8);
   color: #fff;
 }
+
 #order-detail-dialog.od-dialog .od-btn.pri::after {
   content: "";
   position: absolute;
-  top: 0; left: -70%;
-  width: 40%; height: 100%;
+  top: 0;
+  left: -70%;
+  width: 40%;
+  height: 100%;
   background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent);
   transform: skewX(-20deg);
   transition: left .7s;
 }
-#order-detail-dialog.od-dialog .od-btn.pri:hover::after { left: 130%; }
+
+#order-detail-dialog.od-dialog .od-btn.pri:hover::after {
+  left: 130%;
+}
+
 #order-detail-dialog.od-dialog .od-btn.dng {
   border-color: transparent;
   background: linear-gradient(120deg, #e11d48, #fb7185);
   color: #fff;
 }
-#order-detail-dialog.od-dialog .od-btn[disabled] { opacity: .4; pointer-events: none; }
-#order-detail-dialog.od-dialog .od-flash { animation: od-fl 1.4s; }
-@keyframes od-fl {
-  30% { box-shadow: 0 0 0 3px var(--od-c), 0 0 40px rgba(103, 232, 249, .5); }
+
+#order-detail-dialog.od-dialog .od-btn[disabled] {
+  opacity: .4;
+  pointer-events: none;
 }
 
-/* ---------- Overlay xác nhận hủy đơn ---------- */
+#order-detail-dialog.od-dialog .od-flash {
+  animation: od-fl 1.4s;
+}
+
+@keyframes od-fl {
+  30% {
+    box-shadow: 0 0 0 3px var(--od-c), 0 0 40px rgba(103, 232, 249, .5);
+  }
+}
+
+/* Lớp xác nhận hủy đơn hàng */
 #order-detail-dialog.od-dialog .od-ov {
   position: fixed;
   inset: 0;
@@ -492,6 +737,7 @@
   background: rgba(5, 3, 20, .7);
   backdrop-filter: blur(8px);
 }
+
 #order-detail-dialog.od-dialog .od-dlg {
   width: min(440px, 100%);
   border-radius: 22px;
@@ -503,10 +749,33 @@
   color: var(--od-ink);
   font-family: var(--od-font);
 }
-@keyframes od-in { from { opacity: 0; transform: translateY(16px) scale(.97); } }
-#order-detail-dialog.od-dialog .od-dlg h3 { margin: 0 0 6px; font-size: 19px; }
-#order-detail-dialog.od-dialog .od-dlg p { margin: 0 0 14px; color: var(--od-mute); font-size: 14px; line-height: 1.55; }
-#order-detail-dialog.od-dialog .od-chips2 { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+@keyframes od-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(.97);
+  }
+}
+
+#order-detail-dialog.od-dialog .od-dlg h3 {
+  margin: 0 0 6px;
+  font-size: 19px;
+}
+
+#order-detail-dialog.od-dialog .od-dlg p {
+  margin: 0 0 14px;
+  color: var(--od-mute);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+#order-detail-dialog.od-dialog .od-chips2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
 #order-detail-dialog.od-dialog .od-rc {
   font: 500 13.5px var(--od-font);
   color: var(--od-ink);
@@ -517,7 +786,12 @@
   cursor: pointer;
   transition: .2s;
 }
-#order-detail-dialog.od-dialog .od-rc:hover { background: rgba(139, 92, 246, .35); transform: translateY(-1px); }
+
+#order-detail-dialog.od-dialog .od-rc:hover {
+  background: rgba(139, 92, 246, .35);
+  transform: translateY(-1px);
+}
+
 #order-detail-dialog.od-dialog .od-rc.on {
   background: linear-gradient(120deg, var(--od-v), var(--od-pk));
   border-color: transparent;
@@ -525,6 +799,7 @@
   color: #fff;
   box-shadow: 0 6px 20px -6px rgba(232, 121, 249, .8);
 }
+
 #order-detail-dialog.od-dialog .od-fld {
   display: grid;
   gap: 4px;
@@ -532,7 +807,11 @@
   font-size: 12.5px;
   color: var(--od-mute);
 }
-#order-detail-dialog.od-dialog .od-fld[hidden] { display: none; }
+
+#order-detail-dialog.od-dialog .od-fld[hidden] {
+  display: none;
+}
+
 #order-detail-dialog.od-dialog .od-fld textarea {
   font: inherit;
   font-size: 14px;
@@ -544,18 +823,25 @@
   width: 100%;
   resize: vertical;
 }
+
 #order-detail-dialog.od-dialog .od-fld textarea:focus {
   outline: 2px solid var(--od-v);
   border-color: transparent;
 }
+
 #order-detail-dialog.od-dialog .od-dact {
   display: flex;
   gap: 10px;
   justify-content: flex-end;
   margin-top: 16px;
 }
+
 @media (max-width: 640px) {
-  #order-detail-dialog.od-dialog .od-ov { align-items: end; padding: 0; }
+  #order-detail-dialog.od-dialog .od-ov {
+    align-items: end;
+    padding: 0;
+  }
+
   #order-detail-dialog.od-dialog .od-dlg {
     width: 100%;
     border-radius: 22px 22px 0 0;
@@ -569,8 +855,11 @@
 }
 
 @media (max-width: 900px) {
-  #order-detail-dialog.od-dialog .od-cols { grid-template-columns: 1fr; }
+  #order-detail-dialog.od-dialog .od-cols {
+    grid-template-columns: 1fr;
+  }
 }
+
 @media (max-width: 640px) {
   #order-detail-dialog.od-dialog {
     width: 100vw;
@@ -581,56 +870,199 @@
     border-radius: 26px 26px 0 0;
     border-bottom: 0;
   }
-  #order-detail-dialog.od-dialog .account-dialog-form { max-height: 94dvh; }
-  #order-detail-dialog.od-dialog .account-dialog-heading { padding: 14px 18px 0; }
-  #order-detail-dialog.od-dialog #order-detail-content { padding: 10px 16px 6px; }
-  #order-detail-dialog.od-dialog .account-dialog-actions { padding: 8px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
-  #order-detail-dialog.od-dialog .od-hero { grid-template-columns: 1fr; padding: 18px; }
-  #order-detail-dialog.od-dialog .od-tot { text-align: left; }
-  #order-detail-dialog.od-dialog .od-tot b { font-size: 26px; }
-  #order-detail-dialog.od-dialog .od-steps li .t { display: none; }
-  #order-detail-dialog.od-dialog .od-steps li .n { width: 30px; height: 30px; }
+
+  #order-detail-dialog.od-dialog .account-dialog-form {
+    max-height: 94dvh;
+  }
+
+  #order-detail-dialog.od-dialog .account-dialog-heading {
+    padding: 14px 18px 0;
+  }
+
+  #order-detail-dialog.od-dialog #order-detail-content {
+    padding: 10px 16px 6px;
+  }
+
+  #order-detail-dialog.od-dialog .account-dialog-actions {
+    padding: 8px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  #order-detail-dialog.od-dialog .od-hero {
+    grid-template-columns: 1fr;
+    padding: 18px;
+  }
+
+  #order-detail-dialog.od-dialog .od-tot {
+    text-align: left;
+  }
+
+  #order-detail-dialog.od-dialog .od-tot b {
+    font-size: 26px;
+  }
+
+  #order-detail-dialog.od-dialog .od-steps li .t {
+    display: none;
+  }
+
+  #order-detail-dialog.od-dialog .od-steps li .n {
+    width: 30px;
+    height: 30px;
+  }
+
   #order-detail-dialog.od-dialog .od-steps::before,
-  #order-detail-dialog.od-dialog .od-steps::after { top: 14px; }
-  #order-detail-dialog.od-dialog .od-item { flex-wrap: wrap; }
-  #order-detail-dialog.od-dialog .od-thumb { width: 68px; height: 68px; }
-  #order-detail-dialog.od-dialog .od-item .pr { margin-left: 84px; }
-  #order-detail-dialog.od-dialog .od-card { padding: 16px; }
+  #order-detail-dialog.od-dialog .od-steps::after {
+    top: 14px;
+  }
+
+  #order-detail-dialog.od-dialog .od-item {
+    flex-wrap: wrap;
+  }
+
+  #order-detail-dialog.od-dialog .od-thumb {
+    width: 68px;
+    height: 68px;
+  }
+
+  #order-detail-dialog.od-dialog .od-item .pr {
+    margin-left: 84px;
+  }
+
+  #order-detail-dialog.od-dialog .od-card {
+    padding: 16px;
+  }
 }
-/* ---------- Desktop: vừa màn hình, không cần cuộn ---------- */
+
+/* Máy tính để bàn: vừa khung hộp thoại, không cần cuộn dọc */
 @media (min-width: 901px) {
-  #order-detail-dialog.od-dialog { width: min(1240px, 96vw); max-height: 95dvh; }
-  #order-detail-dialog.od-dialog .account-dialog-form { max-height: 95dvh; }
-  #order-detail-dialog.od-dialog .account-dialog-heading { padding: 14px 26px 0; }
-  #order-detail-dialog.od-dialog #order-detail-title { font-size: 20px; }
-  #order-detail-dialog.od-dialog #order-detail-content { padding: 10px 26px 4px; }
-  #order-detail-dialog.od-dialog .account-dialog-actions { padding: 8px 26px 16px; }
-  #order-detail-dialog.od-dialog .od-hero { padding: 14px 20px; }
-  #order-detail-dialog.od-dialog .od-code { margin: 2px 0 6px; }
-  #order-detail-dialog.od-dialog .od-code b { font-size: clamp(20px, 2.4vw, 26px); }
-  #order-detail-dialog.od-dialog .od-tot b { font-size: clamp(26px, 3vw, 34px); }
-  #order-detail-dialog.od-dialog .od-card { padding: 14px 18px; margin-top: 14px; }
-  #order-detail-dialog.od-dialog .od-card h3 { margin: 0 0 10px; font-size: 15px; }
-  #order-detail-dialog.od-dialog .od-steps { margin-top: 2px; }
-  #order-detail-dialog.od-dialog .od-steps li { gap: 6px; font-size: 12.5px; }
-  #order-detail-dialog.od-dialog .od-steps li .n { width: 32px; height: 32px; }
-  #order-detail-dialog.od-dialog .od-empty { padding: 10px 12px; }
-  #order-detail-dialog.od-dialog .od-ship-live { padding: 10px 12px; }
-  #order-detail-dialog.od-dialog .od-events { max-height: 132px; overflow-y: auto; padding-right: 2px; }
-  #order-detail-dialog.od-dialog .od-events li { padding: 6px 10px; }
-  #order-detail-dialog.od-dialog .od-cols { gap: 14px; }
-  #order-detail-dialog.od-dialog .od-stack { gap: 14px; }
-  #order-detail-dialog.od-dialog .od-item { padding: 7px 0; gap: 12px; }
-  #order-detail-dialog.od-dialog .od-thumb { width: 64px; height: 64px; }
-  #order-detail-dialog.od-dialog .od-thumb svg { width: 30px; height: 30px; }
-  #order-detail-dialog.od-dialog .od-item .nm { font-size: 15px; }
-  #order-detail-dialog.od-dialog .od-item .pr { font-size: 16px; }
-  #order-detail-dialog.od-dialog .od-row { padding: 6px 0; }
-  #order-detail-dialog.od-dialog .od-sum b { font-size: 20px; }
-  #order-detail-dialog.od-dialog .od-foot { margin-top: 14px; }
+  #order-detail-dialog.od-dialog {
+    width: min(1240px, 96vw);
+    max-height: 95dvh;
+  }
+
+  #order-detail-dialog.od-dialog .account-dialog-form {
+    max-height: 95dvh;
+  }
+
+  #order-detail-dialog.od-dialog .account-dialog-heading {
+    padding: 14px 26px 0;
+  }
+
+  #order-detail-dialog.od-dialog #order-detail-title {
+    font-size: 20px;
+  }
+
+  #order-detail-dialog.od-dialog #order-detail-content {
+    padding: 10px 26px 4px;
+  }
+
+  #order-detail-dialog.od-dialog .account-dialog-actions {
+    padding: 8px 26px 16px;
+  }
+
+  #order-detail-dialog.od-dialog .od-hero {
+    padding: 14px 20px;
+  }
+
+  #order-detail-dialog.od-dialog .od-code {
+    margin: 2px 0 6px;
+  }
+
+  #order-detail-dialog.od-dialog .od-code b {
+    font-size: clamp(20px, 2.4vw, 26px);
+  }
+
+  #order-detail-dialog.od-dialog .od-tot b {
+    font-size: clamp(26px, 3vw, 34px);
+  }
+
+  #order-detail-dialog.od-dialog .od-card {
+    padding: 14px 18px;
+    margin-top: 14px;
+  }
+
+  #order-detail-dialog.od-dialog .od-card h3 {
+    margin: 0 0 10px;
+    font-size: 15px;
+  }
+
+  #order-detail-dialog.od-dialog .od-steps {
+    margin-top: 2px;
+  }
+
+  #order-detail-dialog.od-dialog .od-steps li {
+    gap: 6px;
+    font-size: 12.5px;
+  }
+
+  #order-detail-dialog.od-dialog .od-steps li .n {
+    width: 32px;
+    height: 32px;
+  }
+
+  #order-detail-dialog.od-dialog .od-empty {
+    padding: 10px 12px;
+  }
+
+  #order-detail-dialog.od-dialog .od-ship-live {
+    padding: 10px 12px;
+  }
+
+  #order-detail-dialog.od-dialog .od-events {
+    max-height: 132px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  #order-detail-dialog.od-dialog .od-events li {
+    padding: 6px 10px;
+  }
+
+  #order-detail-dialog.od-dialog .od-cols {
+    gap: 14px;
+  }
+
+  #order-detail-dialog.od-dialog .od-stack {
+    gap: 14px;
+  }
+
+  #order-detail-dialog.od-dialog .od-item {
+    padding: 7px 0;
+    gap: 12px;
+  }
+
+  #order-detail-dialog.od-dialog .od-thumb {
+    width: 64px;
+    height: 64px;
+  }
+
+  #order-detail-dialog.od-dialog .od-thumb svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  #order-detail-dialog.od-dialog .od-item .nm {
+    font-size: 15px;
+  }
+
+  #order-detail-dialog.od-dialog .od-item .pr {
+    font-size: 16px;
+  }
+
+  #order-detail-dialog.od-dialog .od-row {
+    padding: 6px 0;
+  }
+
+  #order-detail-dialog.od-dialog .od-sum b {
+    font-size: 20px;
+  }
+
+  #order-detail-dialog.od-dialog .od-foot {
+    margin-top: 14px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   #order-detail-dialog.od-dialog *,
   #order-detail-dialog.od-dialog *::before,
   #order-detail-dialog.od-dialog *::after {

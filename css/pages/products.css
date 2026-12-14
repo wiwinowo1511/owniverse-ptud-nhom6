@@ -1,10 +1,10 @@
 /* ==========================================================
-   OWNIVERSE - Trang Danh sách sản phẩm
-   File: css/pages/products.css
-   - Chỉ chứa CSS riêng của trang Sản phẩm (không có header/footer).
-   - Mọi selector có tiền tố "main " để không bị home.css / style.css đè.
-   - Quy ước BEM: block_element--modifier
-   - Responsive: 1600+ / 1199 / 991 / 767 / 480 / 359
+   OWNIVERSE - Trang danh sách sản phẩm
+   Tệp: css/pages/products.css
+   - Chỉ chứa CSS riêng của trang sản phẩm, không bao gồm phần đầu trang và chân trang.
+   - Mọi selector có tiền tố "main " để tránh bị home.css / style.css ghi đè.
+   - Quy ước BEM: block_element--modifier.
+   - Điểm ngắt màn hình: 1600+ / 1199 / 991 / 767 / 480 / 359.
    ========================================================== */
 
 /* ==========================================================
@@ -72,7 +72,7 @@ main .products-cta_inner {
 }
 
 /* ==========================================================
-   1. TIÊU ĐỀ TRANG + BREADCRUMB
+   1. TIÊU ĐỀ TRANG VÀ ĐƯỜNG DẪN
    ========================================================== */
 main .products-header {
   padding: clamp(16px, 2.5vw, 24px) 0 clamp(20px, 3vw, 32px);
@@ -181,7 +181,7 @@ main .products-filter_group {
   border-bottom: 1px solid var(--pr-border);
 }
 
-/* <legend> mặc định đè lên viền fieldset, float giúp nó hoạt động như tiêu đề thường */
+/* Thẻ legend mặc định đè lên viền fieldset; căn nổi giúp hiển thị như tiêu đề thường */
 main .products-filter_title {
   float: left;
   width: 100%;
@@ -426,7 +426,7 @@ main .product-card__actions .product-card__btn {
   margin-top: 0;
 }
 
-/* <button> và <a> có cùng kích thước, cùng chiều cao dòng */
+/* Nút và liên kết có cùng kích thước và chiều cao dòng */
 main .product-card__btn {
   line-height: 1.4;
   cursor: pointer;
@@ -568,7 +568,7 @@ main .products-cta_img {
 }
 
 /* ==========================================================
-   4. TRẠNG THÁI: HOVER / FOCUS
+   4. TRẠNG THÁI: DI CHUỘT / TẬP TRUNG
    ========================================================== */
 @media (hover: hover) and (pointer: fine) {
   main .products-breadcrumb_item a:hover {
@@ -589,7 +589,7 @@ main .products-cta_img {
     border-color: var(--pr-text);
   }
 
-  /* Hover của nút "Thêm vào giỏ" và "Yêu thích" nằm ở khối riêng bên dưới */
+  /* Trạng thái di chuột của nút "Thêm vào giỏ" và "Yêu thích" nằm ở khối riêng bên dưới */
   main .product-card__btn--remove:hover {
     background-color: #B91C1C;
     border-color: #B91C1C;
@@ -608,7 +608,7 @@ main .products-pagination_link:focus-visible {
 }
 
 /* ==========================================================
-   5. RESPONSIVE (từ lớn xuống nhỏ)
+   5. GIAO DIỆN ĐÁP ỨNG (từ lớn xuống nhỏ)
    ========================================================== */
 
 /* Màn hình lớn >= 1600px */
@@ -627,7 +627,7 @@ main .products-pagination_link:focus-visible {
   }
 }
 
-/* Laptop nhỏ <= 1199px: 3 cột sản phẩm */
+/* Máy tính xách tay nhỏ <= 1199px: ba cột sản phẩm */
 @media (max-width: 1199px) {
   main .products-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -640,7 +640,7 @@ main .products-pagination_link:focus-visible {
   }
 }
 
-/* Tablet <= 991px: bộ lọc lên trên, banner xếp dọc */
+/* Máy tính bảng <= 991px: bộ lọc lên trên, banner xếp dọc */
 @media (max-width: 991px) {
   main .products-main_inner {
     grid-template-columns: minmax(0, 1fr);
@@ -727,7 +727,7 @@ main .products-pagination_link:focus-visible {
   }
 }
 
-/* Mobile <= 767px: 2 cột sản phẩm, bộ lọc gọn */
+/* Thiết bị di động <= 767px: hai cột sản phẩm, bộ lọc gọn */
 @media (max-width: 767px) {
   main .products-filter {
     padding: 16px;
@@ -769,7 +769,7 @@ main .products-pagination_link:focus-visible {
   }
 }
 
-/* Mobile nhỏ <= 480px: thanh sắp xếp xếp dọc */
+/* Thiết bị di động nhỏ <= 480px: thanh sắp xếp xếp dọc */
 @media (max-width: 480px) {
   main .products-toolbar {
     flex-direction: column;
@@ -957,7 +957,7 @@ main .products-grid .product-card__btn {
   border-radius: 6px;
 }
 
-/* ===== Nút Thêm vào giỏ: pastel + hover "tráng gương" ===== */
+/* Nút thêm vào giỏ: màu pastel và hiệu ứng tráng gương khi di chuột */
 /* Đăng ký biến màu để trình duyệt chuyển màu gradient mượt (không "đẩy" màu) */
 @property --ow-c1 {
   syntax: "<color>";
@@ -975,7 +975,7 @@ main .products-grid .product-card__btn--add {
   /* Trạng thái thường: phẳng, tím nhạt */
   --ow-c1: #f1e9fd;
   --ow-c2: #f1e9fd;
-  /* Trạng thái hover: gradient xanh dương pastel → tím pastel */
+  /* Trạng thái di chuột: gradient xanh dương pastel sang tím pastel */
   --ow-h1: #bfe0ff;
   --ow-h2: #d3bffa;
   --ow-h-text: #2e2a78;
@@ -1003,7 +1003,7 @@ main .products-grid .product-card__btn--add {
 
 /* Muốn đổi tông: chỉnh --ow-h1 (màu bên trái) và --ow-h2 (màu bên phải) ở trên. */
 
-/* Icon túi mua hàng, ăn theo màu chữ (currentColor) nên đổi màu theo chữ khi hover */
+/* Biểu tượng túi mua hàng ăn theo màu chữ và đổi màu cùng chữ khi di chuột */
 main .products-grid .product-card__btn--add::before {
   content: "";
   flex: 0 0 18px;
@@ -1014,7 +1014,7 @@ main .products-grid .product-card__btn--add::before {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z'/%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M16 10a4 4 0 0 1-8 0'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-/* Vệt sáng kiểu tráng gương: 1 dải bóng rộng + 1 vạch mảnh, quét qua 1 lần khi hover */
+/* Vệt sáng tráng gương: quét một lần qua nút khi di chuột */
 main .products-grid .product-card__btn--add::after {
   content: "";
   position: absolute;
@@ -1107,7 +1107,7 @@ main .products-grid .product-card__actions-row .product-card__btn--add {
   flex: 1;
 }
 
-/* ===== Nút yêu thích: ô vuông trắng, viền tím nhạt ===== */
+/* Nút yêu thích: ô vuông trắng với viền tím nhạt */
 main .products-grid .product-card__btn--favorite {
   flex: 0 0 48px;
   width: 48px;

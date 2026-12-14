@@ -24,7 +24,7 @@
 }
 
 /* ==========================================================
-   2. HERO BANNER VÀ CAROUSEL
+   2. BIỂU NGỮ CHÍNH VÀ CAROUSEL
 ========================================================== */
 
 .index-hero {
@@ -198,7 +198,7 @@
 }
 
 /* ==========================================================
-   4. RESPONSIVE - DESKTOP LỚN
+   4. GIAO DIỆN ĐÁP ỨNG - MÁY TÍNH ĐỂ BÀN LỚN
    Kích thước: Trên 1440px
 ========================================================== */
 
@@ -222,7 +222,7 @@
 }
 
 /* ==========================================================
-   5. RESPONSIVE - LAPTOP
+   5. GIAO DIỆN ĐÁP ỨNG - MÁY TÍNH XÁCH TAY
    Kích thước: 1025px - 1440px
 ========================================================== */
 
@@ -250,7 +250,7 @@
 }
 
 /* ==========================================================
-   6. RESPONSIVE - TABLET
+   6. GIAO DIỆN ĐÁP ỨNG - MÁY TÍNH BẢNG
    Kích thước: 601px - 1024px
    Hero luôn nằm ngang
 ========================================================== */
@@ -328,7 +328,7 @@
 }
 
 /* ==========================================================
-   7. RESPONSIVE - MOBILE LỚN
+   7. GIAO DIỆN ĐÁP ỨNG - THIẾT BỊ DI ĐỘNG LỚN
    Kích thước: 376px - 600px
    Hero luôn nằm ngang
 ========================================================== */
@@ -426,7 +426,7 @@
 }
 
 /* ==========================================================
-   8. RESPONSIVE - MOBILE NHỎ
+   8. GIAO DIỆN ĐÁP ỨNG - THIẾT BỊ DI ĐỘNG NHỎ
    Kích thước: <= 375px
    Hero vẫn nằm ngang
 ========================================================== */
@@ -538,7 +538,7 @@
   }
 }
 
-/* Hero trang chủ Owniverse */
+/* Khu vực biểu ngữ trang chủ Owniverse */
 .home-page .index-hero {
   color: var(--pure-white);
 
@@ -590,7 +590,7 @@
   background: var(--brand-purple-soft);
 }
 
-/* Header tối của trang chủ */
+/* Phần đầu trang tối của trang chủ */
 .home-page .site-header {
   background: var(--bg-black);
   border-bottom-color: #ffffff24;
@@ -718,9 +718,7 @@
   }
 }
 
-/* Sản phẩm nổi bật và khám phá nghệ sĩ */
-
-/* Sản phẩm, bộ sưu tập và nghệ sĩ trên trang chủ */
+/* Sản phẩm, bộ sưu tập và nghệ sĩ nổi bật trên trang chủ */
 
 .home-page .index-section>.container {
   width: 100%;

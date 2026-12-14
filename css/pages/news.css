@@ -1,3 +1,4 @@
+/* Khung trang tin tức */
 .news-page {
   padding: 28px 0 84px;
 }
@@ -7,6 +8,7 @@
   margin: 0 auto;
 }
 
+/* Đường dẫn điều hướng trang tin tức */
 .news-breadcrumb {
   margin-bottom: 30px;
   color: var(--text-muted, #626273);
@@ -21,7 +23,7 @@
   list-style: none;
 }
 
-.news-breadcrumb li + li::before {
+.news-breadcrumb li+li::before {
   content: "›";
   margin-right: 10px;
   color: #9a9aa3;
@@ -32,6 +34,7 @@
   text-decoration: underline;
 }
 
+/* Tiêu đề giới thiệu trang tin tức */
 .news-intro {
   margin-bottom: 32px;
 }
@@ -40,7 +43,7 @@
 .news-detail h1,
 .news-section-title,
 .news-share h2,
-.news-article-body > h2,
+.news-article-body>h2,
 .news-promo h2,
 .news-message h1 {
   font-family: var(--font-heading, "Montserrat", sans-serif);
@@ -66,6 +69,7 @@
   line-height: 1.3;
 }
 
+/* Bộ lọc danh mục tin tức */
 .news-categories-section {
   margin-bottom: 48px;
 }
@@ -117,6 +121,7 @@
   color: var(--text-muted, #626273);
 }
 
+/* Lưới thẻ tin tức */
 .news-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -129,6 +134,7 @@
   min-width: 0;
 }
 
+/* Thẻ bài viết tin tức */
 .news-card {
   position: relative;
   height: 100%;
@@ -220,6 +226,7 @@
   text-underline-offset: 3px;
 }
 
+/* Thông báo trạng thái tin tức */
 .news-message {
   margin: 24px 0;
   padding: 24px;
@@ -236,6 +243,7 @@
   background: #fff8f8;
 }
 
+/* Nút hành động trong trang tin tức */
 .news-button {
   display: inline-flex;
   min-height: 44px;
@@ -269,6 +277,7 @@
   color: #fff;
 }
 
+/* Điều hướng phân trang tin tức */
 .news-pagination {
   margin-top: 34px;
 }
@@ -307,6 +316,7 @@ a.news-pagination__item:hover,
   border-color: transparent;
 }
 
+/* Khối quảng bá giữa trang tin tức */
 .news-promo {
   display: flex;
   align-items: center;
@@ -323,6 +333,7 @@ a.news-pagination__item:hover,
   font-size: 1.05rem;
 }
 
+/* Trang chi tiết bài viết */
 .news-detail {
   padding-bottom: 24px;
 }
@@ -369,6 +380,7 @@ a.news-pagination__item:hover,
   object-fit: cover;
 }
 
+/* Khu vực chia sẻ bài viết */
 .news-share {
   display: flex;
   flex-wrap: wrap;
@@ -378,7 +390,7 @@ a.news-pagination__item:hover,
 }
 
 .news-share h2,
-.news-article-body > h2 {
+.news-article-body>h2 {
   font-size: 1.15rem;
 }
 
@@ -394,6 +406,7 @@ a.news-pagination__item:hover,
   color: #356b3b;
 }
 
+/* Nội dung chính của bài viết */
 .news-article-body {
   margin: 0 auto;
 }
@@ -424,6 +437,7 @@ a.news-pagination__item:hover,
   object-fit: contain;
 }
 
+/* Danh sách bài viết liên quan */
 .news-related {
   margin-top: 64px;
 }
@@ -440,18 +454,21 @@ a.news-pagination__item:hover,
   display: none !important;
 }
 
+/* Chia lưới tin tức thành hai cột trên màn hình trung bình */
 @media (min-width: 600px) {
   .news-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
+/* Chia lưới tin tức thành ba cột trên màn hình rộng */
 @media (min-width: 960px) {
   .news-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
+/* Thu gọn bố cục tin tức trên thiết bị di động */
 @media (max-width: 599px) {
   .news-container {
     width: min(100% - 32px, 1190px);

@@ -1,13 +1,13 @@
 /* ==========================================================================
-       1. BẢNG MÀU CHỦ ĐẠO & KIỂU CHỮ (CHUẨN BRAND IDENTITY OWNIVERSE)
-       ========================================================================== */
+   1. BẢNG MÀU CHỦ ĐẠO VÀ KIỂU CHỮ (CHUẨN NHẬN DIỆN THƯƠNG HIỆU OWNIVERSE)
+   ========================================================================== */
 :root {
   --bg-black: #0B0B0F;
   /* Đen chủ đạo (nền, chữ chính) */
   --brand-purple: #A78BFA;
   /* Tím thương hiệu (điểm nhấn, nút bấm) */
   --brand-purple-soft: #E9DBFF;
-  /* Tím nhạt (background phụ) */
+  /* Tím nhạt cho nền phụ */
   --border-gray: #E5E7EB;
   /* Xám sáng (bố cục, viền) */
   --pure-white: #FFFFFF;
@@ -26,8 +26,8 @@
 }
 
 /* ==========================================================================
-       2. RESET & CÀI ĐẶT CƠ BẢN
-       ========================================================================== */
+   2. ĐẶT LẠI VÀ CÀI ĐẶT CƠ BẢN
+   ========================================================================== */
 * {
   margin: 0;
   padding: 0;
@@ -58,7 +58,7 @@ ul {
   padding: 0 24px;
 }
 
-/* Hiệu ứng Focus rõ ràng bằng màu Tím thương hiệu (#A78BFA) */
+/* Trạng thái tập trung rõ ràng bằng màu tím thương hiệu (#A78BFA) */
 a:focus-visible,
 button:focus-visible,
 input:focus-visible {
@@ -67,8 +67,8 @@ input:focus-visible {
 }
 
 /* ==========================================================================
-       4. HERO BANNER (CSS GRID - NỀN TÍM NHẠT #E9DBFF & PHONG CÁCH ẢNH TỐI)
-       ========================================================================== */
+   4. BIỂU NGỮ CHÍNH (BỐ CỤC LƯỚI - NỀN TÍM NHẠT #E9DBFF)
+   ========================================================================== */
 .hero-section {
   margin: 28px 0;
 }
@@ -114,7 +114,7 @@ input:focus-visible {
   max-width: 440px;
 }
 
-/* Khung Hình minh họa mang đúng Phong cách hình ảnh (Đen #0B0B0F + Tím #A78BFA) */
+/* Khung hình minh họa theo tông đen #0B0B0F và tím #A78BFA */
 .hero-visual {
   background-color: var(--bg-black);
   background-image:
@@ -150,8 +150,8 @@ input:focus-visible {
 }
 
 /* ==========================================================================
-       5. THANH TÌM KIẾM NGHỆ SĨ (FLEXBOX & NÚT CHÍNH #A78BFA)
-       ========================================================================== */
+   5. THANH TÌM KIẾM NGHỆ SĨ (BỐ CỤC HÀNG VÀ NÚT CHÍNH #A78BFA)
+   ========================================================================== */
 .search-section {
   margin-bottom: 28px;
 }
@@ -198,7 +198,7 @@ input:focus-visible {
   outline: none;
 }
 
-/* NÚT CHÍNH chuẩn Brand Identity: Nền #A78BFA, Chữ #FFFFFF, Bo tròn Pill */
+/* Nút chính theo nhận diện thương hiệu: nền #A78BFA, chữ #FFFFFF, bo tròn viên thuốc */
 .btn-primary {
   height: 46px;
   padding: 0 28px;
@@ -231,8 +231,8 @@ input:focus-visible {
 }
 
 /* ==========================================================================
-       6. DANH SÁCH THẺ NGHỆ SĨ (CSS GRID & NÚT PHỤ CHUẨN NHẬN DIỆN)
-       ========================================================================== */
+   6. DANH SÁCH THẺ NGHỆ SĨ (BỐ CỤC LƯỚI VÀ NÚT PHỤ CHUẨN NHẬN DIỆN)
+   ========================================================================== */
 .artists-section {
   margin-bottom: 64px;
 }
@@ -324,7 +324,7 @@ input:focus-visible {
   max-width: 590px;
 }
 
-/* Cụm liên kết mạng xã hội kèm Icon chuẩn từ bảng Icon & Elements */
+/* Cụm liên kết mạng xã hội kèm biểu tượng chuẩn */
 .artist-socials {
   display: flex;
   align-items: center;
@@ -354,7 +354,7 @@ input:focus-visible {
   color: var(--brand-purple);
 }
 
-/* NÚT PHỤ chuẩn Brand Identity: Nền #FFFFFF, Viền & Chữ #A78BFA, Bo tròn Pill */
+/* Nút phụ theo nhận diện thương hiệu: nền #FFFFFF, viền và chữ #A78BFA, bo tròn viên thuốc */
 .artist-cta {
   display: flex;
   align-items: center;
@@ -395,7 +395,7 @@ input:focus-visible {
 }
 
 /* ========================================
-   7. FOOTER OWNIVERSE
+   7. CHÂN TRANG OWNIVERSE
    ======================================== */
 
 .site-footer {
@@ -552,7 +552,7 @@ input:focus-visible {
   ;
 }
 
-/* Responsive tablet */
+/* Giao diện đáp ứng trên máy tính bảng */
 @media (max-width: 900px) {
   .site-footer__main {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -568,9 +568,9 @@ input:focus-visible {
   }
 }
 
-/* Responsive mobile */
+/* Giao diện đáp ứng trên thiết bị di động */
 /* =========================================
-   FOOTER RESPONSIVE - TABLET
+   CHÂN TRANG ĐÁP ỨNG - MÁY TÍNH BẢNG
 ========================================= */
 @media (max-width: 900px) {
   .site-footer__main {
@@ -589,7 +589,7 @@ input:focus-visible {
 }
 
 /* =========================================
-   FOOTER RESPONSIVE - MOBILE
+   CHÂN TRANG ĐÁP ỨNG - THIẾT BỊ DI ĐỘNG
 ========================================= */
 @media (max-width: 600px) {
   .site-footer {
@@ -608,7 +608,7 @@ input:focus-visible {
     margin-bottom: 4px;
   }
 
-  /* Logo */
+  /* Biểu trưng */
   .site-footer__logo {
     gap: 10px;
   }
@@ -653,7 +653,7 @@ input:focus-visible {
     font-size: 0.8rem;
   }
 
-  /* Copyright */
+  /* Bản quyền */
   .site-footer__bottom {
     padding-top: 16px;
   }
@@ -664,7 +664,7 @@ input:focus-visible {
 }
 
 /* =========================================
-   FOOTER RESPONSIVE - MOBILE NHỎ
+   CHÂN TRANG ĐÁP ỨNG - THIẾT BỊ DI ĐỘNG NHỎ
 ========================================= */
 @media (max-width: 600px) {
   .site-footer__brand {
@@ -691,13 +691,13 @@ input:focus-visible {
 }
 
 /* =========================================
-   8. RESPONSIVE TOÀN TRANG OWNIVERSE
+   8. GIAO DIỆN ĐÁP ỨNG TOÀN TRANG OWNIVERSE
    ========================================= */
 
-/* TABLET: 601px - 900px */
+/* MÁY TÍNH BẢNG: 601px - 900px */
 @media (min-width: 601px) and (max-width: 900px) {
 
-  /* Container toàn trang */
+  /* Khung chứa toàn trang */
   .container {
     width: 100%;
     max-width: 100%;
@@ -706,7 +706,7 @@ input:focus-visible {
     box-sizing: border-box;
   }
 
-  /* Hero */
+  /* Biểu ngữ chính */
   .hero-box {
     grid-template-columns: 1fr 0.8fr;
     gap: 24px;
@@ -761,7 +761,7 @@ input:focus-visible {
     border-top: 1px solid var(--border-gray);
   }
 
-  /* Footer */
+  /* Chân trang */
   .site-footer__main {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 28px 24px;
@@ -780,10 +780,10 @@ input:focus-visible {
 }
 
 
-/* MOBILE: 600px trở xuống */
+/* THIẾT BỊ DI ĐỘNG: 600px trở xuống */
 @media (max-width: 600px) {
 
-  /* Container */
+  /* Khung chứa */
   .container {
     width: 100%;
     max-width: 100%;
@@ -792,7 +792,7 @@ input:focus-visible {
     box-sizing: border-box;
   }
 
-  /* Hero */
+  /* Biểu ngữ chính */
   .hero-section {
     margin: 20px 0;
   }
@@ -873,7 +873,7 @@ input:focus-visible {
     box-sizing: border-box;
   }
 
-  /* Footer */
+  /* Chân trang */
   .site-footer {
     padding: 28px 0 12px;
   }
@@ -957,7 +957,7 @@ input:focus-visible {
 }
 
 
-/* MOBILE RẤT NHỎ: 380px trở xuống */
+/* THIẾT BỊ DI ĐỘNG RẤT NHỎ: 380px trở xuống */
 @media (max-width: 380px) {
 
   .container {
@@ -991,7 +991,7 @@ input:focus-visible {
   }
 }
 
-/* ===== MOBILE HEADER FIX ===== */
+/* ===== KHẮC PHỤC PHẦN ĐẦU TRANG TRÊN THIẾT BỊ DI ĐỘNG ===== */
 @media (max-width: 600px) {
   header {
     box-sizing: border-box;
@@ -1016,7 +1016,7 @@ input:focus-visible {
     max-width: 360px;
     height: auto;
     aspect-ratio: 1 / 1;
-    /* khung vuông, thấy trọn mặt */
+    /* Khung vuông hiển thị trọn khuôn mặt */
   }
 
   body .artist-photo img {
@@ -1024,11 +1024,11 @@ input:focus-visible {
     height: 100%;
     object-fit: cover;
     object-position: center 15%;
-    /* giữ phần đầu/khuôn mặt luôn trong khung */
+    /* Giữ phần đầu và khuôn mặt trong khung */
   }
 }
 
-/* Bắt buộc: .artist-card đang dùng display: grid nên phải ép ẩn thủ công */
+/* Buộc ẩn thẻ nghệ sĩ khi có thuộc tính ẩn vì thẻ đang dùng bố cục lưới */
 .artist-card[hidden] {
   display: none;
 }
@@ -1046,7 +1046,7 @@ input:focus-visible {
   display: none;
 }
 
-/* Breadcrumb */
+/* Đường dẫn điều hướng */
 .breadcrumb {
   margin-bottom: 16px;
   font-size: 13px;

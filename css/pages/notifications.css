@@ -1,3 +1,4 @@
+/* Khung trang thông báo */
 .notifications-page {
   width: min(100% - 32px, 900px);
   min-height: 55vh;
@@ -11,6 +12,7 @@
   line-height: 1.2;
 }
 
+/* Danh sách thông báo */
 .notifications-page .site-header__notification-list {
   overflow: hidden;
   border: 1px solid var(--border-gray, #E5E7EB);
@@ -18,12 +20,13 @@
   background: var(--pure-white, #FFFFFF);
 }
 
+/* Trạng thái mục và danh sách thông báo trống */
 .notifications-page .site-header__notification-item,
 .notifications-page .site-header__notification-empty {
   padding: 20px 24px;
 }
 
-.notifications-page .site-header__notification-item + .site-header__notification-item {
+.notifications-page .site-header__notification-item+.site-header__notification-item {
   border-top: 1px solid var(--border-gray, #E5E7EB);
 }
 
@@ -49,7 +52,9 @@
   text-align: center;
 }
 
+/* Thu gọn khoảng cách thông báo trên thiết bị di động */
 @media (max-width: 480px) {
+
   .notifications-page .site-header__notification-item,
   .notifications-page .site-header__notification-empty {
     padding: 16px;

@@ -1,80 +1,402 @@
 /* Intro bầu trời tím + "Bầu trời của bạn" (chỉ dùng cho index.html) */
-.sky-intro { height: 950vh; position: relative; background: #0b0320; }
-.sky-stage { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; }
-.sky-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.sky-card { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); width: min(92vw, 720px); text-align: center; color: #fff; opacity: 0; pointer-events: none; text-shadow: 0 2px 16px #0b0320; }
-.sky-card:first-child { bottom: auto; top: 45%; opacity: 1; }
-.sky-card h2 { margin: 0; font-family: var(--font-heading); font-size: clamp(44px, 10vw, 104px); line-height: 1.15; font-weight: 800; text-shadow: none;
-  background: linear-gradient(100deg, #fff 15%, #c7d2fe 35%, #f5c2ff 52%, #ffe3bd 66%, #fff 85%) 0 0 / 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 0 22px #a855f7aa); animation: sky-shimmer 6s linear infinite; }
-.sky-card p { margin: 8px 0 0; color: #e9d5ff; }
-.sky-card .sky-hello { font-family: var(--font-heading); font-size: clamp(18px, 3vw, 28px); font-weight: 600; color: #fff; }
-.sky-hint { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; color: #e9d5ff; font-size: 14px; }
-.sky-hint::after { content: ""; display: block; width: 9px; height: 9px; margin: 6px auto 4px; border: solid #c4b5fd; border-width: 0 2px 2px 0; rotate: 45deg; animation: sky-bob 1.6s ease-in-out infinite; }
-.sky-bar { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: linear-gradient(90deg, #7c3aed, #e879f9, #fff); box-shadow: 0 0 12px #c084fc; transform-origin: 0 50%; transform: scaleX(0); }
-.sky-dawn { position: absolute; inset: 0; background: linear-gradient(#0a0636, #3d2a86 40%, #a796dc 72%, var(--bg-soft)); opacity: 0; pointer-events: none; }
-.sky-skip { position: absolute; top: 16px; right: 16px; z-index: 2; font: inherit; font-size: 14px; color: #fff; background: #2a0f5c99; border: 1px solid #c4b5fd88; border-radius: var(--radius-pill); padding: 8px 16px; cursor: pointer; }
-.sky-skip:hover { background: #6d28d9; }
+.sky-intro {
+  height: 950vh;
+  position: relative;
+  background: #0b0320;
+}
 
-/* Header, footer ẩn khi đang trong intro */
-html:not(.sky-ready) .home-page .site-header { animation: sky-wait 4s step-end; } /* JS lỗi thì sau 4s vẫn hiện */
-html.sky-on .site-header { position: fixed; top: 0; left: 0; width: 100%; z-index: 1000; transition: transform .6s ease, opacity .6s, visibility .6s; }
-html.sky-immersive .site-header { transform: translateY(-100%); opacity: 0; visibility: hidden; }
-html.sky-on .site-footer { transition: opacity .6s, visibility .6s; }
-html.sky-immersive .site-footer { opacity: 0; visibility: hidden; }
+.sky-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
 
-.sky-tool { display: grid; gap: 12px; width: 100%; max-width: 1000px; }
-.sky-tool input, .sky-tool select { font: inherit; padding: 10px 14px; border: 1px solid #c4b5fd; border-radius: 12px; background: #fff; }
-.sky-tool canvas { width: 100%; height: auto; aspect-ratio: 720 / 420; border-radius: var(--radius-card); display: block; box-shadow: 0 12px 40px #7c3aed55; }
+.sky-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sky-card {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  transform: translateX(-50%);
+  width: min(92vw, 720px);
+  text-align: center;
+  color: #fff;
+  opacity: 0;
+  pointer-events: none;
+  text-shadow: 0 2px 16px #0b0320;
+}
+
+.sky-card:first-child {
+  bottom: auto;
+  top: 45%;
+  opacity: 1;
+}
+
+.sky-card h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(44px, 10vw, 104px);
+  line-height: 1.15;
+  font-weight: 800;
+  text-shadow: none;
+  background: linear-gradient(100deg, #fff 15%, #c7d2fe 35%, #f5c2ff 52%, #ffe3bd 66%, #fff 85%) 0 0 / 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 22px #a855f7aa);
+  animation: sky-shimmer 6s linear infinite;
+}
+
+.sky-card p {
+  margin: 8px 0 0;
+  color: #e9d5ff;
+}
+
+.sky-card .sky-hello {
+  font-family: var(--font-heading);
+  font-size: clamp(18px, 3vw, 28px);
+  font-weight: 600;
+  color: #fff;
+}
+
+.sky-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  text-align: center;
+  color: #e9d5ff;
+  font-size: 14px;
+}
+
+.sky-hint::after {
+  content: "";
+  display: block;
+  width: 9px;
+  height: 9px;
+  margin: 6px auto 4px;
+  border: solid #c4b5fd;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  animation: sky-bob 1.6s ease-in-out infinite;
+}
+
+.sky-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, #7c3aed, #e879f9, #fff);
+  box-shadow: 0 0 12px #c084fc;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+
+.sky-dawn {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#0a0636, #3d2a86 40%, #a796dc 72%, var(--bg-soft));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sky-skip {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  font: inherit;
+  font-size: 14px;
+  color: #fff;
+  background: #2a0f5c99;
+  border: 1px solid #c4b5fd88;
+  border-radius: var(--radius-pill);
+  padding: 8px 16px;
+  cursor: pointer;
+}
+
+.sky-skip:hover {
+  background: #6d28d9;
+}
+
+/* Ẩn phần đầu trang và chân trang khi intro đang chạy */
+html:not(.sky-ready) .home-page .site-header {
+  animation: sky-wait 4s step-end;
+}
+
+/* Nếu JavaScript lỗi, phần đầu trang sẽ hiện lại sau 4 giây */
+html.sky-on .site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 1000;
+  transition: transform .6s ease, opacity .6s, visibility .6s;
+}
+
+html.sky-immersive .site-header {
+  transform: translateY(-100%);
+  opacity: 0;
+  visibility: hidden;
+}
+
+html.sky-on .site-footer {
+  transition: opacity .6s, visibility .6s;
+}
+
+html.sky-immersive .site-footer {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sky-tool {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 1000px;
+}
+
+.sky-tool input,
+.sky-tool select {
+  font: inherit;
+  padding: 10px 14px;
+  border: 1px solid #c4b5fd;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.sky-tool canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 720 / 420;
+  border-radius: var(--radius-card);
+  display: block;
+  box-shadow: 0 12px 40px #7c3aed55;
+}
 
 @media (max-width: 991px) {
-  .sky-tool { max-width: 100%; }
-  .sky-tool canvas { aspect-ratio: 16 / 10; }
+  .sky-tool {
+    max-width: 100%;
+  }
+
+  .sky-tool canvas {
+    aspect-ratio: 16 / 10;
+  }
 }
 
 @media (max-width: 600px) {
-  .sky-tool { gap: 10px; }
-  .sky-tool input, .sky-tool select { width: 100%; min-height: 44px; }
-  .sky-tool canvas { aspect-ratio: 4 / 3; border-radius: 16px; }
+  .sky-tool {
+    gap: 10px;
+  }
+
+  .sky-tool input,
+  .sky-tool select {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .sky-tool canvas {
+    aspect-ratio: 4 / 3;
+    border-radius: 16px;
+  }
 }
-.sky-skip:focus-visible, .sky-tool input:focus-visible, .sky-tool select:focus-visible { outline: 3px solid var(--brand-purple); outline-offset: 2px; }
 
-@keyframes sky-shimmer { to { background-position: -220% 0; } }
-@keyframes sky-bob { 50% { translate: 0 5px; } }
-@keyframes sky-wait { from { visibility: hidden; } }
+.sky-skip:focus-visible,
+.sky-tool input:focus-visible,
+.sky-tool select:focus-visible {
+  outline: 3px solid var(--brand-purple);
+  outline-offset: 2px;
+}
 
-/* Người dùng bật "giảm chuyển động": hiện dạng tĩnh */
-.sky-static .sky-intro { height: auto; }
-.sky-static .sky-stage { position: static; height: auto; padding: 48px 20px; }
-.sky-static .sky-canvas, .sky-static .sky-hint, .sky-static .sky-bar, .sky-static .sky-dawn, .sky-static .sky-skip { display: none; }
-.sky-static .sky-card { position: static; transform: none; opacity: 1; margin: 0 auto 32px; }
-.sky-static .sky-card h2 { animation: none; }
+@keyframes sky-shimmer {
+  to {
+    background-position: -220% 0;
+  }
+}
 
-/* Chữ đậm chuyển màu */
-.sky-card .sky-hello { background: linear-gradient(90deg, #c7d2fe, #f5c2ff, #ffe3bd); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; width: fit-content; margin-inline: auto; }
-.home-page .site-header__wordmark, .home-page main > section:not(.sky-intro) :is(h1, h2) { background-image: linear-gradient(100deg, #3730a3, #7c3aed 50%, #db2777); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; width: fit-content; }
-.home-page main h1 span { color: inherit; -webkit-text-fill-color: transparent; }
-.home-page main .index-collection_title { background-image: linear-gradient(100deg, #8b5cf6, #ec4899); }
-.home-page .site-footer__wordmark, .home-page .site-footer h3 { background-image: linear-gradient(100deg, #c7d2fe, #f5c2ff, #ffe3bd); -webkit-background-clip: text; background-clip: text; color: transparent; width: fit-content; }
+@keyframes sky-bob {
+  50% {
+    translate: 0 5px;
+  }
+}
+
+@keyframes sky-wait {
+  from {
+    visibility: hidden;
+  }
+}
+
+/* Người dùng bật giảm chuyển động: hiển thị nội dung tĩnh */
+.sky-static .sky-intro {
+  height: auto;
+}
+
+.sky-static .sky-stage {
+  position: static;
+  height: auto;
+  padding: 48px 20px;
+}
+
+.sky-static .sky-canvas,
+.sky-static .sky-hint,
+.sky-static .sky-bar,
+.sky-static .sky-dawn,
+.sky-static .sky-skip {
+  display: none;
+}
+
+.sky-static .sky-card {
+  position: static;
+  transform: none;
+  opacity: 1;
+  margin: 0 auto 32px;
+}
+
+.sky-static .sky-card h2 {
+  animation: none;
+}
+
+/* Chữ nổi bật chuyển màu */
+.sky-card .sky-hello {
+  background: linear-gradient(90deg, #c7d2fe, #f5c2ff, #ffe3bd);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+.home-page .site-header__wordmark,
+.home-page main>section:not(.sky-intro) :is(h1, h2) {
+  background-image: linear-gradient(100deg, #3730a3, #7c3aed 50%, #db2777);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  width: fit-content;
+}
+
+.home-page main h1 span {
+  color: inherit;
+  -webkit-text-fill-color: transparent;
+}
+
+.home-page main .index-collection_title {
+  background-image: linear-gradient(100deg, #8b5cf6, #ec4899);
+}
+
+.home-page .site-footer__wordmark,
+.home-page .site-footer h3 {
+  background-image: linear-gradient(100deg, #c7d2fe, #f5c2ff, #ffe3bd);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  width: fit-content;
+}
 
 /* Màn chào: logo Owniverse */
-.sky-card.sky-welcome { bottom: auto; top: 48%; translate: 0 -50%; opacity: 1; }
-.sky-mark { display: block; width: min(64vw, 260px, 40vh); margin: 0 auto 12px; overflow: visible; filter: drop-shadow(0 0 18px #a78bfa); animation: sky-float 5s ease-in-out infinite; }
-.sky-card h2.sky-word { font-size: clamp(36px, 8vw, 72px); letter-spacing: .04em; white-space: nowrap; }
-.sky-word svg { display: inline-block; width: .72em; height: .72em; margin: 0 .04em; }
-.sky-card .sky-tag { margin: 0 0 14px; font-size: 12px; letter-spacing: .32em; }
-/* Tên nghệ sĩ: xanh, trắng, tím */
-.sky-card h2 { width: fit-content; margin-inline: auto; background-image: linear-gradient(90deg, #60a5fa, #fff, #c084fc, #60a5fa); background-size: 200% 100%; }
-@keyframes sky-shimmer { to { background-position: -200% 0; } }
-@keyframes sky-float { 50% { translate: 0 -8px; } }
-.sky-static .sky-card.sky-welcome { translate: none; }
-.sky-static .sky-mark { animation: none; }
+.sky-card.sky-welcome {
+  bottom: auto;
+  top: 48%;
+  translate: 0 -50%;
+  opacity: 1;
+}
 
-/* Chữ trên nền tối (header, banner, bộ sưu tập): gradient sáng xanh, trắng, tím */
+.sky-mark {
+  display: block;
+  width: min(64vw, 260px, 40vh);
+  margin: 0 auto 12px;
+  overflow: visible;
+  filter: drop-shadow(0 0 18px #a78bfa);
+  animation: sky-float 5s ease-in-out infinite;
+}
+
+.sky-card h2.sky-word {
+  font-size: clamp(36px, 8vw, 72px);
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+.sky-word svg {
+  display: inline-block;
+  width: .72em;
+  height: .72em;
+  margin: 0 .04em;
+}
+
+.sky-card .sky-tag {
+  margin: 0 0 14px;
+  font-size: 12px;
+  letter-spacing: .32em;
+}
+
+/* Tên nghệ sĩ: xanh, trắng và tím */
+.sky-card h2 {
+  width: fit-content;
+  margin-inline: auto;
+  background-image: linear-gradient(90deg, #60a5fa, #fff, #c084fc, #60a5fa);
+  background-size: 200% 100%;
+}
+
+@keyframes sky-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes sky-float {
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+.sky-static .sky-card.sky-welcome {
+  translate: none;
+}
+
+.sky-static .sky-mark {
+  animation: none;
+}
+
+/* Chữ trên nền tối: gradient sáng xanh, trắng và tím cho phần đầu trang, banner và bộ sưu tập */
 .home-page .index-hero .index-hero_title,
 .home-page .home-collection .index-collection_title,
-.home-page .site-header__wordmark { background-image: linear-gradient(90deg, #93c5fd, #fff, #c084fc, #93c5fd); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
-.home-page .index-hero .index-hero_title { width: fit-content; padding-block: .08em; animation: sky-shimmer 6s linear infinite; }
-.home-page .index-hero .index-hero_title span { color: transparent; -webkit-text-fill-color: transparent; }
-.home-page .index-hero .index-hero_text { color: #c7d2fe; }
-@media (prefers-reduced-motion: reduce) { .home-page .index-hero .index-hero_title { animation: none; } }
+.home-page .site-header__wordmark {
+  background-image: linear-gradient(90deg, #93c5fd, #fff, #c084fc, #93c5fd);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.home-page .index-hero .index-hero_title {
+  width: fit-content;
+  padding-block: .08em;
+  animation: sky-shimmer 6s linear infinite;
+}
+
+.home-page .index-hero .index-hero_title span {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.home-page .index-hero .index-hero_text {
+  color: #c7d2fe;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-page .index-hero .index-hero_title {
+    animation: none;
+  }
+}

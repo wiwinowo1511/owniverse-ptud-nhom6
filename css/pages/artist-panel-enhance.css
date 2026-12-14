@@ -1,6 +1,6 @@
 /* ===================================================
-   OWNIVERSE - ARTIST PANEL · THEME LAYER
-   Nạp SAU artist-account.css và các css riêng từng trang.
+   OWNIVERSE - BẢNG NGHỆ SĨ · LỚP GIAO DIỆN
+   Được nạp sau artist-account.css và CSS riêng của từng trang.
    Không sửa file gốc, không thêm chuyển động phức tạp.
 
    Màu: đen #0B0B0F · tím #A78BFA · lavender #E5DBFF
@@ -8,7 +8,7 @@
    Quy ước: nút chính = nền tím + chữ đen, bo tròn (giống trang cộng đồng)
    =================================================== */
 
-/* ---------- 1. BIẾN MÀU & NỀN TRANG ---------- */
+/* ---------- 1. BIẾN MÀU VÀ NỀN TRANG ---------- */
 
 .artist-panel-page {
   --ov-brand: #A78BFA;
@@ -31,7 +31,7 @@
     #F7F6FA;
 }
 
-/* ---------- 2. SIDEBAR TỐI ---------- */
+/* ---------- 2. THANH BÊN TỐI ---------- */
 
 .artist-panel-sidebar {
   border-right-color: rgba(255, 255, 255, .08);
@@ -51,7 +51,7 @@ html.artist-sidebar-open .artist-panel-sidebar {
   box-shadow: 8px 0 30px rgba(11, 11, 15, .2);
 }
 
-/* Logo: ngôi sao + quỹ đạo giống header trang chủ */
+/* Biểu trưng: ngôi sao và quỹ đạo giống phần đầu trang chủ */
 .artist-panel-brand {
   display: grid;
   grid-template-columns: 46px minmax(0, 1fr);
@@ -90,8 +90,8 @@ html.artist-sidebar-open .artist-panel-sidebar {
   color: #CFC6E3;
 }
 
-.artist-panel-nav a > span,
-.artist-panel-nav-item > span {
+.artist-panel-nav a>span,
+.artist-panel-nav-item>span {
   color: #9D92B8;
 }
 
@@ -109,7 +109,7 @@ html.artist-sidebar-open .artist-panel-sidebar {
   color: var(--ov-ink);
 }
 
-.artist-panel-nav a.is-active > span {
+.artist-panel-nav a.is-active>span {
   color: var(--ov-ink);
 }
 
@@ -143,7 +143,7 @@ html.artist-sidebar-open .artist-panel-sidebar {
   color: var(--ov-ink);
 }
 
-/* ---------- 3. HEADER ---------- */
+/* ---------- 3. PHẦN ĐẦU TRANG ---------- */
 
 .artist-panel-header {
   border-bottom-color: var(--ov-line);
@@ -220,12 +220,12 @@ html.artist-sidebar-open .artist-panel-sidebar {
   font-weight: 800;
 }
 
-.artist-panel-account-menu > summary {
+.artist-panel-account-menu>summary {
   border-radius: 30px;
 }
 
-.artist-panel-account-menu > summary:hover,
-.artist-panel-account-menu[open] > summary {
+.artist-panel-account-menu>summary:hover,
+.artist-panel-account-menu[open]>summary {
   border-color: var(--ov-line);
   background: var(--ov-tint);
 }
@@ -250,7 +250,7 @@ html.artist-sidebar-open .artist-panel-sidebar {
   color: var(--ov-ink);
 }
 
-.artist-panel-account-menu__panel nav a > span {
+.artist-panel-account-menu__panel nav a>span {
   color: var(--ov-brand-deep);
 }
 
@@ -260,7 +260,7 @@ html.artist-sidebar-open .artist-panel-sidebar {
   color: var(--ov-brand-deep);
 }
 
-/* ---------- 4. TIÊU ĐỀ TRANG & THẺ CHUNG ---------- */
+/* ---------- 4. TIÊU ĐỀ TRANG VÀ THẺ CHUNG ---------- */
 
 .artist-panel-page .artist-panel-page-heading {
   position: relative;
@@ -301,7 +301,7 @@ html.artist-sidebar-open .artist-panel-sidebar {
   transform: translateY(-50%);
 }
 
-.artist-panel-page .artist-panel-page-heading > * {
+.artist-panel-page .artist-panel-page-heading>* {
   position: relative;
   z-index: 1;
 }
@@ -391,19 +391,19 @@ html.artist-sidebar-open .artist-panel-sidebar {
   color: var(--ov-ink);
 }
 
-/* ---------- 5. DASHBOARD ---------- */
+/* ---------- 5. BẢNG TỔNG QUAN ---------- */
 
 .artist-panel-stat {
   border-radius: 20px;
   box-shadow: 0 8px 24px rgba(71, 44, 111, .06);
 }
 
-.artist-panel-stat > span {
+.artist-panel-stat>span {
   color: var(--ov-brand-deep);
   letter-spacing: .08em;
 }
 
-.artist-panel-stat > span::before {
+.artist-panel-stat>span::before {
   background-color: var(--ov-lav);
 }
 
@@ -452,7 +452,7 @@ html.artist-sidebar-open .artist-panel-sidebar {
   content: none;
 }
 
-.artist-panel-section-heading > * {
+.artist-panel-section-heading>* {
   position: relative;
   z-index: 1;
 }
@@ -594,7 +594,7 @@ html.artist-sidebar-open .artist-panel-sidebar {
   }
 }
 
-/* ---------- 6. FOOTER ---------- */
+/* ---------- 6. CHÂN TRANG ---------- */
 
 .artist-panel-footer {
   border-top: 0;
@@ -834,7 +834,7 @@ html.artist-sidebar-open .artist-panel-sidebar {
 
 .artist-profile-button-secondary,
 .artist-settings-button-secondary,
-.artist-community-dialog-actions > button:first-child {
+.artist-community-dialog-actions>button:first-child {
   border-color: #CDB9F0;
   border-radius: 30px;
   color: var(--ov-brand-deep);
@@ -842,13 +842,13 @@ html.artist-sidebar-open .artist-panel-sidebar {
 
 .artist-profile-button-secondary:hover:not(:disabled),
 .artist-settings-button-secondary:hover:not(:disabled),
-.artist-community-dialog-actions > button:first-child:hover {
+.artist-community-dialog-actions>button:first-child:hover {
   border-color: var(--ov-brand);
   background: var(--ov-tint);
   color: var(--ov-brand-deep);
 }
 
-/* ---------- 9. DIALOG ---------- */
+/* ---------- 9. HỘP THOẠI ---------- */
 
 .artist-community-dialog,
 .artist-logout-dialog {
@@ -926,7 +926,7 @@ html.artist-sidebar-open .artist-panel-sidebar {
   font-weight: 800;
 }
 
-.artist-profile-info-grid > div {
+.artist-profile-info-grid>div {
   border-bottom-color: var(--ov-line);
 }
 
@@ -1005,7 +1005,7 @@ html.artist-sidebar-open .artist-panel-sidebar {
   color: #5F4098;
 }
 
-/* Bỏ hiệu ứng xoay nhẹ khi rê chuột */
+/* Loại bỏ hiệu ứng xoay nhẹ khi di chuột */
 .artist-settings-card:hover .artist-settings-heading-mark {
   background: var(--ov-lav);
   transform: none;
@@ -1045,7 +1045,7 @@ html.artist-sidebar-open .artist-panel-sidebar {
   color: #5F4098;
 }
 
-.artist-settings-security-note > span {
+.artist-settings-security-note>span {
   color: var(--ov-brand-deep);
 }
 
@@ -1084,7 +1084,7 @@ html.artist-sidebar-open .artist-panel-sidebar {
   border-radius: 12px;
 }
 
-/* ---------- 12. RESPONSIVE ---------- */
+/* ---------- 12. GIAO DIỆN ĐÁP ỨNG ---------- */
 
 @media (max-width: 700px) {
   .artist-panel-section-heading::after {
