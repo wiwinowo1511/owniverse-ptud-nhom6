@@ -4009,3 +4009,5 @@ app.MapPost("/api/payments/sepay/ipn",
 });
 
 app.Run();
+
+public sealed record RegistrationCodeInput(string? Email, string? Otp = null);
