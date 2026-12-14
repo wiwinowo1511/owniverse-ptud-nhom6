@@ -71,10 +71,12 @@ builder.Services.AddSingleton<GmailService>();
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 var mailEnabled = builder.Configuration.GetValue<bool>("OrderMail:Enabled");
 var testMailbox = builder.Configuration["OrderMail:TestEmail"]?.Trim();
-if (mailEnabled && !builder.Environment.IsProduction() && string.IsNullOrWhiteSpace(testMailbox))
-    throw new InvalidOperationException("Set OrderMail:TestEmail before enabling order emails in development.");
+var activation = builder.Configuration.GetValue<DateTimeOffset?>("OrderMail:AllVerifiedFromUtc")?.UtcDateTime;
+if (mailEnabled && activation is null && string.IsNullOrWhiteSpace(testMailbox))
+    throw new InvalidOperationException("Configure OrderMail:TestEmail or OrderMail:AllVerifiedFromUtc.");
+// A fixed UTC cutoff survives restarts and excludes old pending messages.
 var orderMailOptions = new OrderMailOptions(mailEnabled,
-    string.IsNullOrWhiteSpace(testMailbox) ? null : testMailbox);
+    activation.HasValue ? null : testMailbox, activation);
 builder.Services.AddSingleton(orderMailOptions);
 builder.Services.AddSingleton(new OrderRepository(connectionString, orderMailOptions));
 if (mailEnabled) builder.Services.AddHostedService<OrderMailWorker>();

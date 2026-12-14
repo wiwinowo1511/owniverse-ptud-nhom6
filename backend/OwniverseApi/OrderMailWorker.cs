@@ -1,8 +1,8 @@
 using Dapper;
 using Npgsql;
 
-// Development only queues orders belonging to the specified test mailbox.
-public sealed record OrderMailOptions(bool Enabled, string? TestEmail);
+// AllVerifiedFromUtc takes precedence over the single test mailbox.
+public sealed record OrderMailOptions(bool Enabled, string? TestEmail, DateTime? AllVerifiedFromUtc);
 public sealed class OrderMailWorker(OrderRepository orders, OrderMailOptions options,
     IConfiguration config, IServiceProvider services, ILogger<OrderMailWorker> log) : BackgroundService
 {
@@ -18,9 +18,10 @@ public sealed class OrderMailWorker(OrderRepository orders, OrderMailOptions opt
             SELECT @id, u.email, @method FROM public.users u
             WHERE u.userid=@uid AND NOT u.requiresverification AND u.status='Active'
               AND u.emailverifiedat IS NOT NULL AND EXISTS (SELECT 1 FROM public.emailverificationcodes v WHERE v.userid=u.userid AND v.email=u.email AND v.usedat IS NOT NULL)
-              AND (CAST(@test AS text) IS NULL OR lower(u.email)=lower(@test))
+              AND ((CAST(@cutoff AS timestamptz) IS NOT NULL AND now() >= @cutoff)
+                OR (CAST(@cutoff AS timestamptz) IS NULL AND lower(u.email)=lower(CAST(@test AS text))))
             ON CONFLICT (orderid) DO NOTHING
-            """, new {id=order.Id, uid=order.UserId, test=options.TestEmail,
+            """, new {id=order.Id, uid=order.UserId, test=options.TestEmail, cutoff=options.AllVerifiedFromUtc,
                 method=method is "cod" or "bank_transfer" ? method : "unknown"}, tx, cancellationToken:ct));
     }
 
@@ -50,7 +51,8 @@ public sealed class OrderMailWorker(OrderRepository orders, OrderMailOptions opt
                 SELECT q.orderid, o.userid FROM public.order_confirmation_mail q
                 JOIN public.orders o USING(orderid)
                 WHERE q.state='pending' AND q.dueat<=now()
-                  AND (CAST(@test AS text) IS NULL OR lower(q.recipient)=lower(@test))
+                  AND ((CAST(@cutoff AS timestamptz) IS NOT NULL AND q.createdat >= @cutoff)
+                    OR (CAST(@cutoff AS timestamptz) IS NULL AND lower(q.recipient)=lower(CAST(@test AS text))))
                 ORDER BY q.dueat LIMIT 1 FOR UPDATE OF q SKIP LOCKED
             )
             UPDATE public.order_confirmation_mail q
@@ -58,7 +60,7 @@ public sealed class OrderMailWorker(OrderRepository orders, OrderMailOptions opt
             FROM picked WHERE picked.orderid=q.orderid
             RETURNING q.orderid AS "OrderId", picked.userid AS "UserId",
                 q.recipient AS "Recipient", q.method AS "Method", q.attempts AS "Attempts"
-            """,new {test=options.TestEmail}, cancellationToken:ct));
+            """,new {test=options.TestEmail, cutoff=options.AllVerifiedFromUtc}, cancellationToken:ct));
         if (job is null) return false;
 
         Task<int> Finish(string state, string? error=null, string? gmail=null) =>
