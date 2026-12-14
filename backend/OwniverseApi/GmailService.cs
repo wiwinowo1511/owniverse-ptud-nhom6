@@ -97,5 +97,49 @@ public sealed class GmailService : IDisposable
         return result.Id;
     }
 
+    // ====================================================
+    // GỬI EMAIL XÁC THỰC TÀI KHOẢN
+    // ====================================================
+
+    public async Task<string> SendVerificationOtpAsync(
+        string email,
+        string fullName,
+        string otp,
+        CancellationToken ct = default)
+    {
+        var subject = "[OWNIVERSE] Mã xác thực tài khoản của bạn";
+
+        var html = EmailTemplates.VerificationOtp(
+            fullName,
+            otp
+        );
+
+        var plainText = $"""
+        Xin chào {fullName},
+
+        Cảm ơn bạn đã đăng ký tài khoản tại OWNIVERSE.
+
+        Mã xác thực của bạn là: {otp}
+
+        Mã có hiệu lực trong
+        {EmailVerificationService.ExpirationMinutes} phút.
+
+        Vui lòng không chia sẻ mã này với bất kỳ ai.
+
+        Nếu bạn không đăng ký tài khoản,
+        vui lòng bỏ qua email này.
+
+        Trân trọng,
+        Đội ngũ OWNIVERSE.
+        """;
+
+        return await SendAsync(
+            email,
+            subject,
+            html,
+            plainText,
+            ct: ct
+        );
+    }
     public void Dispose() => _gmail.Dispose();
 }

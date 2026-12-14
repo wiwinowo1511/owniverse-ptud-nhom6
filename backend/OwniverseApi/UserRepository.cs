@@ -3,6 +3,14 @@ using Npgsql;
 
 public sealed class UserRepository(string connectionString)
 {
+    public async Task<bool> RequiresVerificationAsync(int id, CancellationToken ct)
+    {
+        await using var db = new NpgsqlConnection(connectionString);
+        return await db.QuerySingleAsync<bool>(new CommandDefinition(
+            "SELECT requiresverification FROM public.users WHERE userid = @id",
+            new { id }, cancellationToken: ct));
+    }
+
     public async Task<int> GetNextUserIdAsync(CancellationToken cancellationToken = default)
     {
         await using var connection = new NpgsqlConnection(connectionString);
@@ -44,11 +52,11 @@ public sealed class UserRepository(string connectionString)
         return await reader.ReadAsync(cancellationToken) ? ReadUser(reader) : null;
     }
 
-    public async Task<User> CreateCustomerAsync(User user, CancellationToken cancellationToken = default)
+    public async Task<string> CreateCustomerAsync(User user, EmailVerificationRepository codes, CancellationToken cancellationToken = default)
     {
         const string sql = """
-            INSERT INTO public.users ("email", "username", "passwordhash", "fullname", "phone", "role", "status")
-            VALUES (@Email, @Username, @PasswordHash, @FullName, @Phone, 'Customer', 'Active')
+            INSERT INTO public.users ("email", "username", "passwordhash", "fullname", "phone", "role", "status", requiresverification)
+            VALUES (@Email, @Username, @PasswordHash, @FullName, @Phone, 'Customer', 'Active', TRUE)
             RETURNING "userid", "createdat";
             """;
         await using var connection = new NpgsqlConnection(connectionString);
@@ -69,8 +77,10 @@ public sealed class UserRepository(string connectionString)
             user.Id = reader.GetInt32(0);
             user.CreatedAt = reader.GetDateTime(1);
         }
+        var otp = await codes.IssueInTransactionAsync(transaction, user.Id, user.Email, cancellationToken)
+            ?? throw new InvalidOperationException("Cannot issue registration code.");
         await transaction.CommitAsync(cancellationToken);
-        return user;
+        return otp;
     }
 
     public async Task<User?> UpdateProfileAsync(

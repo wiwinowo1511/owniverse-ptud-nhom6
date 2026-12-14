@@ -68,6 +68,26 @@ builder.Services.AddHttpClient<GhnService>(client =>
     client.Timeout = TimeSpan.FromSeconds(20);
 });
 builder.Services.AddSingleton<GmailService>();
+builder.Services.AddSingleton<EmailVerificationService>();
+builder.Services.AddSingleton<EmailVerificationRepository>(serviceProvider =>
+    new EmailVerificationRepository(
+        connectionString,
+        serviceProvider.GetRequiredService<EmailVerificationService>()
+    )
+);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    options.AddPolicy("otp", (HttpContext ctx) =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(1),
+                PermitLimit = 12,
+                QueueLimit = 0
+            }));
+});
 var app = builder.Build();
 var passwordHasher = app.Services.GetRequiredService<IPasswordHasher<User>>();
 var userRepository = new UserRepository(connectionString);
@@ -80,6 +100,7 @@ var shippingRepository =
 var newsRepository = new NewsRepository(connectionString);
 app.UseCors("FrontendPreview");
 app.UseStaticFiles();
+app.UseRateLimiter();
 
 // =====================================================
 // 1. DỮ LIỆU NẠP TỪ POSTGRESQL
@@ -617,7 +638,71 @@ IResult? AddVariant(Product p, VariantRequest vr)
 // =====================================================
 
 // Đăng ký (luôn tạo tài khoản khách hàng)
-app.MapPost("/api/auth/register", async (RegisterRequest req) =>
+async Task<bool> SendRegistrationCodeAsync(
+    User user,
+    string code)
+{
+    try
+    {
+        app.Logger.LogInformation(
+            "[OTP] Bat dau gui email cho UserId {UserId}",
+            user.Id);
+
+        using var timeout =
+            CancellationTokenSource.CreateLinkedTokenSource(
+                app.Lifetime.ApplicationStopping);
+
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+
+        var mail = app.Services
+            .GetRequiredService<GmailService>();
+
+        app.Logger.LogInformation(
+            "[OTP] Da khoi tao GmailService");
+
+        var messageId = await mail.SendVerificationOtpAsync(
+            user.Email,
+            user.FullName,
+            code,
+            timeout.Token
+        );
+
+        app.Logger.LogInformation(
+            "[OTP] Gmail API gui thanh cong. MessageId: {MessageId}",
+            messageId);
+
+        return true;
+    }
+    catch (Google.GoogleApiException ex)
+    {
+        app.Logger.LogError(
+            "[OTP] Gmail API error: {Status} - {Reason}",
+            ex.HttpStatusCode,
+            ex.Error?.Errors?.FirstOrDefault()?.Reason);
+
+        return false;
+    }
+    catch (Google.Apis.Auth.OAuth2.Responses.TokenResponseException ex)
+    {
+        app.Logger.LogError(
+            "[OTP] OAuth error: {Error}",
+            ex.Error?.Error);
+
+        return false;
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(
+            "[OTP] Exception: {Type} - Inner: {Inner}",
+            ex.GetType().Name,
+            ex.InnerException?.GetType().Name);
+
+        return false;
+    }
+}
+
+app.MapPost("/api/auth/register", async (RegisterRequest req, HttpContext ctx,
+    EmailVerificationRepository codes) =>
 {
     var email = NormalizeEmail(req.Email);
     var fullName = req.FullName?.Trim() ?? "";
@@ -647,10 +732,12 @@ app.MapPost("/api/auth/register", async (RegisterRequest req) =>
         Status = "active",
     };
     newUser.Password = passwordHasher.HashPassword(newUser, req.Password);
+    ctx.Items["SkipApiStateSave"] = true;
+    string otp;
 
     try
     {
-        await userRepository.CreateCustomerAsync(newUser, app.Lifetime.ApplicationStopping);
+        otp = await userRepository.CreateCustomerAsync(newUser, codes, ctx.RequestAborted);
     }
     catch (PostgresException ex) when (ex.SqlState == "23505")
     {
@@ -662,11 +749,50 @@ app.MapPost("/api/auth/register", async (RegisterRequest req) =>
     nextUserId = Math.Max(nextUserId, newUser.Id + 1);
     CacheUser(newUser);
 
-    return Results.Json(new { message = "Đăng ký thành công", user = PublicUser(newUser) }, statusCode: 201);
-});
+    var sent = await SendRegistrationCodeAsync(newUser, otp);
+    return Results.Json(new
+    {
+        user = PublicUser(newUser),
+        requiresVerification = true,
+        emailSent = sent,
+        message = sent ? "Kiểm tra email để lấy mã OTP."
+            : "Tài khoản đang chờ xác thực. Hãy yêu cầu gửi lại mã sau 60 giây."
+    }, statusCode: 201);
+}).RequireRateLimiting("otp");
+
+app.MapPost("/api/auth/verify-email", async Task<IResult> (
+    RegistrationCodeInput req, HttpContext ctx, EmailVerificationRepository codes) =>
+{
+    ctx.Items["SkipApiStateSave"] = true;
+    var email = NormalizeEmail(req.Email);
+    var ct = ctx.RequestAborted;
+    if (email.Length > 255 || !IsValidEmail(email) || req.Otp is not { Length: 6 } otp ||
+        !otp.All(char.IsAsciiDigit))
+        return Msg(400, "Nhập email và mã OTP gồm 6 chữ số.");
+    var user = await userRepository.FindByEmailAsync(email, ct);
+    if (user is null || !await codes.VerifyAsync(user.Id, email, otp, ct))
+        return Msg(400, "Mã không hợp lệ hoặc đã hết hạn.");
+    return Results.Ok(new { message = "Đã xác thực email. Bạn có thể đăng nhập." });
+}).RequireRateLimiting("otp");
+
+app.MapPost("/api/auth/resend-otp", async Task<IResult> (
+    RegistrationCodeInput req, HttpContext ctx, EmailVerificationRepository codes) =>
+{
+    ctx.Items["SkipApiStateSave"] = true;
+    var email = NormalizeEmail(req.Email);
+    if (email.Length > 255 || !IsValidEmail(email)) return Msg(400, "Email không hợp lệ.");
+    var ct = ctx.RequestAborted;
+    var user = await userRepository.FindByEmailAsync(email, ct);
+    if (user is not null)
+    {
+        var code = await codes.IssueAsync(user.Id, email, ct);
+        if (code is not null) await SendRegistrationCodeAsync(user, code);
+    }
+    return Results.Ok(new { message = "Nếu tài khoản đang chờ xác thực và đủ thời gian gửi lại, hãy kiểm tra email." });
+}).RequireRateLimiting("otp");
 
 // Đăng nhập (khách hàng, nghệ sĩ và admin dùng chung API này; xem user.role trong kết quả)
-app.MapPost("/api/auth/login", async (LoginRequest req) =>
+app.MapPost("/api/auth/login", async (LoginRequest req, HttpContext ctx) =>
 {
     var email = NormalizeEmail(req.Email);
 
@@ -688,6 +814,15 @@ app.MapPost("/api/auth/login", async (LoginRequest req) =>
         return Msg(401, "Sai email hoặc mật khẩu");
     if (user.Status != "active")
         return Msg(403, "Tài khoản bị khóa");
+
+    if (await userRepository.RequiresVerificationAsync(user.Id, app.Lifetime.ApplicationStopping))
+        return Results.Json(new
+        {
+            code = "EMAIL_NOT_VERIFIED",
+            message = "Vui lòng xác thực email trước khi đăng nhập."
+        }, statusCode: 403);
+    // Đăng nhập chỉ tạo session, không cần lưu toàn bộ dữ liệu
+    ctx.Items["SkipApiStateSave"] = true;
 
     CacheUser(user);
     var token = Guid.NewGuid().ToString();

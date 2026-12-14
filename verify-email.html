@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta name="owniverse-api-base" content="https://owniverse-api.onrender.com">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="./images/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="./images/icons/favicon-32x32.png">
+  <link rel="apple-touch-icon" href="./images/icons/apple-touch-icon.png">
+  <link rel="manifest" href="./images/icons/site.webmanifest">
+
+  <title>Xác thực email | OWNIVERSE</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/chuanHeader.css">
+  <link rel="stylesheet" href="./css/chuanFooter.css">
+  <link rel="stylesheet" href="./css/auth/register.css">
+  <link rel="stylesheet" href="./css/pages/galaxy-theme.css">
+  <link rel="stylesheet" href="./css/pages/galaxy-pages.css">
+
+  <style>
+    #otpForm {
+      display: grid;
+      gap: 14px;
+      margin: 26px auto 16px
+    }
+
+    #otpForm .digits {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: clamp(4px, 1vw, 10px)
+    }
+
+    #otpForm .digits input {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      height: clamp(44px, 12vw, 62px);
+      text-align: center;
+      font: 600 24px Inter, sans-serif;
+      color: #23163e;
+      background: #faf8ff;
+      border: 1px solid #bdb1d8;
+      border-radius: 12px;
+      padding: 0
+    }
+
+    #otpForm .digits input:focus {
+      outline: 3px solid #a78bfa;
+      outline-offset: 1px
+    }
+
+    #otpForm p,
+    #recipient {
+      text-align: center;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+      line-height: 1.55;
+      margin: 0
+    }
+
+    #otpForm button {
+      border: 0;
+      padding: 14px 8px;
+      border-radius: 24px;
+      cursor: pointer;
+      font-weight: 600;
+      background: #5533a2;
+      color: white
+    }
+
+    #otpForm #resend {
+      background: #ede9fe;
+      color: #452981
+    }
+
+    #otpForm button:disabled {
+      opacity: .65;
+      cursor: default
+    }
+
+    #clock {
+      font-variant-numeric: tabular-nums
+    }
+
+    #notice:empty {
+      display: none
+    }
+  </style>
+</head>
+
+<body class="auth-layout auth-theme auth-split">
+  <div class="ow-galaxy-scene" aria-hidden="true">
+    <div class="ow-galaxy-space" data-galaxy-space>
+      <canvas class="ow-galaxy-stars"></canvas>
+      <div class="ow-galaxy-nebula"></div>
+      <div class="ow-galaxy-dust"></div>
+      <div class="ow-galaxy-streak"></div>
+      <div class="ow-galaxy-streak ow-galaxy-streak--second"></div>
+      <div class="ow-starfield ow-starfield--distant"></div>
+      <div class="ow-starfield ow-starfield--bright"></div>
+    </div>
+    <div class="ow-horizon-planet">
+      <canvas class="ow-planet"></canvas>
+      <canvas class="ow-planet-sparkles"></canvas>
+    </div>
+    <div class="ow-galaxy-horizon"></div>
+  </div>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+
+      <!-- Logo chính (ngang) chuẩn Brand Identity -->
+      <a href="index.html" class="site-header__brand" aria-label="Trang chủ Owniverse">
+        <svg class="site-header__logo-mark" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true">
+          <!-- Vòng quỹ đạo nghiêng màu tím #A78BFA -->
+          <ellipse cx="32" cy="24" rx="26" ry="9" transform="rotate(-22 32 24)" stroke="#A78BFA" stroke-width="3" />
+          <!-- Ngôi sao 4 cánh nghiêng màu đen chủ đạo #0B0B0F -->
+          <path
+            d="M32 4C33.8 16.5 37.5 20.2 50 22C37.5 23.8 33.8 27.5 32 40C30.2 27.5 26.5 23.8 14 22C26.5 20.2 30.2 16.5 32 4Z"
+            fill="#0B0B0F" />
+        </svg>
+        <div class="site-header__logo-group">
+          <span class="site-header__wordmark">
+            OWNI
+
+            <svg class="site-header__logo-v" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true">
+              <path d="M2 3H18L10 18L2 3Z" stroke="#A78BFA" stroke-width="3" stroke-linejoin="round" />
+            </svg>
+            ERSE
+          </span>
+          <span class="site-header__subtext">ARTISTS × FANS × FOREVER</span>
+        </div>
+      </a>
+
+
+      <nav class="site-header__nav" aria-label="Điều hướng chính">
+        <ul>
+          <li><a href="index.html" class="active" aria-current="page">Trang chủ</a></li>
+          <li><a href="about.html">Về chúng tôi</a></li>
+          <li><a href="products.html">Sản phẩm</a></li>
+          <li><a href="artist.html">Nghệ sĩ</a></li>
+          <li><a href="community.html">Cộng đồng</a></li>
+        </ul>
+      </nav>
+
+
+      <!-- Cụm tiện ích kèm Icon nét mảnh chuẩn mục Icon & Elements -->
+      <div class="site-header__actions">
+        <a href="#artist-search" class="site-header__action">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          Tìm kiếm
+        </a>
+        <a href="cart.html" class="site-header__action">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
+          Giỏ hàng
+        </a>
+        <a href="account.html" class="site-header__account" aria-label="Tài khoản">
+          Tài<br>khoản
+        </a>
+      </div>
+
+
+    </div>
+  </header>
+
+  <section class="auth-page">
+
+    <div class="auth-card">
+
+      <div class="auth-card__form">
+
+
+        <h1>Xác thực email</h1>
+        <p class="auth-subtitle" id="recipient"></p>
+        <form id="otpForm" novalidate>
+          <div class="digits" role="group" aria-label="Mã OTP 6 chữ số"><input type="text" inputmode="numeric"
+              autocomplete="one-time-code" aria-label="Chữ số 1" maxlength="6" required>
+            <input type="text" inputmode="numeric" autocomplete="off" aria-label="Chữ số 2" maxlength="6" required>
+            <input type="text" inputmode="numeric" autocomplete="off" aria-label="Chữ số 3" maxlength="6" required>
+            <input type="text" inputmode="numeric" autocomplete="off" aria-label="Chữ số 4" maxlength="6" required>
+            <input type="text" inputmode="numeric" autocomplete="off" aria-label="Chữ số 5" maxlength="6" required>
+            <input type="text" inputmode="numeric" autocomplete="off" aria-label="Chữ số 6" maxlength="6" required>
+          </div>
+          <p id="clock"></p>
+          <p style="font-size:13px; line-height:1.6;
+          text-align:center; opacity:0.85;">
+            Bạn chưa nhận được mã?<br>
+            Vui lòng kiểm tra thư mục
+            <strong>Spam (Thư rác)</strong>
+            hoặc <strong>Quảng cáo</strong>.
+          </p>
+          <p id="notice" role="status"></p>
+          <button type="submit">Xác nhận mã</button>
+          <button type="button" id="resend">Gửi lại mã</button>
+        </form>
+        <a class="auth-create-btn" id="back" href="login.html">Quay lại đăng nhập</a>
+      </div>
+
+      <aside class="auth-card__visual">
+        <svg class="auth-card__visual-logo" viewBox="0 0 64 48" fill="none" aria-hidden="true">
+          <ellipse cx="32" cy="24" rx="26" ry="9" transform="rotate(-22 32 24)" stroke="#A78BFA" stroke-width="2.5" />
+          <path
+            d="M32 4C33.8 16.5 37.5 20.2 50 22C37.5 23.8 33.8 27.5 32 40C30.2 27.5 26.5 23.8 14 22C26.5 20.2 30.2 16.5 32 4Z"
+            fill="#E9DBFF" />
+        </svg>
+        <div class="auth-card__visual-text">
+          <h2>Artists × Fans × Forever</h2>
+          <p>Merchandise chính hãng từ những nghệ sĩ bạn yêu thích - một vũ trụ, triệu khoảnh khắc.</p>
+        </div>
+      </aside>
+
+    </div>
+
+  </section>
+
+  <footer class="site-footer">
+    <div class="container site-footer__container">
+
+      <div class="site-footer__main">
+
+        <!-- Cột 1: Logo và giới thiệu -->
+        <div class="site-footer__brand">
+          <a href="index.html" class="site-footer__logo">
+            <!-- Biểu tượng ngôi sao -->
+            <svg class="site-footer__logo-mark" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true">
+              <ellipse cx="32" cy="24" rx="25" ry="9" transform="rotate(-22 32 24)" stroke="#A78BFA"
+                stroke-width="2.5" />
+
+              <path d="M32 4C34 17 38 21 51 23
+         C38 25 34 29 32 42
+         C30 29 26 25 13 23
+         C26 21 30 17 32 4Z" fill="#E9DBFF" />
+            </svg>
+
+            <!-- Tên thương hiệu và slogan -->
+            <span class="site-footer__logo-content">
+              <span class="site-footer__wordmark">
+                OWNI
+                <svg class="site-footer__logo-v" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true">
+                  <path d="M2 3H18L10 18L2 3Z" stroke="#A78BFA" stroke-width="3" stroke-linejoin="round" />
+                </svg>
+                ERSE
+              </span>
+
+              <span class="site-footer__subtext">ARTISTS × FANS × FOREVER</span>
+            </span>
+          </a>
+
+          <p class="site-footer__description">
+            Nơi người hâm mộ kết nối với nghệ sĩ qua những sản phẩm chính hãng.
+          </p>
+        </div>
+
+        <!-- Cột 2: Mua sắm -->
+        <div class="site-footer__column">
+          <h3>MUA SẮM</h3>
+          <ul>
+            <li><a href="products.html">Tất cả sản phẩm</a></li>
+            <li><a href="cart.html">Giỏ hàng</a></li>
+            <li><a href="account.html">Đơn hàng</a></li>
+            <li><a href="#"
+                onclick="window.scrollTo(0,0); document.getElementById('site-header__search-toggle')?.click(); return false;">Tìm
+                kiếm</a></li>
+          </ul>
+        </div>
+
+        <!-- Cột 3: Khám phá -->
+        <div class="site-footer__column">
+          <h3>KHÁM PHÁ</h3>
+          <ul>
+            <li><a href="about.html">Giới thiệu</a></li>
+            <li><a href="artist.html">Nghệ sĩ</a></li>
+            <li><a href="community.html">Cộng đồng</a></li>
+            <li><a href="news.html">Tin tức</a></li>
+          </ul>
+        </div>
+
+        <!-- Cột 4: CSKH -->
+        <div class="site-footer__column">
+          <h3>CSKH</h3>
+          <ul>
+            <li><a href="contact.html">Liên hệ hỗ trợ</a></li>
+            <li><a href="faq.html">Câu hỏi thường gặp</a></li>
+          </ul>
+        </div>
+
+        <!-- Cột 5: Chính sách -->
+        <div class="site-footer__column">
+          <h3>CHÍNH SÁCH</h3>
+          <ul>
+            <li><a href="shipping-returns.html">Chính sách vận chuyển &amp; đổi trả</a></li>
+            <li><a href="privacy-policy.html">Chính sách bảo mật</a></li>
+            <li><a href="terms-of-service.html">Điều khoản dịch vụ</a></li>
+          </ul>
+        </div>
+
+      </div>
+
+      <!-- Bản quyền -->
+      <div class="site-footer__bottom">
+        <p>&copy; 2026 Owniverse. All rights reserved.</p>
+      </div>
+
+    </div>
+  </footer>
+
+  <script src="./js/common/galaxy-background.js"></script>
+  <script src="./js/cart/cart-common.js"></script>
+  <script src="./js/cart/cart-store.js"></script>
+  <script src="./js/common/feedback.js"></script>
+  <script src="./js/auth/auth.js"></script>
+  <script src="./js/auth/password-toggle.js"></script>
+  <script src="./js/auth/verify-email.js"></script>
+  <script src="js/common/global-search.js"></script>
+  <script src="js/common/mouse-trail.js"></script>
+</body>
+
+</html>

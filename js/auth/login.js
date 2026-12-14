@@ -102,6 +102,10 @@ if (loginForm) {
       const destination = role === "admin" ? defaultPage : requestedPage && redirectMatchesRole ? requestedPage : defaultPage;
       window.location.href = destination;
     } catch (error) {
+      if (error.code === "EMAIL_NOT_VERIFIED") {
+        openEmailVerification(email);
+        return;
+      }
       await showAppMessage(error.message, { type: "error", title: "Đăng nhập không thành công" });
     } finally {
       if (submitButton) {
