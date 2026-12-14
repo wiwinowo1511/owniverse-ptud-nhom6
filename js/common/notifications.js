@@ -29,10 +29,14 @@
 
   function hrefOf(notification) {
     const path = String(value(notification, "targetUrl") || "");
+    const artistNotifications = window.location.pathname.includes("/artist-panel/notifications.html");
     try {
-      const url = new URL(path || "noti.html", window.location.origin);
-      return url.origin === window.location.origin ? url.href : new URL("noti.html", window.location.href).href;
-    } catch (error) { return "noti.html"; }
+      const fallback = artistNotifications ? "notifications.html" : "noti.html";
+      const url = new URL(path || fallback, window.location.origin);
+      return url.origin === window.location.origin ? url.href : new URL(fallback, window.location.href).href;
+    } catch (error) {
+      return artistNotifications ? "notifications.html" : "noti.html";
+    }
   }
 
   function makeItem(notification, compact) {

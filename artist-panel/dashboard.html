@@ -35,12 +35,13 @@
         <nav class="artist-panel-nav" aria-label="Quản lý">
           <a class="is-active" href="dashboard.html" aria-current="page"><svg class="artist-panel-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>Tổng quan</a>
           <a href="profile.html"><svg class="artist-panel-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.3-7 8-7s8 2.8 8 7"/></svg>Hồ sơ nghệ sĩ</a>
-          <a href="community.html"><svg class="artist-panel-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5a6.5 6.5 0 0 1 13 0V20"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14a5.2 5.2 0 0 1 3.5 4.9V20"/></svg>Cộng đồng</a>
+          <a href="community.html?section=Artist"><svg class="artist-panel-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5a6.5 6.5 0 0 1 13 0V20"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14a5.2 5.2 0 0 1 3.5 4.9V20"/></svg>Cộng đồng</a>
         </nav>
       </div>
       <div class="artist-panel-nav-group">
         <span class="artist-panel-nav-heading">HỆ THỐNG</span>
         <nav class="artist-panel-nav" aria-label="Tài khoản">
+          <a href="notifications.html"><svg class="artist-panel-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>Thông báo</a>
           <a href="settings.html"><svg class="artist-panel-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.7 1.7 0 0 0-1.8.2l-.2.1h-3.6l-.1-.2a1.7 1.7 0 0 0-1.5-1.1 1.7 1.7 0 0 0-1.6.7l-.1.2-3.1-1.8.1-.2a1.7 1.7 0 0 0-.2-1.8l-.1-.2v-3.6l.2-.1a1.7 1.7 0 0 0 1.1-1.5 1.7 1.7 0 0 0-.7-1.6l-.2-.1 1.8-3.1.2.1a1.7 1.7 0 0 0 1.8-.2l.2-.1h3.6l.1.2a1.7 1.7 0 0 0 1.5 1.1 1.7 1.7 0 0 0 1.6-.7l.1-.2 3.1 1.8-.1.2a1.7 1.7 0 0 0 .2 1.8l.1.2v3.6l-.2.1a1.7 1.7 0 0 0-.7.9"/></svg>Cài đặt</a>
         </nav>
       </div>
@@ -77,7 +78,7 @@
             <section class="artist-panel-notification-popover" id="artist-panel-notification-popover" data-notification-popover hidden>
               <h2>Thông báo</h2>
               <ul class="artist-panel-notification-list site-header__notification-list" data-artist-notification-list></ul>
-              <a class="artist-panel-notification-all" href="../noti.html">Xem tất cả</a>
+              <a class="artist-panel-notification-all" href="notifications.html">Xem tất cả</a>
             </section>
           </div>
           <details class="artist-panel-account-menu" data-artist-account-menu>
@@ -94,7 +95,7 @@
               <nav aria-label="Điều hướng tài khoản nghệ sĩ">
                 <a href="dashboard.html"><span aria-hidden="true"><svg class="artist-panel-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg></span>Tổng quan</a>
                 <a href="profile.html"><span aria-hidden="true"><svg class="artist-panel-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.3-7 8-7s8 2.8 8 7"/></svg></span>Hồ sơ nghệ sĩ</a>
-                <a href="community.html"><span aria-hidden="true"><svg class="artist-panel-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5a6.5 6.5 0 0 1 13 0V20"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14a5.2 5.2 0 0 1 3.5 4.9V20"/></svg></span>Cộng đồng</a>
+                <a href="community.html?section=Artist"><span aria-hidden="true"><svg class="artist-panel-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5a6.5 6.5 0 0 1 13 0V20"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14a5.2 5.2 0 0 1 3.5 4.9V20"/></svg></span>Cộng đồng</a>
                 <a href="settings.html"><span aria-hidden="true"><svg class="artist-panel-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.7 1.7 0 0 0-1.8.2l-.2.1h-3.6l-.1-.2a1.7 1.7 0 0 0-1.5-1.1 1.7 1.7 0 0 0-1.6.7l-.1.2-3.1-1.8.1-.2a1.7 1.7 0 0 0-.2-1.8l-.1-.2v-3.6l.2-.1a1.7 1.7 0 0 0 1.1-1.5 1.7 1.7 0 0 0-.7-1.6l-.2-.1 1.8-3.1.2.1a1.7 1.7 0 0 0 1.8-.2l.2-.1h3.6l.1.2a1.7 1.7 0 0 0 1.5 1.1 1.7 1.7 0 0 0 1.6-.7l.1-.2 3.1 1.8-.1.2a1.7 1.7 0 0 0 .2 1.8l.1.2v3.6l-.2.1a1.7 1.7 0 0 0-.7.9"/></svg></span>Cài đặt</a>
               </nav>
               <button class="artist-panel-account-menu__logout" type="button" data-artist-logout>Đăng xuất</button>
@@ -139,7 +140,7 @@
               <h2 id="recent-posts-title">Bài viết gần đây</h2>
               <p class="artist-panel-section-description">Nội dung nghệ sĩ đã đăng lên community của bạn.</p>
             </div>
-            <a class="artist-panel-text-link" href="community.html">Xem thêm <span aria-hidden="true">→</span></a>
+            <a class="artist-panel-text-link" href="community.html?section=Artist">Xem thêm <span aria-hidden="true">→</span></a>
           </div>
           <div class="artist-panel-recent-posts" data-recent-posts aria-live="polite"></div>
           <p class="artist-panel-empty" data-posts-empty hidden>Bạn chưa có bài viết nào được hiển thị.</p>
@@ -152,7 +153,6 @@
               <h2 id="artist-events-title">Sự kiện &amp; hoạt động</h2>
               <p class="artist-panel-section-description">Lịch trình đồng bộ từ hồ sơ nghệ sĩ công khai.</p>
             </div>
-            <a class="artist-panel-text-link" data-events-more href="../artist-detail.html">Xem hồ sơ <span aria-hidden="true">→</span></a>
           </div>
           <div class="artist-panel-events" data-upcoming-events aria-live="polite"></div>
           <p class="artist-panel-empty" data-events-empty hidden>Chưa có hoạt động nào được cập nhật.</p>
@@ -165,7 +165,7 @@
               <h2 id="recent-activity-title">Hoạt động gần đây</h2>
               <p class="artist-panel-section-description artist-panel-notification-summary" data-activity-summary>Đang tải thông báo...</p>
             </div>
-            <a class="artist-panel-text-link" href="../noti.html">Xem tất cả <span aria-hidden="true">→</span></a>
+            <a class="artist-panel-text-link" href="notifications.html">Xem tất cả <span aria-hidden="true">→</span></a>
           </div>
           <ul class="artist-panel-activity-list" data-activity-list aria-label="Hoạt động gần đây"></ul>
         </section>
