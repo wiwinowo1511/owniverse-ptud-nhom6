@@ -8,6 +8,8 @@
 **Môi trường triển khai:** Production  
 **Phạm vi:** Frontend, Backend, Database và tích hợp dịch vụ bên thứ ba.
 
+> **Cập nhật bản cuối:** SePay đã được triển khai trong mã nguồn (không còn ở mức thiết kế): endpoint tạo payment attempt/trạng thái/webhook nằm trong `backend/OwniverseApi/Program.cs`, migration `database/migration-sepay-payment-postgresql.sql` đã tạo `PaymentTransactions` và mở rộng trạng thái thanh toán, frontend polling mỗi 3 giây ở `js/pages/order-confirmation.js`. Các mục "dự kiến" dưới đây được giữ để đối chiếu lịch sử thiết kế; phần khác biệt với thực tế được ghi chú ngay trong từng mục.
+
 ---
 
 ## 1. TỔNG QUAN DỰ ÁN
@@ -141,9 +143,9 @@ Frontend polling trạng thái thanh toán; khi nhận Paid, tự chuyển cùng
 
 ### 4.1. Payment Module
 
-Bổ sung Payment Module độc lập theo kiến trúc hiện tại.
+> **Thực tế bản cuối:** Không tạo các file module riêng như dự kiến bên dưới. Toàn bộ endpoint và xử lý webhook nằm trong `backend/OwniverseApi/Program.cs` (theo đúng kiến trúc monolith hiện có), truy vấn thanh toán nằm trong `OrderRepository.cs` (gồm `GetSePayMethodIdAsync` và `GetCustomerPaymentAsync`), tự huỷ đơn Pending quá hạn do `PendingOrderAutoCancelService.cs` đảm nhiệm.
 
-Các thành phần dự kiến:
+Các thành phần từng dự kiến (chỉ còn giá trị tham khảo):
 
 - PaymentEndpoints.cs
 - IPaymentService.cs
@@ -166,7 +168,7 @@ Tên file và vị trí chính thức cần được đối chiếu với cấu 
 | GET | /api/orders/{id}/payment-status | Kiểm tra trạng thái |
 | POST | /api/webhooks/sepay | Tiếp nhận Webhook |
 
-Các endpoint là thiết kế mới, cần kiểm tra trùng lặp với API hiện tại.
+Các endpoint trên đã được triển khai đúng như thiết kế (kèm thêm `GET /api/orders/{id}/payment` để đọc payment hiện tại, `POST /api/payments/sepay/ipn` cho IPN dự phòng và luồng COD chạy song song qua `paymentMethod` khi tạo đơn).
 
 ### 4.3. Nghiệp vụ Payment
 
@@ -184,9 +186,9 @@ Backend phải đảm bảo:
 
 ## 5. THIẾT KẾ DATABASE
 
-### 5.1. Bảng Payments
+### 5.1. Bảng Payments (thực tế trong schema)
 
-Các trường dự kiến:
+Schema thật dùng khóa `PaymentId` (không phải `Id` như bảng dự kiến) cùng các cột `OrderId`, `MethodId`, `Amount`, `PaymentStatus`, `TransactionCode`, `PaidAt`, `CreatedAt`, `UpdatedAt`, cộng thêm `PaymentCode` unique do migration SePay thêm. Các trường dự kiến tương ứng:
 
 | Column | Mô tả |
 |---|---|
@@ -214,7 +216,7 @@ Các trường dự kiến:
 | RawPayload | Payload nhận được |
 | CreatedAt | Thời điểm tiếp nhận |
 
-Thiết lập Unique Constraint cho mã giao dịch từ nhà cung cấp.
+Thiết lập Unique Constraint cho mã giao dịch từ nhà cung cấp. (Đã triển khai: bảng `public.PaymentTransactions` với unique `ProviderTransactionId` và index theo `PaymentId` trong `migration-sepay-payment-postgresql.sql`.)
 
 ### 5.3. Quy tắc trạng thái
 
@@ -228,7 +230,7 @@ Thiết lập Unique Constraint cho mã giao dịch từ nhà cung cấp.
 - NeedsReview
 - Refunded
 
-Trạng thái thanh toán phải được quản lý độc lập với trạng thái xử lý đơn hàng.
+Trạng thái thanh toán phải được quản lý độc lập với trạng thái xử lý đơn hàng. (Đã triển khai: migration SePay mở rộng `CK_Payments_Status` gồm cả `PartiallyPaid`, `NeedsReview`, `Expired`.)
 
 ### 5.4. Migration
 
@@ -296,7 +298,7 @@ Frontend không được tự đánh dấu đơn hàng đã thanh toán.
 
 ### 7.1. Quản lý tồn kho
 
-Do nghiệp vụ hiện tại trừ tồn kho ngay khi tạo đơn hàng, cần xây dựng cơ chế hết hạn thanh toán và giải phóng tồn kho.
+Do nghiệp vụ hiện tại trừ tồn kho ngay khi tạo đơn hàng, cần xây dựng cơ chế hết hạn thanh toán và giải phóng tồn kho. (Đã triển khai một phần ở bản cuối: `PendingOrderAutoCancelService` quét mỗi phút và tự huỷ đơn `Pending` quá `AutoCancelPendingHours` — mặc định 24 giờ trong `appsettings.json` — kèm hoàn tồn; cơ chế hết hạn riêng theo từng payment attempt chưa tách khỏi việc huỷ đơn Pending.)
 
 Quy trình:
 1. Payment hết hạn.
@@ -400,9 +402,7 @@ AI phải:
 9. Báo cáo rõ lỗi chưa xử lý.
 10. Không tuyên bố hoàn thành khi chưa có kết quả kiểm thử thực tế.
 
-**Giai đoạn bắt đầu:** Phase 1 – Repository Audit.
-
-Không chỉnh sửa source code trước khi hoàn thành báo cáo Audit và được phê duyệt.
+**Giai đoạn bắt đầu:** Phase 1 – Repository Audit (đã hoàn thành, xem [`audit-phase1.md`](audit-phase1.md) kèm mục cập nhật bản cuối).
 
 ---
 
@@ -414,4 +414,4 @@ Không chỉnh sửa source code trước khi hoàn thành báo cáo Audit và �
 - SePay Webhook Documentation: https://developer.sepay.vn/
 - SePay Payment Integration: https://developer.sepay.vn/
 
-**Lưu ý:** Đây là tài liệu thiết kế và kế hoạch triển khai. Các endpoint, tên file, schema và cấu hình cuối cùng phải được xác nhận qua Repository Audit và tài liệu SePay hiện hành trước khi đưa vào Production.
+**Lưu ý:** Đây là tài liệu được lập khi thiết kế tích hợp SePay và đã được cập nhật trạng thái triển khai ở các ghi chú "Cập nhật bản cuối" trong tài liệu. Trước khi đưa cấu hình thật lên Production, vẫn cần xác nhận lại biến môi trường SePay và webhook trên hosting hiện hành.

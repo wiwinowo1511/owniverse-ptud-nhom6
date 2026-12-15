@@ -68,6 +68,23 @@ Các hạng mục chưa hoàn thành trong thời gian đồ án được đưa 
 - Chưa khảo sát bước thanh toán và phí vận chuyển thực tế do yêu cầu đăng nhập.
 - Ba đối thủ đều là website Hàn Quốc phục vụ khách hàng toàn cầu. Nên bổ sung một đối thủ tại Việt Nam (cửa hàng K-pop chính hãng trên Shopee hoặc hình thức gom đơn qua mạng xã hội), vì đây là kênh khách hàng Việt Nam đang sử dụng.
 
+## 8. Đối chiếu kết quả cuối cùng của dự án
+
+Phần đề xuất trên được viết trước khi triển khai. Đối chiếu với bản cuối:
+
+| Đề xuất | Trạng thái cuối |
+|---|---|
+| Tổ chức theo nghệ sĩ + loại sản phẩm; chỉ bán merchandise | Đã áp dụng: danh sách/chi tiết nghệ sĩ KAIRO, MIRA, RHEA; lọc theo nghệ sĩ và danh mục |
+| Không quảng cáo bên ngoài, giao diện tiếng Việt | Đã áp dụng |
+| Bộ lọc 8 tiêu chí + ẩn hàng hết + sắp xếp | **Một phần:** có tìm kiếm không dấu, lọc nghệ sĩ/danh mục/khoảng giá và sắp xếp; chưa có lọc màu/size/chất liệu riêng (xem F04 trong `REQUIREMENTS.md` mục 7) |
+| Đếm ngược mở bán | Chưa áp dụng: sản phẩm chưa có lịch mở bán chặn mua theo thời gian (F19) |
+| Giá gồm thuế, bảng kích thước, giấy ủy quyền trên trang chi tiết | Một phần: hiển thị giá/biến thể/tồn kho và thông tin nghệ sĩ/danh mục; chưa có hồ sơ xác minh nguồn gốc riêng để Admin xét duyệt (F03) |
+| Giỏ xem được khi chưa đăng nhập → đăng nhập khi thanh toán | Đã áp dụng: giỏ lưu `localStorage`, checkout bắt buộc đăng nhập customer |
+| Thanh toán toàn bộ hoặc đặt cọc; tách giao hàng sẵn/pre-order | Chưa áp dụng phần đặt cọc/pre-order (F13–F15); thanh toán có COD và SePay, giao hàng qua GHN khi bật cấu hình |
+| Tối thiểu 5 tiêu chí lọc theo đề bài | Chưa đạt hoàn toàn như ghi ở F04; nhóm ghi nhận đây là khác biệt/điểm yếu còn lại so với đặc tả ban đầu |
+
+Các chức năng bản cuối có thêm so với đề xuất từ phân tích đối thủ: cộng đồng fan (đăng bài/thích/bình luận/repost), thông báo, tin tức cho Admin quản lý, yêu thích (wishlist), hoá đơn PDF và hỗ trợ qua form liên hệ.
+
 ## Nguồn
 
 - Weverse Shop: [Trang chủ](https://shop.weverse.io/en/home) · [Trang nghệ sĩ BTS](https://shop.weverse.io/en/shop/USD/artists/2) · [Áo BTS](https://shop.weverse.io/en/shop/USD/artists/2/sales/56494) · [Album TXT đặt trước](https://shop.weverse.io/en/shop/USD/artists/3/sales/70288)

@@ -1,4 +1,4 @@
-# Backend API: sản phẩm, giỏ hàng, đơn hàng và tin tức
+# Backend API: xác thực, sản phẩm, giỏ hàng, đơn hàng, thanh toán, cộng đồng và tin tức
 
 Backend dùng ASP.NET Minimal API, Npgsql và PostgreSQL. Không lưu connection string trong file cấu hình được commit. Khi chạy local, đặt bằng User Secrets:
 
@@ -117,7 +117,7 @@ Các endpoint tin tức chỉ đọc từ `public.v_news_published`, vì vậy b
 
 Danh sách trả về `{ items, page, pageSize, totalItems, totalPages }`. Mỗi bài gồm `id`, `slug`, `title`, `excerpt`, `thumbnailUrl`, `thumbnailAlt`, `publishedAt`, `categorySlug` và `categoryName`. Chi tiết bổ sung `content`, `coverUrl`, `coverAlt`, `authorName` và `readingMinutes`. Nội dung `content` dùng các khối văn bản phân tách bằng dòng trống; `## Tiêu đề` tạo tiêu đề phụ, còn `![mô tả](URL)` tạo ảnh minh họa.
 
-Seed bốn bài mẫu ở trạng thái `draft`; chỉ quản trị viên nên duyệt ảnh/nội dung và cập nhật trạng thái cùng `published_at` trong PostgreSQL để chúng xuất hiện công khai. Hiện chưa có API CRUD tin tức.
+Seed bốn bài mẫu ở trạng thái `draft`; quản trị viên duyệt ảnh/nội dung và đăng bài qua các API quản trị tin tức ở mục "Các API còn lại" bên dưới (hoặc cập nhật trạng thái cùng `published_at` trong PostgreSQL). API công khai chỉ đọc bài đã xuất bản.
 
 ## Giỏ hàng
 
@@ -149,18 +149,21 @@ Thêm sản phẩm:
 | `GET` | `/api/orders` | Xem các đơn của tài khoản hiện tại |
 | `GET` | `/api/orders/{id}` | Xem chi tiết đơn do tài khoản hiện tại sở hữu |
 
-Tạo đơn:
+Tạo đơn (đăng nhập customer; `paymentMethod` nhận `cod` hoặc `bank_transfer`):
 
 ```json
 {
   "receiverName": "Nguyen Van A",
   "receiverPhone": "0901234567",
   "shippingAddress": "12 Nguyen Hue, Quan 1, TP.HCM",
-  "note": "Giao giờ hành chính"
+  "note": "Giao giờ hành chính",
+  "couponCode": null,
+  "paymentMethod": "cod",
+  "items": [{ "variantId": 4, "quantity": 1 }]
 }
 ```
 
-Backend kiểm tra người nhận, sản phẩm và tồn kho trong cùng một thao tác; giá, tổng tiền và mã đơn do backend xác định. Đơn mới có trạng thái `Pending` (nhãn hiển thị `Chờ xác nhận`), tạo thành công sẽ trừ tồn kho và làm trống giỏ. Đơn không chứa dữ liệu giá do trình duyệt gửi lên.
+Khi GHN được bật, frontend gửi thêm `shipping` (`{ provinceId, wardId, address, couponCode, items }`), `expectedTotal`, `expectedShippingFee` và `checkoutRequestId` (UUID chống tạo đơn trùng); backend đối chiếu các giá trị này với dữ liệu tự tính. Backend kiểm tra người nhận, sản phẩm và tồn kho trong cùng một transaction; giá, giảm giá, phí vận chuyển, tổng tiền và mã đơn do backend xác định. Đơn mới có trạng thái `Pending` (nhãn hiển thị `Chờ xác nhận`), tạo thành công sẽ trừ tồn kho. Đơn không chứa dữ liệu giá do trình duyệt gửi lên. Ngoài tạo/xem đơn, bản cuối có thêm huỷ đơn, theo dõi vận chuyển, lấy hoá đơn PDF và trạng thái/khởi tạo thanh toán — xem mục "Các API còn lại".
 
 ## Kiểm thử
 
@@ -172,6 +175,82 @@ powershell -ExecutionPolicy Bypass -File .\backend\test-api.ps1
 
 Bài kiểm thử tạo và thay đổi dữ liệu. Mặc định gọi `http://localhost:3000`; có thể đổi bằng biến môi trường `OWNIVERSE_API_BASE`. Không chạy với production database.
 
+## Các API còn lại (bản cuối)
+
+`Program.cs` hiện khai báo hơn 130 endpoint. Các mục trên trình bày chi tiết sản phẩm/giỏ/đơn/tin tức công khai; phần còn lại được gom theo nhóm dưới đây (quyền kiểm tra bằng Bearer token và `CheckRole` ngay trong endpoint; nhóm admin dùng `MapGroup("/api/admin")` nên mọi route admin đều bắt đầu bằng `/api/admin`).
+
+### Xác thực và tài khoản khách hàng
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| `POST` | `/api/auth/register`, `/verify-email`, `/resend-otp`, `/login`, `/forgot-password`, `/reset-password`, `/logout` | Đăng ký (chờ xác thực OTP), xác thực/gửi lại OTP, đăng nhập, quên/đặt lại mật khẩu, đăng xuất |
+| `GET` | `/api/auth/me`, `/api/users/me` | Hồ sơ hiện tại (hai route cùng handler) |
+| `PUT` | `/api/users/me`, `/api/users/me/password` | Cập nhật hồ sơ, đổi mật khẩu |
+| `GET` | `/api/users/me/orders` | Đơn hàng của tôi |
+| `GET/POST/PUT/DELETE` | `/api/users/me/addresses`, `/api/users/me/addresses/{id}`; `PATCH .../{id}/default` | Sổ địa chỉ, đặt địa chỉ mặc định |
+| `GET/POST/DELETE` | `/api/users/me/wishlist`, `/api/users/me/wishlist/{productId}` | Danh sách yêu thích |
+| `GET` | `/api/users/me/following`, `/api/users/me/communities` | Nghệ sĩ đang theo dõi (API follow), cộng đồng đã tham gia |
+| `GET/PATCH/POST` | `/api/users/me/notifications`, `.../{notificationId}/read`, `.../read-all`, `.../unread-all` | Thông báo của tài khoản hiện tại |
+
+### Nghệ sĩ, sự kiện và cộng đồng
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| `GET` | `/api/artists`, `/api/artists/{key}`, `/api/artists/me` | Danh sách/chi tiết nghệ sĩ, hồ sơ của nghệ sĩ đang đăng nhập |
+| `PUT` | `/api/artists/me` | Nghệ sĩ tự cập nhật hồ sơ (xem mục Hồ sơ nghệ sĩ ở trên) |
+| `POST/DELETE` | `/api/artists/{id:int}/follow` | Theo dõi/bỏ theo dõi nghệ sĩ (customer) |
+| `GET` | `/api/artists/me/events`, `/api/artists/{id}/events`, `/api/artists/{id}/events/{eventId}` | Sự kiện của nghệ sĩ |
+| `GET/PUT` | `/api/communities`, `/api/communities/{id:int}` | Danh sách/chi tiết cộng đồng; PUT chỉ artist sở hữu cộng đồng hoặc admin |
+| `POST/DELETE` | `/api/communities/{id:int}/join`, `/leave` | Tham gia/rời cộng đồng (customer) |
+| `GET` | `/api/communities/{id:int}/members`, `/api/communities/{id:int}/spotlight?limit=3` | Thành viên; bảng xếp hạng tuần có bài Fan/bình luận |
+| `GET/POST` | `/api/communities/{id:int}/posts` | Bài viết theo `section=Fan\|Artist`; customer đăng Fan, artist sở hữu đăng Artist |
+| `GET/PUT/DELETE` | `/api/posts/{postId:int}`; `PUT /api/posts/{postId:int}/status` | Chi tiết, sửa/xoá bài, ẩn/hiện bài |
+| `POST` | `/api/posts/{postId:int}/repost`, `/share` | Artist đăng lại bài Fan vào mục Artist; chia sẻ bài viết |
+| `POST/DELETE` | `/api/posts/{postId:int}/like` | Thích/bỏ thích |
+| `GET/POST` | `/api/posts/{postId:int}/comments` | Bình luận theo bài |
+| `PUT/DELETE` | `/api/comments/{commentId:int}` | Sửa/xoá bình luận (chủ bình luận hoặc admin) |
+| `POST` | `/api/uploads/images` | Tải ảnh (artist/admin), trả đường dẫn tương đối của API |
+
+### Quản trị (nhóm `/api/admin`, chỉ Admin)
+
+| Nhóm | Endpoint chính |
+|---|---|
+| Nghệ sĩ/cộng đồng | `GET /artists`, `PUT /artists/{id}`, `PUT /artists/{id}/status`, `PUT /artists/{id}/account`, `PUT /artists/{id}/note`, `GET /communities`, `DELETE /posts/{postId}` |
+| Đơn hàng/vận chuyển | `GET /orders`, `GET /orders/{id}`, `PUT /orders/{id}/status`, `POST /orders/{id}/shipment` (tạo vận đơn GHN khi bật tính năng) |
+| Khuyến mãi | `GET/POST /promotions`, `PUT/DELETE /promotions/{id}` (kèm `q`, `status`) |
+| Người dùng | `GET /users` (lọc `role`/`status`/`q`), `GET/PUT /users/{id}`, `POST /users`, `PUT /users/{id}/status`, `PUT /users/{id}/password`, `DELETE /users/{id}` |
+| Danh mục/sản phẩm | `GET/POST /categories`, `PUT/DELETE /categories/{id}`; `GET/POST /products`, `GET/PUT/DELETE /products/{id}`, `POST /products/{id}/variants`, `PUT/DELETE /products/{id}/variants/{variantId}` |
+| Thống kê | `GET /stats/dashboard`, `/stats/orders`, `/stats/products`, `/stats/categories`, `/stats/artists`, `/stats/users`, `/stats/promotions`, `/stats/news` (đa số nhận `days` ∈ 7/30/90) |
+| Tin tức | `GET /api/admin/news/categories`, `GET/POST /api/admin/news`, `GET/PUT/DELETE /api/admin/news/{id}` |
+
+### Mã giảm giá, vận chuyển, thanh toán và hoá đơn
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| `POST` | `/api/coupons/validate` | Kiểm tra mã giảm giá theo giỏ/tổng tiền hiện tại (customer) |
+| `GET` | `/api/shipping/config` | Cờ tính năng vận chuyển phía server (`checkoutEnabled`...) |
+| `GET` | `/api/shipping/provinces`, `/api/shipping/wards?provinceId=<id>` | Tỉnh/thành, phường/xã theo GHN |
+| `POST` | `/api/shipping/quote` | Báo giá ship + tổng tiền (nhận `ShippingQuoteRequest`) |
+| `POST` | `/api/orders/{id:int}/cancel` | Khách huỷ đơn, kèm lý do tuỳ chọn |
+| `GET` | `/api/orders/{id:int}/tracking` | Hành trình đơn/vận đơn của khách sở hữu |
+| `GET` | `/api/orders/{id:int}/invoice` | Hoá đơn PDF (QuestPDF) của đơn sở hữu |
+| `GET` | `/api/orders/{id:int}/payment` | Thanh toán mới nhất của đơn |
+| `POST` | `/api/orders/{id:int}/payments` | Tạo payment attempt SePay (mã `SEVQR...`, thời hạn) cho đơn `bank_transfer` |
+| `GET` | `/api/orders/{id:int}/payment-status` | Trạng thái thanh toán để frontend polling |
+| `POST` | `/api/webhooks/sepay` | SePay Bank Webhook (HMAC-SHA256) — đánh dấu `Paid` khi khớp mã/số tiền |
+| `POST` | `/api/payments/sepay/ipn` | IPN dự phòng của cổng SePay |
+| `POST` | `/api/webhooks/ghn` | Webhook GHN cập nhật trạng thái vận đơn/hành trình |
+| `POST` | `/api/contact` | Gửi yêu cầu hỗ trợ (chống gửi trùng bằng khóa idempotency phía frontend) |
+
+### Hỗ trợ khách hàng
+
+`POST /api/contact` lưu yêu cầu vào `public.support_requests` và hàng đợi gửi mail `public.support_mail` (cần chạy `database/migration-support.sql`); backend gửi thư xác nhận bằng Gmail khi cấu hình đầy đủ. Đây là hỗ trợ một chiều qua biểu mẫu liên hệ, không phải hệ thống ticket hai chiều.
+
 ## Giới hạn hiện tại
 
-Tài khoản artist KAIRO chỉ được tạo/kích hoạt khi bật `ArtistBootstrap` bằng User Secrets như hướng dẫn trên. Tài khoản admin demo chỉ tự bootstrap với database localhost ở Development. `TestDataBootstrap` không tự chạy; không mặc định giả định customer demo có sẵn. Tồn kho seed ban đầu có thể bằng 0 và cần được cập nhật trước khi đặt hàng. Phí vận chuyển hiện bằng 0 và API chưa thực hiện thanh toán trực tuyến.
+- Tài khoản artist KAIRO chỉ được tạo/kích hoạt khi bật `ArtistBootstrap` bằng User Secrets như hướng dẫn trên. Tài khoản admin demo chỉ tự bootstrap với database localhost ở Development. `TestDataBootstrap` không tự chạy; không mặc định giả định customer demo có sẵn. Tồn kho seed ban đầu có thể bằng 0 và cần được cập nhật trước khi đặt hàng.
+- **Phí vận chuyển:** đã tích hợp GHN (tỉnh/phường, báo giá, vận đơn, tracking, webhook) nhưng mặc định tắt trong `appsettings.json` (`Ghn:EnableCheckout`/`EnableShipmentCreation`/`EnableWebhook` đều `false`). Khi GHN tắt, checkout dùng cách tính phía server không qua GHN và frontend ẩn các trường địa chỉ GHN; khi bật, đơn bắt buộc có `shipping` + `expectedTotal` + `expectedShippingFee` + `checkoutRequestId`.
+- **Thanh toán:** đã có COD và chuyển khoản SePay (tạo mã, QR VietinBank phía frontend, webhook tự đánh dấu Paid, polling 3 giây); đơn Pending quá hạn được `PendingOrderAutoCancelService` tự huỷ/hoàn tồn sau `AutoCancelPendingHours` (mặc định 24 giờ, mỗi phút quét một lần). Đây vẫn là thanh toán mô phỏng theo cấu hình triển khai, không phải luồng thu tiền thật để vận hành thương mại.
+- Bài viết tin tức mẫu seed ở trạng thái `draft`; API công khai chỉ trả bài đã xuất bản đủ điều kiện qua view `v_news_published`.
+- Chưa có API đánh giá sản phẩm (bảng `productreviews` đã có trong schema nhưng frontend dùng đánh giá mẫu + `localStorage`), chưa có API lịch mở bán/pre-order, chưa có vai trò Staff/Collaborator và chưa có API doanh thu/tồn kho dành riêng cho Artist Panel theo phạm vi được gán (F27–F29 trong `REQUIREMENTS.md`).
+- Ảnh upload nằm trong `wwwroot/uploads` trên backend, không nằm trong Neon; cần persistent disk/object storage nếu muốn giữ ảnh sau restart/deploy trên Render.

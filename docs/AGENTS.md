@@ -1,7 +1,9 @@
-# Quy tắt để AI hỗ trợ dự án
+# Quy tắc để AI hỗ trợ dự án
 
 ## 1. Project context
-Đây là dự án website thương mại điện tử của sinh viên.
+Đây là dự án website thương mại điện tử (đồ án môn Phát triển ứng dụng TMĐT) của nhóm sinh viên UEH.
+- Stack bản cuối: frontend HTML/CSS/JavaScript thuần (deploy Vercel), backend ASP.NET Core Minimal API (.NET 10) + Dapper/Npgsql (deploy Render bằng Docker), cơ sở dữ liệu PostgreSQL (Neon); tích hợp SePay và GHN ở mức code/cấu hình.
+- Tài liệu đối chiếu trước khi sửa: `REQUIREMENTS.md` (mục 7 là trạng thái triển khai cuối), `backend-api.md` (route/API), `STANDARDIZATION.md` ở thư mục gốc (quy ước code), `user-roles.md`, `thanh-toan.md`.
 
 ## 2. Scope
 Chỉ triển khai các chức năng đã được nhóm thống nhất trong REQUIREMENTS.md.

@@ -33,3 +33,14 @@
 
 ## 6. Next Step
 Phase 2 – Database & Domain: create migration adding `PaymentTransactions`, extend status check, add PaymentCode/PaymentCodePrefix columns if needed; then update domain models.
+
+## 7. Cập nhật bản cuối (đối chiếu các gap ở mục 4)
+
+Báo cáo trên là ảnh chụp Phase 1. Đến bản cuối, các gap đã được xử lý như sau:
+
+- **Bảng `PaymentTransactions`:** đã tạo trong `database/migration-sepay-payment-postgresql.sql`, kèm unique `ProviderTransactionId`, index theo `PaymentId`, cột `Payments.PaymentCode` unique và mở rộng `CK_Payments_Status` gồm `PartiallyPaid`/`NeedsReview`/`Expired`.
+- **Endpoint:** đã có `POST /api/orders/{id:int}/payments`, `GET /api/orders/{id:int}/payment-status`, `POST /api/webhooks/sepay` (plus `GET /api/orders/{id:int}/payment` đã có từ trước và `POST /api/payments/sepay/ipn` dự phòng) — tất cả trong `Program.cs`, không tách file module riêng.
+- **Xử lý/webhook:** handler SePay trong `Program.cs` xác thực HMAC-SHA256, tài khoản nhận, loại giao dịch, mã `SEVQR...`/số tiền và chống trùng mã giao dịch; frontend `order-confirmation.js` polling 3 giây và tự hiển thị Paid.
+- **Hết hạn/hoàn tồn:** `PendingOrderAutoCancelService` tự huỷ đơn `Pending` quá `AutoCancelPendingHours` (mặc định 24 giờ) và hoàn tồn kho.
+- **Cấu hình:** biến môi trường `SePay__BankWebhookSecret`, `SePay__AccountNumber`, `SePay__WebhookSecret` (IPN) đặt trên hosting, không commit vào repo.
+- **Luồng COD:** vẫn chạy song song qua `paymentMethod = "cod"` khi tạo đơn; SePay chỉ áp dụng cho đơn `bank_transfer`.

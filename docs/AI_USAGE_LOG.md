@@ -183,7 +183,7 @@ Phạm Lê Bảo Ngọc.
 - Không dán nguyên văn: đọc hiểu, chỉnh theo cấu trúc HTML/CSS thực tế của nhóm.
 - Kiểm tra bằng Live Preview, Chrome DevTools và các kích thước màn hình cụ thể.
 - Đối chiếu giữa nhiều công cụ AI, ghi lại và giải thích các phần đã thay đổi.
-- Nhóm trưởng kiểm tra tính thống nhất giao diện trước khi merge.
+- Nhóm trưởng kiểm tra tính thống nhất giao diện trước khi merge (Ánh Hằng ở giai đoạn 1–2; Vy Huỳnh từ giai đoạn 3). Lưu ý: Minh Nguyệt rời nhóm từ giai đoạn 2 nên quy mô "7 thành viên" ở mục 1 chỉ đúng với giai đoạn đầu, từ giai đoạn 2 nhóm còn 6 thành viên.
 
 ## 5. Liên kết cuộc trò chuyện với AI
 
@@ -192,7 +192,7 @@ Phạm Lê Bảo Ngọc.
 - Trang giới thiệu (Claude): https://claude.ai/share/265119a0-036e-437a-ba30-b4577a922c88
 - Carousel Hero banner (Claude): https://claude.ai/share/8f63063e-1e64-456a-8732-27c94160ae5e
 - Kiểm tra responsive (ChatGPT): https://chatgpt.com/share/6ae7428f-246c-83ec-b949-04ce6c6cead5
-- Nhật ký sửa carousel với Copilot: https://github.com/wiwinowo1511/owniverse-ptud-nhom6/blob/main/js/chat.json
+- Nhật ký sửa carousel với Copilot: liên kết cũ tới `js/chat.json` đã bị xoá khỏi repository nên không còn truy cập được; nội dung nhật ký của các lần sử dụng vẫn được tổng hợp ở mục 3 bên trên.
 
 ---
 # AI Usage Log - BTLMS3
@@ -263,8 +263,19 @@ Phạm Lê Bảo Ngọc.
 
 ## 6. Thông tin website và Google Analytics
 
-- **Link website:** https://wiwinowo1511.github.io/owniverse-ptud-nhom6/
-- **Mã đo lường Google Analytics:** `G-LKBR0QNT2E`
-- **Mã luồng dữ liệu:** `16305179184`
+- **Link website (bản cuối):** https://owniverse.vercel.app (frontend deploy Vercel; backend API tại https://owniverse-api.onrender.com). Địa chỉ GitHub Pages ở bản cũ không còn là kênh deploy chính.
+- **Google Tag Manager gắn trong mã nguồn:** `GTM-TRLFPG5W` (đoạn `gtm.js` ở đầu các trang chính như `index.html`, `about.html`, `products.html`...). Mã Google Analytics `G-LKBR0QNT2E` và mã luồng dữ liệu `16305179184` ghi ở bản cũ không còn xuất hiện trực tiếp trong mã nguồn hiện tại.
 ### Người kiểm tra
 Nguyễn Thị Ánh Hằng
+
+---
+
+## 7. Ghi nhận bổ sung giai đoạn hoàn thiện (sau BTLMS1–BTLMS3)
+
+Các nhật ký 1–3 ở trên chủ yếu bao phủ giai đoạn phân tích, giao diện và tích hợp frontend ban đầu. Ở giai đoạn hoàn thiện (backend PostgreSQL, xác thực OTP, thanh toán SePay, vận chuyển GHN, cộng đồng/thông báo, quản lý tin tức, dashboard Admin và triển khai Vercel/Render), nhóm tiếp tục dùng AI (GitHub Copilot trong VS Code và các công cụ ChatGPT/Claude nêu ở các mục trước) để hỗ trợ tra cứu lỗi, rà soát code và đối chiếu tài liệu với mã nguồn.
+
+- **Mục đích:** hỗ trợ tích hợp các luồng backend ở trên, xử lý lỗi khi kiểm thử và cập nhật tài liệu dự án theo kết quả cuối cùng.
+- **Cách kiểm tra:** mọi đề xuất đều được đọc lại, đối chiếu với cấu trúc thật (`Program.cs`, `js/auth/auth.js`, file SQL) và chạy thử trên trình duyệt/database kiểm thử trước khi tích hợp; nội dung số liệu trong tài liệu (route, bảng, trạng thái chức năng) được kiểm chứng lại bằng tìm kiếm trong mã nguồn thay vì chép nguyên văn từ AI.
+- **Quyết định của nhóm:** AI chỉ đóng vai trò hỗ trợ; thành viên phụ trách từng phần tự chịu trách nhiệm kiểm thử và nghiệm thu, các chức năng chưa triển khai (pre-order, dashboard đối tác nghệ sĩ F27–F29, API đánh giá...) được ghi rõ là giới hạn thay vì mô tả như đã hoàn thành.
+- **Thay đổi nhân sự:** Minh Nguyệt rời nhóm từ giai đoạn 2 (nhóm còn 6 thành viên; phần UI/UX do Vy Huỳnh tiếp nhận). Lead nhóm chuyển từ Ánh Hằng (giai đoạn 1–2) sang Vy Huỳnh từ giai đoạn 3 — người kiểm tra ở giai đoạn hoàn thiện này là lead mới.
+- **Người kiểm tra:** Huỳnh Ngọc Phương Vy.

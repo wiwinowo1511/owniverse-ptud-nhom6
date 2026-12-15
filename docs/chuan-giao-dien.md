@@ -1,18 +1,20 @@
 # 4.1. Quy chuẩn giao diện chung
 
+> **Ghi chú bản cuối:** Tài liệu này được lập ở giai đoạn wireframe 5 trang. Website cuối đã mở rộng thành hơn 30 trang HTML (thêm tài khoản, checkout, cộng đồng, tin tức, thông báo, Admin, Artist Panel...) nhưng vẫn dùng chung các thành phần/màu sắc/font dưới đây; tên nghệ sĩ mẫu "A, B, C" trong bản gốc nay là KAIRO, MIRA, RHEA. Chi tiết triển khai xem [`ui-design.md`](ui-design.md).
+
 ## 4.1.1. Thành phần dùng chung
 
 **Bảng: Các thành phần dùng chung giữa các trang**
 
 | Thành phần | Mô tả | Xuất hiện ở |
 |---|---|---|
-| **Header** | Logo OWNIVERSE ở bên trái; menu ở giữa gồm: Trang chủ, Về chúng tôi, Sản phẩm, Nghệ sĩ, Cộng đồng; bên phải gồm: Tìm kiếm, Giỏ hàng và nút tròn Tài khoản. Header dính trên đầu khi cuộn. Mục đang xem được in đậm và có gạch chân. | 5 trang |
-| **Footer** | Nền tối hoặc xám đậm. Gồm: logo và câu giới thiệu ngắn; cột “Khám phá” (5 trang); cột “Nghệ sĩ” (A, B, C); cột “Hỗ trợ” (chỉ hiển thị thông tin đổi trả, liên hệ); dòng bản quyền. | 5 trang |
+| **Header** | Logo OWNIVERSE ở bên trái; menu ở giữa gồm: Trang chủ, Về chúng tôi, Sản phẩm, Nghệ sĩ, Cộng đồng; bên phải gồm: Tìm kiếm, Thông báo, Giỏ hàng và nút tròn Tài khoản. Header dính trên đầu khi cuộn. Mục đang xem được in đậm và có gạch chân. | Hầu hết trang công khai |
+| **Footer** | Nền tối hoặc xám đậm. Gồm: logo và câu giới thiệu ngắn; cột mua sắm (Tất cả sản phẩm, Giỏ hàng, Đơn hàng, Tìm kiếm); cột “Khám phá” (Giới thiệu, Nghệ sĩ, Cộng đồng, Tin tức); cột “Hỗ trợ” (Liên hệ hỗ trợ, FAQ); nhóm chính sách (vận chuyển/đổi trả, bảo mật, điều khoản); dòng bản quyền. | Hầu hết trang công khai |
 | **Nút chính** | Nền đen/đậm, chữ trắng, in hoa, bo góc nhẹ. | Hero, CTA, Áp dụng, Mua hàng |
 | **Nút phụ** | Nền trắng, viền đen, chữ đen. | Xem chi tiết, Tìm nghệ sĩ |
 | **Card sản phẩm** | Ảnh (tỉ lệ cố định) → tên → nghệ sĩ → giá → nút “Xem chi tiết”. | Trang chủ, Danh sách, Chi tiết, Nghệ sĩ |
 | **Card nghệ sĩ** | Ảnh → tên → thể loại → “Xem trang nghệ sĩ →”. | Trang chủ, Giới thiệu |
-| **Tiêu đề mục** | Chữ in hoa, đậm, có thể kèm câu dẫn nhỏ bên dưới. | 5 trang |
+| **Tiêu đề mục** | Chữ in hoa, đậm, có thể kèm câu dẫn nhỏ bên dưới. | Hầu hết trang công khai |
 | **Khối CTA bộ sưu tập** | Khối ngang gồm 2 cột: chữ và ảnh. | Trang chủ, Danh sách, Nghệ sĩ |
 
 *Nguồn: Nhóm tác giả tổng hợp từ Claude.*
@@ -53,7 +55,7 @@
 
 - Hệ khoảng cách sử dụng bội số của 8px.
 - Khoảng cách giữa các mục lớn: 48–64px.
-- Bo góc: nút 4–6px, card 0–4px.
+- Bo góc: nút dạng pill (`--radius-pill: 9999px`), card `--radius-card: 20px`, ảnh `--radius-image: 14px` theo `:root` trong `css/style.css` (bảng gợi ý ban đầu 4–6px/0–4px đã được thay bằng giá trị thực tế này).
 - Viền mảnh 1px; không dùng đổ bóng nặng.
 
 ## 4.1.3. Cách bố trí nội dung và hình ảnh
@@ -81,7 +83,9 @@
 - **Căn lề:** Căn trái chữ nội dung; căn giữa chỉ dùng cho tiêu đề mục ở Trang chủ (theo wireframe). Đề xuất thống nhất căn trái toàn site để dễ đọc và phù hợp phong cách tối giản.
 - **Văn bản ngắn:** Mô tả card tối đa 2 dòng; giá luôn nằm ở cùng một vị trí.
 
-## 4.1.4. Cách điều hướng giữa 5 trang
+## 4.1.4. Cách điều hướng giữa các trang
+
+Bảng dưới đây ghi liên kết mẫu giai đoạn đầu; bản cuối bổ sung checkout, tài khoản, cộng đồng, tin tức, thông báo, Admin và Artist Panel theo cùng nguyên tắc logo/menu/header dùng chung.
 
 **Bảng: Bảng liên kết chi tiết giữa các trang**
 
@@ -93,13 +97,13 @@
 | Trang chủ | Nút “Khám phá sản phẩm” | Danh sách sản phẩm |
 | Trang chủ | Nút “Tìm nghệ sĩ” | Trang nghệ sĩ |
 | Trang chủ | “Xem trang nghệ sĩ →” ở 3 card | Trang nghệ sĩ tương ứng |
-| Trang chủ | Nút “Xem chi tiết” ở 4 sản phẩm | Chi tiết sản phẩm |
+| Trang chủ | Nút “Xem chi tiết” ở các thẻ sản phẩm | Chi tiết sản phẩm |
 | Trang chủ | “Khám phá bộ sưu tập” | Danh sách sản phẩm |
-| Danh sách | Nút “Xem chi tiết” ở 8 sản phẩm | Chi tiết sản phẩm |
+| Danh sách | Nút “Xem chi tiết” ở các thẻ sản phẩm | Chi tiết sản phẩm |
 | Danh sách | Nút “Xem ngay” ở khối bộ sưu tập | Danh sách (cuộn lên đầu) hoặc Trang nghệ sĩ |
 | Chi tiết | Thanh điều hướng “Sản phẩm” | Danh sách |
 | Chi tiết | “Xem chi tiết” ở sản phẩm liên quan | Chi tiết sản phẩm |
-| Chi tiết | Chữ “Nghệ sĩ A” | Trang nghệ sĩ A |
+| Chi tiết | Chữ tên nghệ sĩ (KAIRO/MIRA/RHEA) | Trang nghệ sĩ tương ứng |
 | Giới thiệu | Nút “Khám phá cửa hàng” | Danh sách |
 | Giới thiệu | “Xem hồ sơ →” | Trang nghệ sĩ |
 | Giới thiệu | “Liên hệ chúng tôi” | Thông tin liên hệ |

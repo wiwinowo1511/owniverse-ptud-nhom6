@@ -16,10 +16,11 @@ Tài liệu này định nghĩa quy ước viết code cho toàn bộ dự án O
 ## 2. BACKEND (C# / .NET Minimal API)
 
 ### 2.1 File & cấu trúc
-- Tất cả endpoint nằm trong `backend/OwniverseApi/Program.cs`.
-- `Model.cs`: chỉ chứa class dữ liệu (record, class POCO).
+- Tất cả endpoint nằm trong `backend/OwniverseApi/Program.cs` (hơn 130 route, gồm nhóm `/api/admin`).
+- `Model.cs`, `Dtos.cs`, `GhnModels.cs`: chỉ chứa model dữ liệu (record, class POCO) và DTO.
 - `SqlDatabase.cs`: chỉ chứa logic nạp/lưu DB qua Dapper + Npgsql.
-- `UserRepository.cs`, `CommunityRepository.cs`, `AdminRepository.cs`: chứa truy vấn DB riêng lẻ theo chức năng.
+- Repository theo nghiệp vụ: `UserRepository.cs`, `CommunityRepository.cs`, `AdminRepository.cs`, `AdminStatsRepository.cs`, `OrderRepository.cs`, `ShippingRepository.cs`, `NewsRepository.cs`, `AddressRepository.cs`, `WishlistRepository.cs`, `EmailVerificationRepository.cs`.
+- Service chạy nền/bên thứ ba: `GmailService.cs`, `GhnService.cs`, `InvoiceService.cs` (hoá đơn PDF), `EmailVerificationService.cs`, `OrderMailWorker.cs`, `PendingOrderAutoCancelService.cs`; bootstrap dữ liệu mẫu: `AdminBootstrap.cs`, `ArtistBootstrap.cs`, `SeedData.cs`, `TestDataBootstrap.cs`, `DashboardOrderSeedBootstrap.cs`.
 - Không được tạo folder/controller/service mới mà không cần thiết.
 
 ### 2.2 Tên đặt (Naming)
@@ -35,7 +36,7 @@ Tài liệu này định nghĩa quy ước viết code cho toàn bộ dự án O
 
 ### 2.3 Xử lý lỗi (Error Handling)
 - `SqlDatabase.SaveAsync()`: khi transaction thất bại, **phải `RollbackAsync()` rồi `throw`** lại exception. Không được log rồi swallow.
-- Middleware lưu trạng thái (`Program.cs:1997-2042`): bắt exception từ `SaveAsync`, trả về HTTP 500, ghi đè response thành công.
+- Middleware lưu trạng thái trong `Program.cs`: bắt exception từ `SaveAsync`, trả về HTTP 500, ghi đè response thành công.
 - Repository: ném `PostgresException` ra ngoài để handler bắt và chuyển thành status code phù hợp (409 cho unique violation, 400/404 cho business error).
 - Handler endpoint: dùng `Msg(status, message)` để trả lỗi JSON chuẩn: `{ "message": "..." }`.
 
@@ -72,11 +73,12 @@ Tài liệu này định nghĩa quy ước viết code cho toàn bộ dự án O
 ### 3.1 Thư mục JS
 ```
 js/
-  auth/          - login, register, logout, profile, change-password, forgot-password, auth.js (lõi)
-  common/        - utils, notifications, role-guard, auth-guard, feedback
-  cart/          - cart-store, cart-common
-  pages/         - một file JS cho mỗi trang HTML (artist.js, product-detail.js, admin.js...)
+  auth/          - auth.js (lõi + apiRequest), login, register, verify-email, logout, profile, change-password, forgot-password, artist-demo
+  common/        - utils, notifications, role-guard, auth-guard, feedback, account-menu, global/live-search, search-engine, galaxy-background, mouse-trail, artist-panel-shell/state, community-demo-data
+  cart/          - cart-store (localStorage), cart-common
+  pages/         - một file JS cho mỗi trang HTML (artist.js, product-detail.js, checkout.js, admin*.js, community.js, news.js, order-confirmation.js...)
 ```
+Trang Artist Panel nằm trong `artist-panel/*.html` ở thư mục gốc của panel và dùng chung shell ở `js/common/artist-panel-shell.js`.
 
 ### 3.2 Gọi API (apiRequest)
 - Tất cả gọi backend thông qua hàm `apiRequest(path, options)` trong `js/auth/auth.js`.
@@ -112,7 +114,8 @@ js/
 - Schema nằm trong `database/create-database-postgresql.sql`; cập nhật DB hiện có bằng migration trong `database/`.
 - Không được đổi schema mà không thông báo team.
 - Migrate dữ liệu mẫu: `database/seed-data-postgresql.sql`.
-- Tên bảng: `public.users`, `public.artists`, `public.artistevents`, `public.categories`, `public.products`, `public.communities`, `public.communitymembers`, `public.artistapidata`, `public.productvariants`, `public.productimages`, `public.carts`, `public.cartitems`, `public.orders`, `public.orderitems`, `public.passwordresettokens`.
+- Tên bảng chính trong `create-database-postgresql.sql`: `public.users`, `public.emailverificationcodes`, `public.passwordresettokens`, `public.useraddresses`, `public.artists`, `public.artistimages`, `public.artistevents`, `public.artistapidata`, `public.categories`, `public.products`, `public.productvariants`, `public.productimages`, `public.productpromotions`, `public.wishlists`, `public.shippingmethods`, `public.shippingrates`, `public.paymentmethods`, `public.coupons`, `public.carts`, `public.cartitems`, `public.orders`, `public.orderitems`, `public.orderstatushistory`, `public.payments`, `public.shipments`, `public.shipmentevents`, `public.productreviews`, `public.reviewimages`, `public.communities`, `public.communitymembers`, `public.posts`, `public.postmedia`, `public.postlikes`, `public.postshares`, `public.comments`, `public.reports`, `public.notifications`.
+- Bảng bổ sung qua file riêng: `news_categories`, `news_articles` và view `v_news_published` (`database/news-postgresql.sql`), `paymenttransactions` (`database/migration-sepay-payment-postgresql.sql`), `support_requests`/`support_mail` (`database/migration-support.sql`); các cột GHN nằm trong `migration-ghn-shipping-postgresql.sql`.
 - Tên cột: snake_case, viết hoa đầu trong SQL (`"userid"`, `"artistid"`).
 - Không được xóa hoặc reset dữ liệu production khi đang chạy.
 
@@ -120,21 +123,12 @@ js/
 
 ## 5. API ROUTES (không được thay đổi)
 
-| Method | Route | Mô tả | Quyền |
-|--------|-------|-------|-------|
-| POST | `/api/auth/register` | Đăng ký | Public |
-| POST | `/api/auth/login` | Đăng nhập | Public |
-| GET | `/api/users/me` | Hồ sơ cá nhân | Auth |
-| PUT | `/api/users/me` | Cập nhật hồ sơ | Auth |
-| POST | `/api/artists` | Tạo nghệ sĩ | Admin |
-| GET | `/api/artists` | Danh sách nghệ sĩ | Public |
-| GET | `/api/artists/{key}` | Chi tiết nghệ sĩ | Public |
-| PUT | `/api/artists/me` | Sửa hồ sơ nghệ sĩ | Artist |
-| POST | `/api/admin/users` | Tạo tài khoản | Admin |
-| POST | `/api/admin/products` | Tạo sản phẩm | Admin |
-| POST | `/api/admin/categories` | Tạo danh mục | Admin |
-| POST | `/api/cart/items` | Thêm giỏ hàng | Customer |
-| POST | `/api/orders` | Tạo đơn hàng | Customer |
+Route đầy đủ (hơn 130 endpoint) được liệt kê trong [`docs/backend-api.md`](docs/backend-api.md). Nguyên tắc giữ nguyên khi sửa code:
+
+- Không đổi method/path của các route đã có; endpoint mới phải theo nhóm sẵn có (`/api/auth`, `/api/users/me`, `/api/artists`, `/api/communities`, `/api/posts`, `/api/products`, `/api/cart`, `/api/orders`, `/api/news`, `/api/shipping`, `/api/coupons`, `/api/contact`, `/api/uploads`, `/api/webhooks`, nhóm `/api/admin`).
+- Không đổi cấu trúc JSON response hiện có; lỗi trả `{ "message": "..." }` với đúng status code.
+- Webhook (`/api/webhooks/sepay`, `/api/webhooks/ghn`, `/api/payments/sepay/ipn`) không dùng Bearer token của khách hàng mà xác thực bằng HMAC/chữ ký và mã giao dịch.
+- Ví dụ các route gốc vẫn giữ nguyên: `POST /api/auth/register`, `POST /api/auth/login`, `GET/PUT /api/users/me`, `POST /api/artists` (Admin), `GET /api/artists`, `GET /api/artists/{key}`, `PUT /api/artists/me` (Artist), `POST /api/admin/users`, `POST /api/admin/products`, `POST /api/admin/categories` (Admin), `POST /api/cart/items`, `POST /api/orders` (Customer).
 
 ---
 

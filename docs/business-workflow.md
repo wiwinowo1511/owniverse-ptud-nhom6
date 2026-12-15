@@ -2,6 +2,8 @@
 
 Ở giai đoạn đầu, nhóm xác định 8 quy trình nghiệp vụ chính dành cho website kinh doanh merchandise chính hãng của nghệ sĩ, KOL và streamer, bao gồm: 
 
+> **Cập nhật bản cuối:** 7.2.4 (pre-order) và một phần 7.2.8 (F27–F29 cho đối tác nghệ sĩ) **chưa được triển khai** trong bản cuối — xem ghi chú trong từng mục và mục 7 của [`REQUIREMENTS.md`](REQUIREMENTS.md). Các luồng còn lại đã chạy được với backend thật; checkout có thêm OTP ở bước đăng ký, COD/SePay và GHN ở bước thanh toán/vận chuyển, Admin có thêm quản lý tin tức.
+
 **7.2.1. Quy trình đăng ký, đăng nhập và quản lý tài khoản**
 
           Bước 1: Người dùng truy cập website và lựa chọn chức năng đăng ký hoặc đăng nhập.
@@ -9,6 +11,8 @@
           Bước 2: Đối với đăng ký, người dùng nhập thông tin cá nhân, email và mật khẩu.
           
           Bước 3: Hệ thống kiểm tra tính hợp lệ và tình trạng sử dụng của email.
+
+          Bước 3a (bản cuối): Tài khoản mới ở trạng thái chờ xác thực; hệ thống gửi mã OTP qua email, người dùng nhập mã ở `verify-email.html` (`POST /api/auth/verify-email`, gửi lại mã bằng `/api/auth/resend-otp`) mới kích hoạt được tài khoản.
           
           Bước 4: Nếu hợp lệ, hệ thống tạo tài khoản khách hàng.
           
@@ -64,7 +68,9 @@
           
           Bước 12: Khách hàng có thể truy cập lịch sử mua hàng để theo dõi đơn hàng.
 
-**7.2.4. Quy trình đặt hàng trước và thanh toán** 
+**7.2.4. Quy trình đặt hàng trước và thanh toán**
+
+> **Trạng thái bản cuối: CHƯA TRIỂN KHAI.** Sản phẩm chỉ có trạng thái `active`/`hidden`, chưa có đợt pre-order, đặt cọc hay theo dõi tiến độ sản xuất (F13–F15 trong `REQUIREMENTS.md` được giữ ở bước xác minh/giai đoạn sau). Quy trình dưới đây là đặc tả dự kiến, không phải luồng đang chạy.
 
           Bước 1: Quản trị viên thiết lập đợt mở bán pre-order, bao gồm thời gian nhận đơn, số lượng sản phẩm và giới hạn mua theo tài khoản.
           
@@ -90,7 +96,7 @@
           
           Bước 12: Khi sản phẩm sẵn sàng, hệ thống hoặc quản trị viên thông báo tới khách hàng.
           
-          Bước 14: Đơn hàng được chuyển sang quy trình chuẩn bị và giao hàng.
+          Bước 13: Đơn hàng được chuyển sang quy trình chuẩn bị và giao hàng.
 
 **7.2.5. Quy trình quản lý, xử lý và theo dõi đơn hàng**
 
@@ -168,6 +174,8 @@
 
 **7.2.8. Quy trình quản lý hoạt động kinh doanh và đối tác nghệ sĩ**
 
+> **Trạng thái bản cuối: LÀM MỘT PHẦN.** Admin tạo tài khoản `artist` và gắn với hồ sơ nghệ sĩ; Artist Panel (`artist-panel/`) cho nghệ sĩ xem hồ sơ/sự kiện của mình, quản lý cộng đồng của mình (đăng bài Artist, repost bài Fan, xem thành viên) và nhận thông báo. **Chưa có:** dashboard doanh thu/số đơn theo phạm vi được gán (F27), artist tự cập nhật tồn kho bán hàng có lịch sử (F28), gửi đề xuất thay đổi lịch mở bán để Admin duyệt (F29), và vai trò Staff/Collaborator riêng.
+
           Bước 1: Quản trị viên đăng nhập vào hệ thống.
           
           Bước 2: Quản trị viên tạo hoặc quản lý tài khoản đối tác nghệ sĩ và thiết lập phạm vi quyền truy cập.
@@ -193,4 +201,11 @@
           Bước 12: Trong giai đoạn mở rộng, đối tác nghệ sĩ có thể theo dõi tiến độ pre-order, cập nhật tình trạng sản xuất và gửi đề xuất điều chỉnh thông tin đợt mở bán.
           
           Bước 13: Quản trị viên xem xét các đề xuất và thực hiện điều chỉnh khi phù hợp.
+
+**7.2.9. Các quy trình bổ sung trong bản cuối (ngoài 8 quy trình ban đầu)**
+
+- **Cộng đồng và thông báo:** Customer tham gia cộng đồng của nghệ sĩ → đăng bài Fan/thích/bình luận → Artist sở hữu cộng đồng đăng lại bài Fan vào mục Artist → hệ thống tạo thông báo cho thành viên/tác giả, hiển thị ở chuông header, `noti.html` và Artist Panel. Bảng xếp hạng tuần tính 10 điểm/bài Fan + 2 điểm/bình luận.
+- **Tin tức:** Admin tạo/sửa bài ở `/api/admin/news` → bài chỉ xuất hiện công khai khi ở trạng thái đã xuất bản qua view `v_news_published` → khách xem danh sách theo danh mục, chi tiết và bài liên quan.
+- **Hỗ trợ khách hàng:** Khách gửi biểu mẫu ở `contact.html` → `POST /api/contact` lưu yêu cầu và hàng đợi gửi mail → backend gửi xác nhận bằng Gmail khi cấu hình đầy đủ.
+- **Thanh toán/vận chuyển ở 7.2.3 (chi tiết bản cuối):** khách chọn COD hoặc chuyển khoản SePay; phí GHN chỉ báo giá khi tính năng được bật bằng cấu hình; đơn `Pending` quá hạn được dịch vụ nền tự huỷ và hoàn tồn (mặc định 24 giờ). Chi tiết kỹ thuật xem [`thanh-toan.md`](thanh-toan.md) và [`backend-api.md`](backend-api.md).
 
