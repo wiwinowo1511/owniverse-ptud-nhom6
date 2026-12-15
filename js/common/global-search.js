@@ -107,7 +107,19 @@
             }
         });
 
-        // Hỗ trợ nút tìm kiếm cũ ở footer.
+        // Nút tìm kiếm ở footer: cuộn lên đầu trang và mở panel tìm kiếm.
+        // Ưu tiên hook data-open-search; mẫu onclick cũ vẫn được hỗ trợ
+        // để các trang chưa cập nhật footer không bị hỏng tìm kiếm.
+        document.querySelectorAll(".site-footer a[data-open-search]").forEach(link => {
+            link.dataset.searchBound = "1";
+
+            link.addEventListener("click", event => {
+                event.preventDefault();
+                window.scrollTo(0, 0);
+                openSearch();
+            });
+        });
+
         document.querySelectorAll(".site-footer a").forEach(link => {
             const handler = link.getAttribute("onclick") || "";
 
@@ -122,6 +134,24 @@
             }
         });
     }
+
+    // Dự phòng cho trang có sẵn nút toggle tĩnh (#site-header__search-toggle,
+    // ví dụ about.html, products.html) hoặc trang mà initGlobalSearch đã
+    // return sớm: link footer [data-open-search] sẽ kích hoạt chính nút
+    // toggle tĩnh đó thay vì panel tìm kiếm dùng chung.
+    document.addEventListener("click", event => {
+        const link = event.target.closest?.("a[data-open-search]");
+
+        if (!link || link.dataset.searchBound) return;
+
+        const toggle = document.getElementById("site-header__search-toggle");
+
+        if (!toggle) return;
+
+        event.preventDefault();
+        window.scrollTo(0, 0);
+        toggle.click();
+    });
 
     if (document.readyState === "loading") {
         document.addEventListener(
