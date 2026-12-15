@@ -1,5 +1,5 @@
 # OWNIVERSE - Website thương mại điện tử merchandise nghệ sĩ
-**Website:** https://owniverse.vercel.app/
+**Website:** [Owniverse]([url](https://owniverse.vercel.app/))
 
 ## 1. Giới thiệu và mục tiêu dự án
 
