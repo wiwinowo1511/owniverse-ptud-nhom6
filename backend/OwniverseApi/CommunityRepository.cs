@@ -390,6 +390,16 @@ public sealed class CommunityRepository(string connectionString)
         return changed;
     }
 
+    public async Task<int> MarkAllNotificationsUnreadAsync(int userId, CancellationToken ct)
+    {
+        await using var db = new NpgsqlConnection(connectionString);
+        await db.OpenAsync(ct);
+        await using var tx = await db.BeginTransactionAsync(ct);
+        var changed = await db.ExecuteAsync("UPDATE public.notifications SET \"isread\"=false WHERE \"userid\"=@UserId AND \"isread\"=true", new { UserId = userId }, tx);
+        await tx.CommitAsync(ct);
+        return changed;
+    }
+
     public async Task<bool> SetLikeAsync(int postId, int userId, bool liked, CancellationToken ct)
     {
         await using var db = new NpgsqlConnection(connectionString);
