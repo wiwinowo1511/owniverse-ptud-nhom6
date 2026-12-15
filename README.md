@@ -87,7 +87,7 @@ owniverse-ptud-nhom6/
 | **Backend API** | API PostgreSQL cho tài khoản, sản phẩm, đơn hàng và tin tức; thao tác quản trị cần quyền phù hợp. |
 | **Responsive** | Giao diện đã được quan sát trên Desktop (1366px), Tablet (768px) và Mobile (390px); còn một số điểm cần tối ưu. |
 
-Các trang sản phẩm và giỏ hàng vẫn còn dùng dữ liệu phía trình duyệt; trang tin tức lấy bài đã xuất bản từ API. Backend chưa tính phí vận chuyển và chưa thực hiện thanh toán trực tuyến.
+Các trang sản phẩm và giỏ hàng vẫn còn dùng dữ liệu phía trình duyệt; trang tin tức lấy bài đã xuất bản từ API. Backend tính phí vận chuyển thông qua API nối với GHN và thanh toán bằng API nối với Sepay.
 
 ## 6. Hướng dẫn cài đặt và chạy website
 
