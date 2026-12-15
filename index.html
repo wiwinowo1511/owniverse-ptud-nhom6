@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/pages/home.css">
   <link rel="stylesheet" href="css/pages/adv-index.css">
+  <link rel="stylesheet" href="css/pages/news.css">
   <link rel="stylesheet" href="css/pages/notifications.css">
   <script src="js/common/feedback.js"></script>
   <script src="js/auth/auth.js"></script>
@@ -277,21 +278,20 @@
       </div>
     </section>
 
-    <!-- BẦU TRỜI CỦA BẠN -->
-    <section class="index-section" aria-labelledby="sky-title">
+    <!-- TIN TỨC MỚI NHẤT -->
+    <section class="index-section home-news" aria-labelledby="home-news-title">
       <div class="container">
         <header class="home-section-heading">
-          <h2 id="sky-title">Bầu trời của bạn</h2>
+          <h2 id="home-news-title">Tin tức mới nhất</h2>
+          <a href="news.html">
+            Xem tất cả <span aria-hidden="true">→</span>
+          </a>
         </header>
-        <div class="sky-tool">
-          <p>Nhập tên và chọn nghệ sĩ để tạo chòm sao của riêng bạn.</p>
-          <input id="sky-name" type="text" maxlength="24" placeholder="Tên của bạn" aria-label="Tên của bạn">
-          <select id="sky-artist" aria-label="Nghệ sĩ">
-            <option value="0">KAIRO</option>
-            <option value="1">MIRA</option>
-            <option value="2">RHEA</option>
-          </select>
-          <canvas id="sky-personal" width="720" height="420" role="img" aria-label="Chòm sao cá nhân"></canvas>
+
+        <ul id="home-news-grid" class="news-grid" aria-busy="true"></ul>
+
+        <div id="home-news-empty" class="news-message" hidden>
+          <p>Hiện chưa có bài viết nào.</p>
         </div>
       </div>
     </section>
@@ -392,7 +392,27 @@
 
     </div>
   </footer>
-  <script src="js/pages/index-carousel.js"></script>
+  <script>
+    (async function () {
+      const grid = document.getElementById('home-news-grid');
+      const empty = document.getElementById('home-news-empty');
+      if (!grid) return;
+      try {
+        const data = await apiRequest('/api/news?pageSize=3');
+        const items = (data && (data.items || data)) || [];
+        if (!items.length) { if (empty) empty.hidden = false; grid.setAttribute('aria-busy', 'false'); return; }
+        grid.innerHTML = items.map(function (a) {
+          const key = String(a.slug || '').split('-')[0];
+          const img = key ? 'images/news/' + key.charAt(0).toUpperCase() + key.slice(1) + '-1.png' : '';
+          return '<li class="news-grid__item"><a class="news-card" href="news.html?id=' + encodeURIComponent(a.id) + '">' +
+            '<figure class="news-card__media"><img src="' + img + '" alt="' + (a.thumbnailAlt || a.title || '') + '" loading="lazy"></figure>' +
+            '<div class="news-card__body"><h3 class="news-card__title">' + (a.title || '') + '</h3>' +
+            '<p class="news-card__excerpt">' + (a.excerpt || '') + '</p></div></a></li>';
+        }).join('');
+      } catch (e) { if (empty) empty.hidden = false; }
+      grid.setAttribute('aria-busy', 'false');
+    })();
+  </script>
   <script src="js/pages/adv-index.js"></script>
   <script src="js/pages/products.js"></script>
   <script src="js/pages/home-products.js"></script>

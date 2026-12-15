@@ -1062,3 +1062,81 @@
         width: 32px;
     }
 }
+
+/* =========================
+  THÔNG BÁO: BỔ SUNG (chấm chưa đọc + nút đánh dấu tất cả)
+========================= */
+
+/* Chấm tím cho thông báo chưa đọc (dùng chung dropdown và trang thông báo) */
+.site-header__notification-item.is-unread {
+    position: relative;
+    background: #FAF8FF;
+}
+
+.site-header__notification-item.is-unread::before {
+    content: "";
+    position: absolute;
+    top: 20px;
+    left: 7px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--brand-purple, #A78BFA);
+}
+
+/* Link phủ cả mục để bấm dễ hơn, kế thừa màu chữ */
+.site-header__notification-link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
+
+/* Nút "Đánh dấu tất cả đã đọc" trong dropdown */
+.site-header__notification-mark-all {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 13px 18px;
+    border: 0;
+    border-top: 1px solid var(--border-gray, #E5E7EB);
+    border-radius: 0;
+    background: #F5F3FF;
+    color: #6D28D9;
+    font-family: var(--font-body, "Inter", sans-serif);
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.site-header__notification-mark-all::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.site-header__notification-mark-all:hover {
+    background: var(--brand-purple, #A78BFA);
+    color: #FFFFFF;
+}
+
+.site-header__notification-mark-all:focus-visible {
+    outline: 2px solid var(--brand-purple, #A78BFA);
+    outline-offset: -2px;
+}
+
+.site-header__notification-mark-all:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+.site-header__notification-mark-all[hidden] {
+    display: none;
+}

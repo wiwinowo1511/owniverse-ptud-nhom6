@@ -7,6 +7,12 @@
   <meta name="description" content="Tin tức mới nhất từ Owniverse và thế giới merchandise nghệ sĩ.">
   <title>Tin tức | Owniverse</title>
 
+  <link rel="icon" href="images/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="images/icons/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
+  <link rel="manifest" href="images/icons/site.webmanifest">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
@@ -21,8 +27,8 @@
   <div id="header-placeholder"></div>
 
   <main class="news-page">
-    <div class="news-container">
-      <nav class="news-breadcrumb" aria-label="Breadcrumb">
+    <div class="news-layout">
+      <nav class="news-shell news-breadcrumb" aria-label="Breadcrumb">
         <ol>
           <li><a href="index.html">Trang chủ</a></li>
           <li><a id="news-crumb-link" href="news.html" aria-current="page">Tin tức</a></li>
@@ -33,25 +39,31 @@
       </nav>
 
       <section id="news-list-view" aria-labelledby="news-page-title">
+        <!-- Banner nhận diện của trang danh sách tin tức -->
         <header class="news-intro">
-          <h1 id="news-page-title">TIN TỨC</h1>
-          <p>Cập nhật những thông tin mới nhất từ Owniverse và thế giới merchandise nghệ sĩ. Khám phá các sản phẩm mới, thông báo quan trọng và những hoạt động cộng đồng thú vị.</p>
+          <div class="news-shell news-intro__inner">
+            <h1 id="news-page-title">TIN TỨC</h1>
+            <p>Cập nhật những thông tin mới nhất từ Owniverse và thế giới merchandise nghệ sĩ. Khám phá các sản phẩm mới, thông báo quan trọng và những hoạt động cộng đồng thú vị.</p>
+          </div>
         </header>
 
+        <!-- Bộ lọc danh mục và danh sách bài viết -->
         <section class="news-categories-section" aria-labelledby="news-categories-title">
-          <h2 id="news-categories-title" class="news-section-title">DANH MỤC TIN TỨC</h2>
-          <nav id="news-categories" class="news-categories" aria-label="Lọc tin tức">
-            <a href="news.html" data-category="" class="is-active" aria-current="page">Tất cả</a>
-            <a href="news.html?category=tin-tuc-owniverse" data-category="tin-tuc-owniverse">Tin tức Owniverse</a>
-            <a href="news.html?category=san-pham-moi" data-category="san-pham-moi">Sản phẩm mới</a>
-            <a href="news.html?category=thong-tin-nghe-si" data-category="thong-tin-nghe-si">Thông tin nghệ sĩ</a>
-            <a href="news.html?category=su-kien-cong-dong" data-category="su-kien-cong-dong">Sự kiện &amp; cộng đồng</a>
-          </nav>
+          <div class="news-shell news-categories-section__inner">
+            <h2 id="news-categories-title" class="news-section-title">Danh mục tin tức</h2>
+            <nav id="news-categories" class="news-categories" aria-label="Lọc tin tức">
+              <a href="news.html" data-category="" class="is-active" aria-current="page">Tất cả</a>
+              <a href="news.html?category=tin-tuc-owniverse" data-category="tin-tuc-owniverse">Tin tức Owniverse</a>
+              <a href="news.html?category=san-pham-moi" data-category="san-pham-moi">Sản phẩm mới</a>
+              <a href="news.html?category=thong-tin-nghe-si" data-category="thong-tin-nghe-si">Thông tin nghệ sĩ</a>
+              <a href="news.html?category=su-kien-cong-dong" data-category="su-kien-cong-dong">Sự kiện &amp; cộng đồng</a>
+            </nav>
+          </div>
         </section>
 
-        <section class="news-latest" aria-labelledby="news-latest-title">
+        <section class="news-shell news-latest" aria-labelledby="news-latest-title">
           <header class="news-latest__header">
-            <h2 id="news-latest-title" class="news-section-title">BÀI VIẾT MỚI NHẤT</h2>
+            <h2 id="news-latest-title" class="news-section-title">Bài viết mới nhất</h2>
             <p>Khám phá những bài viết mới nhất được cập nhật tại Owniverse.</p>
           </header>
 
@@ -68,59 +80,68 @@
           <nav id="news-pagination" class="news-pagination" aria-label="Phân trang tin tức" hidden></nav>
         </section>
 
-        <aside class="news-promo">
+        <aside class="news-shell news-promo">
           <div>
             <h2>CHƯA TÌM THẤY BÀI VIẾT PHÙ HỢP?</h2>
             <p>Hãy quay lại sau để cập nhật những tin tức mới nhất từ Owniverse.</p>
           </div>
-          <a class="news-button news-button--dark" href="index.html">KHÁM PHÁ Owniverse</a>
+          <a class="news-button news-button--dark" href="index.html">KHÁM PHÁ OWNIVERSE</a>
         </aside>
       </section>
 
       <section id="news-detail-view" class="news-detail" aria-labelledby="news-detail-title" hidden>
-        <p id="news-detail-status" class="news-status" role="status" aria-live="polite"></p>
-        <div id="news-detail-notfound" class="news-message" role="status" hidden>
-          <h1>Không tìm thấy bài viết</h1>
-          <a id="news-notfound-back" class="news-button" href="news.html">Quay lại tin tức</a>
-        </div>
-        <div id="news-detail-error" class="news-message news-message--error" role="alert" hidden>
-          <p>Không thể tải bài viết. Vui lòng thử lại.</p>
-          <button id="news-detail-retry" class="news-button" type="button">Tải lại</button>
-          <a class="news-button" href="news.html">Quay lại tin tức</a>
-        </div>
+  <div class="news-shell news-detail__state">
+    <p id="news-detail-status" class="news-status" role="status" aria-live="polite"></p>
+    <div id="news-detail-notfound" class="news-message" role="status" hidden>
+      <h1>Không tìm thấy bài viết</h1>
+      <a id="news-notfound-back" class="news-button" href="news.html">Quay lại tin tức</a>
+    </div>
+    <div id="news-detail-error" class="news-message news-message--error" role="alert" hidden>
+      <p>Không thể tải bài viết. Vui lòng thử lại.</p>
+      <button id="news-detail-retry" class="news-button" type="button">Tải lại</button>
+      <a class="news-button" href="news.html">Quay lại tin tức</a>
+    </div>
+  </div>
 
-        <article id="news-detail-content" hidden>
-          <header class="news-detail__header">
-            <h1 id="news-detail-title" tabindex="-1"></h1>
-            <p id="news-detail-meta" class="news-detail__meta"></p>
-          </header>
+  <article id="news-detail-content" hidden>
+    <!-- Banner dùng lại style .news-intro của trang danh sách -->
+  <header class="news-intro news-detail-hero">
+  <div class="news-shell news-intro__inner news-detail-hero__inner">
+    <h1 id="news-detail-title" tabindex="-1"></h1>
+    <p id="news-detail-meta" class="news-detail__meta"></p>
+  </div>
+</header>
 
-          <figure id="news-detail-figure" class="news-detail__cover" hidden>
-            <img id="news-detail-image" alt="">
-          </figure>
+<div class="news-shell news-detail__wrap">
+  <div class="news-detail__layout">
+    <section class="news-share" aria-labelledby="news-share-title">
+      <h2 id="news-share-title">CHIA SẺ BÀI VIẾT</h2>
+      <div class="news-share__actions">
+        <a id="news-share-facebook" class="news-button" target="_blank" rel="noopener noreferrer" aria-label="Chia sẻ lên Facebook" title="Chia sẻ lên Facebook">Facebook</a>
+        <a id="news-share-x" class="news-button" target="_blank" rel="noopener noreferrer" aria-label="Chia sẻ lên X" title="Chia sẻ lên X">X</a>
+        <button id="news-share-copy" class="news-button" type="button" aria-label="Sao chép liên kết" title="Sao chép liên kết">Sao chép liên kết</button>
+      </div>
+      <p id="news-share-status" class="news-share__status" aria-live="polite"></p>
+    </section>
 
-          <section class="news-share" aria-labelledby="news-share-title">
-            <h2 id="news-share-title">CHIA SẺ BÀI VIẾT</h2>
-            <div class="news-share__actions">
-              <a id="news-share-facebook" class="news-button" target="_blank" rel="noopener noreferrer">Facebook</a>
-              <a id="news-share-x" class="news-button" target="_blank" rel="noopener noreferrer">X</a>
-              <button id="news-share-copy" class="news-button" type="button">Sao chép liên kết</button>
-            </div>
-            <p id="news-share-status" class="news-share__status" aria-live="polite"></p>
-          </section>
+    <section class="news-article-body" aria-label="Nội dung bài viết">
+      <figure id="news-detail-figure" class="news-article-body__cover" hidden>
+        <img id="news-detail-image" alt="">
+      </figure>
+      <div id="news-detail-body" class="news-article-body__content"></div>
+    </section>
+  </div>
 
-          <section class="news-article-body" aria-label="Nội dung bài viết">
-            <div id="news-detail-body" class="news-article-body__content"></div>
-          </section>
 
-          <section id="news-related" class="news-related" aria-labelledby="news-related-title" hidden>
-            <h2 id="news-related-title" class="news-section-title">TIN TỨC LIÊN QUAN</h2>
-            <ul id="news-related-grid" class="news-grid news-grid--related"></ul>
-          </section>
-
-          <a id="news-back" class="news-button news-back" href="news.html">Quay lại tin tức</a>
-        </article>
+      <section id="news-related" class="news-related" aria-labelledby="news-related-title" hidden>
+        <h2 id="news-related-title" class="news-section-title">TIN TỨC LIÊN QUAN</h2>
+        <ul id="news-related-grid" class="news-grid news-grid--related"></ul>
       </section>
+
+      <a id="news-back" class="news-button news-button--dark news-back" href="news.html">← Quay lại tin tức</a>
+    </div>
+  </article>
+</section>
     </div>
   </main>
 
@@ -129,6 +150,6 @@
   <script src="js/cart/cart-store.js"></script>
   <script src="js/common/notifications.js"></script>
   <script src="js/pages/news.js"></script>
-<script src="js/common/mouse-trail.js"></script>
+  <script src="js/common/mouse-trail.js"></script>
 </body>
 </html>

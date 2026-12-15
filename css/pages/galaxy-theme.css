@@ -1,6 +1,6 @@
-/* Giao diện thiên hà cho thanh toán, xác nhận đơn hàng, giỏ hàng và xác thực
+/* Giao diện thiên hà cho thanh toán, xác nhận đơn hàng, giỏ hàng, xác thực và trang hỗ trợ
    Được nạp sau CSS trang để ghi đè giao diện mà không đổi bố cục dữ liệu. */
-:is(.checkout-theme, .cart-theme, .auth-theme) {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) {
   --ow-ink: #f3eeff;
   --ow-muted: #c3b8ec;
   --ow-lilac: #c4b5fd;
@@ -12,12 +12,12 @@
 }
 
 /* Bảo vệ luồng JavaScript: phần tử có [hidden] luôn được ẩn */
-:is(.checkout-theme, .cart-theme, .auth-theme) [hidden] {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) [hidden] {
   display: none !important;
 }
 
 /* Nền thiên hà */
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-galaxy-scene {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-galaxy-scene {
   position: fixed;
   inset: 0;
   z-index: -1;
@@ -26,20 +26,20 @@
   background: linear-gradient(180deg, #06051a 0%, #130f45 30%, #251d74 56%, #4332ab 78%, #221b62 100%);
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-galaxy-space {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-galaxy-space {
   position: absolute;
   inset: -35%;
   transform: rotate(var(--ow-rot, 0deg));
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-galaxy-stars {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-galaxy-stars {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-galaxy-nebula {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-galaxy-nebula {
   position: absolute;
   left: 18%;
   top: 12%;
@@ -55,7 +55,7 @@
   mix-blend-mode: screen;
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-galaxy-dust {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-galaxy-dust {
   position: absolute;
   left: 30%;
   top: 24%;
@@ -66,7 +66,7 @@
   filter: blur(18px);
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-galaxy-streak {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-galaxy-streak {
   position: absolute;
   width: 160vw;
   height: 160vw;
@@ -78,20 +78,20 @@
   filter: blur(3px);
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-galaxy-streak--second {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-galaxy-streak--second {
   left: 66%;
   border-left-width: 1px;
   opacity: .5;
 }
 
 /* Hai lớp sao phía sau canvas */
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-starfield {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-starfield {
   position: absolute;
   inset: 0;
   background-repeat: repeat;
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-starfield--distant {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-starfield--distant {
   background-image:
     radial-gradient(1px 1px at 20px 30px, #fff, transparent),
     radial-gradient(1px 1px at 130px 90px, #d9ccff, transparent),
@@ -103,7 +103,7 @@
   animation: ow-twinkle 4.2s ease-in-out infinite alternate-reverse;
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-starfield--bright {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-starfield--bright {
   background-image:
     radial-gradient(1.6px 1.6px at 60px 120px, #fff, transparent),
     radial-gradient(1.6px 1.6px at 310px 40px, #f5d0fe, transparent),
@@ -117,7 +117,7 @@
 }
 
 /* Hành tinh: khung luôn vuông nên hình không bị méo */
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-horizon-planet {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-horizon-planet {
   position: absolute;
   left: 50%;
   right: auto;
@@ -133,7 +133,7 @@
   transform: translate(-50%, var(--ow-rise, 0px));
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-horizon-planet::before {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-horizon-planet::before {
   content: "";
   position: absolute;
   inset: -40%;
@@ -143,7 +143,7 @@
   animation: ow-pulse 5s ease-in-out infinite;
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-planet {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-planet {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -156,7 +156,7 @@
     0 0 170px 60px rgba(95, 70, 240, .3);
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-planet-sparkles {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-planet-sparkles {
   position: absolute;
   left: -70%;
   top: -70%;
@@ -165,7 +165,7 @@
   transform: none;
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-galaxy-horizon {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-galaxy-horizon {
   position: absolute;
   left: -25%;
   right: -25%;
@@ -211,14 +211,14 @@
 }
 
 /* Ghi đè nút cập nhật trạng thái có !important trong checkout.css */
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-refresh,
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-refresh:hover {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-payment-refresh,
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-payment-refresh:hover {
   border-color: transparent !important;
   color: #fff !important;
   background: var(--ow-grad) 0% 50% / 170% 100% !important;
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-refresh:hover:not(:disabled) {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-payment-refresh:hover:not(:disabled) {
   background-position: 100% 50% !important;
 }
 
@@ -263,7 +263,7 @@
   display: none;
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-refresh:disabled {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-payment-refresh:disabled {
   cursor: progress;
   opacity: .75;
 }
@@ -286,12 +286,12 @@
   box-shadow: 0 0 0 1px rgba(196, 181, 253, .35), 0 10px 24px -12px rgba(139, 92, 246, .9);
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-copy-icon svg {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-copy-icon svg {
   stroke: currentColor;
   fill: none;
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-copy-icon:hover:not(:disabled) {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-copy-icon:hover:not(:disabled) {
   color: var(--ow-pink);
 }
 
@@ -326,35 +326,35 @@
 }
 
 /* Lựa chọn phương thức thanh toán */
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-option {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-payment-option {
   cursor: pointer;
   transition: border-color .2s ease, background .2s ease, box-shadow .25s ease;
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-option input {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-payment-option input {
   accent-color: #a855f7;
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-option:hover {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-payment-option:hover {
   border-color: var(--ow-lilac);
   background: rgba(167, 139, 250, .1);
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-option:has(input:checked) {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-payment-option:has(input:checked) {
   border-color: var(--ow-lilac);
   background: rgba(139, 92, 246, .18);
   box-shadow: 0 0 0 1px rgba(196, 181, 253, .45), 0 0 26px -6px rgba(168, 85, 247, .7);
 }
 
-:is(.checkout-theme, .cart-theme, .auth-theme) .ow-payment-option:has(input:focus-visible) {
+:is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-payment-option:has(input:focus-visible) {
   outline: 2px solid var(--ow-focus);
   outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
 
-  :is(.checkout-theme, .cart-theme, .auth-theme) .ow-horizon-planet::before,
-  :is(.checkout-theme, .cart-theme, .auth-theme) .ow-starfield {
+  :is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-horizon-planet::before,
+  :is(.checkout-theme, .cart-theme, .auth-theme, .support-theme) .ow-starfield {
     animation: none;
   }
 

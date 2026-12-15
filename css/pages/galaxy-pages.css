@@ -1,4 +1,4 @@
-/* Giao diện thiên hà cho giỏ hàng và đăng nhập/đăng ký
+/* Giao diện thiên hà cho giỏ hàng, đăng nhập/đăng ký và trang hỗ trợ (chỉ header/footer)
    Được nạp sau CSS giỏ hàng, xác thực và galaxy-theme.css.
    Chỉ đổi màu sắc và hiệu ứng, không đổi bố cục hoặc hook JavaScript. */
 
@@ -9,47 +9,54 @@
   color: var(--ow-text);
 }
 
-:is(.cart-theme, .auth-theme) .site-header {
+/* Trang hỗ trợ (liên hệ/FAQ) dùng chung header/footer với giỏ hàng nhưng
+   nội dung vẫn nền sáng nên chỉ khai báo biến màu cho header/footer,
+   không đặt màu chữ/color-scheme tối cho toàn trang. */
+.support-theme {
+  --ow-text: #f1edff;
+}
+
+:is(.cart-theme, .auth-theme, .support-theme) .site-header {
   background: #0B0B0F;
   border-bottom: 1px solid rgba(190, 170, 255, .25);
   backdrop-filter: blur(18px);
 }
 
-:is(.cart-theme, .auth-theme) .site-header .site-header__wordmark,
-:is(.cart-theme, .auth-theme) .site-header .site-header__subtext,
-:is(.cart-theme, .auth-theme) .site-header .site-header__nav a,
-:is(.cart-theme, .auth-theme) .site-header .site-header__action,
-:is(.cart-theme, .auth-theme) .site-header .site-header__account {
+:is(.cart-theme, .auth-theme, .support-theme) .site-header .site-header__wordmark,
+:is(.cart-theme, .auth-theme, .support-theme) .site-header .site-header__subtext,
+:is(.cart-theme, .auth-theme, .support-theme) .site-header .site-header__nav a,
+:is(.cart-theme, .auth-theme, .support-theme) .site-header .site-header__action,
+:is(.cart-theme, .auth-theme, .support-theme) .site-header .site-header__account {
   color: var(--ow-text);
 }
 
-:is(.cart-theme, .auth-theme) .site-header .site-header__logo-mark path {
+:is(.cart-theme, .auth-theme, .support-theme) .site-header .site-header__logo-mark path {
   fill: #f4f1ff;
 }
 
-:is(.cart-theme, .auth-theme) .site-header .site-header__account {
+:is(.cart-theme, .auth-theme, .support-theme) .site-header .site-header__account {
   border-color: rgba(196, 176, 255, .44);
 }
 
-:is(.cart-theme, .auth-theme) .site-header .site-header__nav a:hover,
-:is(.cart-theme, .auth-theme) .site-header .site-header__action:hover {
+:is(.cart-theme, .auth-theme, .support-theme) .site-header .site-header__nav a:hover,
+:is(.cart-theme, .auth-theme, .support-theme) .site-header .site-header__action:hover {
   color: #d8b4fe;
 }
 
-:is(.cart-theme, .auth-theme) .site-header .site-header__nav a.active::after {
+:is(.cart-theme, .auth-theme, .support-theme) .site-header .site-header__nav a.active::after {
   background: #c084fc;
 }
 
-:is(.cart-theme, .auth-theme) .site-header .site-header__nav,
-:is(.cart-theme, .auth-theme) .site-header .site-header__nav ul {
+:is(.cart-theme, .auth-theme, .support-theme) .site-header .site-header__nav,
+:is(.cart-theme, .auth-theme, .support-theme) .site-header .site-header__nav ul {
   background: transparent;
 }
 
-:is(.cart-theme, .auth-theme) .site-header .site-header__mobile-toggle {
+:is(.cart-theme, .auth-theme, .support-theme) .site-header .site-header__mobile-toggle {
   color: var(--ow-text);
 }
 
-:is(.cart-theme, .auth-theme) .site-footer {
+:is(.cart-theme, .auth-theme, .support-theme) .site-footer {
   background: #0B0B0F;
   border-top-color: rgba(190, 170, 255, .24);
 }

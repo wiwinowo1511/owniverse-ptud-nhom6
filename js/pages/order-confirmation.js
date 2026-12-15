@@ -3,11 +3,19 @@
   "use strict";
 
   const POLL_INTERVAL_MS = 3000;
+  const QR_SLOW_AFTER_MS = 8000;
   const BANK = {
     name: "VietinBank",
     bankCode: "ICB",
     accountNumber: "106889040750",
     accountName: "NGUYEN THI ANH HANG"
+  };
+  const QR_TEXT = {
+    loading: "Đang tạo mã QR…",
+    slow: "Mạng hơi chậm, mã QR vẫn đang tải…",
+    ready: "Mở app ngân hàng và quét mã",
+    error: "Không tải được mã QR",
+    noCode: "Chưa tạo được mã thanh toán"
   };
 
   document.addEventListener("DOMContentLoaded", async function () {
@@ -23,7 +31,10 @@
     const message = document.getElementById("confirmation-message");
     const paymentPanel = document.getElementById("bank-transfer-panel");
     const paymentNote = document.getElementById("payment-status-note");
+    const qrFrame = document.getElementById("bank-qr-frame");
     const qrImage = document.querySelector(".ow-bank-qr-image");
+    const qrCaption = document.getElementById("bank-qr-caption-text");
+    const qrReload = document.getElementById("bank-qr-reload");
     const qrError = document.getElementById("bank-qr-error");
     const retryButton = document.getElementById("payment-retry");
     const checkButton = document.getElementById("payment-check");
@@ -32,6 +43,7 @@
     let paymentAmount = "";
     let expiryTimer = null;
     let pollTimer = null;
+    let qrSlowTimer = null;
     let pollingStopped = false;
     let statusRequestPending = false;
 
@@ -48,6 +60,22 @@
       document.getElementById(id).textContent = String(value == null ? "" : value);
     }
 
+    // Trạng thái khung QR: loading | ready | error
+    function setQrState(state, text) {
+      if (state !== "loading") window.clearTimeout(qrSlowTimer);
+      qrFrame.dataset.qrState = state;
+      qrCaption.textContent = text;
+      qrReload.hidden = state !== "error";
+    }
+
+    // Thông tin ngân hàng có sẵn, không cần chờ API nên hiện ngay
+    function fillStaticBankInfo() {
+      setText("bank-name", BANK.name);
+      setText("bank-account", BANK.accountNumber);
+      setText("bank-holder", BANK.accountName);
+      setText("bank-order-code", orderCode);
+    }
+
     function renderPaymentQr(amount, code) {
       const qrUrl = new URL("https://vietqr.app/img");
       qrUrl.searchParams.set("acc", BANK.accountNumber);
@@ -55,20 +83,26 @@
       qrUrl.searchParams.set("amount", String(Number(amount)));
       qrUrl.searchParams.set("des", code);
       qrUrl.searchParams.set("template", "qronly");
-      qrUrl.searchParams.set("showinfo", "true");
+      // Tắt dòng chữ nhỏ nằm trong ảnh, thông tin đã hiển thị ở cột bên cạnh
+      qrUrl.searchParams.set("showinfo", "false");
       qrUrl.searchParams.set("fullacc", "true");
       qrUrl.searchParams.set("holder", BANK.accountName);
 
-      qrImage.hidden = true;
-      qrImage.style.display = "none";
+      window.clearTimeout(qrSlowTimer);
       qrError.hidden = true;
+      setQrState("loading", QR_TEXT.loading);
+      qrSlowTimer = window.setTimeout(function () {
+        if (qrFrame.dataset.qrState === "loading") qrCaption.textContent = QR_TEXT.slow;
+      }, QR_SLOW_AFTER_MS);
+
       qrImage.onload = function () {
-        qrImage.hidden = false;
-        qrImage.style.display = "";
+        setQrState("ready", QR_TEXT.ready);
       };
       qrImage.onerror = function () {
+        setQrState("error", QR_TEXT.error);
         qrError.hidden = false;
       };
+      qrImage.removeAttribute("src");
       qrImage.src = qrUrl.toString();
     }
 
@@ -202,6 +236,12 @@
 
     async function initializePayment() {
       retryButton.hidden = true;
+      setMessage("", false);
+      // Bật màn hình chờ: các ô phụ thuộc API hiện khung xương, QR hiện hiệu ứng quét
+      paymentPanel.classList.add("is-loading");
+      setQrState("loading", QR_TEXT.loading);
+      qrError.hidden = true;
+      fillStaticBankInfo();
       paymentNote.textContent = "Đang khởi tạo mã thanh toán...";
       try {
         const payment = await apiRequest(
@@ -215,15 +255,12 @@
         }
         paymentCode = payment.paymentCode;
         paymentAmount = String(Number(payment.amount));
-        setText("bank-name", BANK.name);
-        setText("bank-account", BANK.accountNumber);
-        setText("bank-holder", BANK.accountName);
         setText("bank-amount", formatMoney(payment.amount));
-        setText("bank-order-code", orderCode);
         setText("bank-payment-code", paymentCode);
-        renderPaymentQr(payment.amount, paymentCode);
         pollingStopped = false;
         renderExpiry(payment.expiresAt);
+        renderPaymentQr(payment.amount, paymentCode);
+        paymentPanel.classList.remove("is-loading");
         paymentPanel.hidden = false;
         setMessage("", false);
         try {
@@ -239,6 +276,13 @@
           scheduleStatusCheck(POLL_INTERVAL_MS);
         }
       } catch (error) {
+        paymentCode = "";
+        paymentAmount = "";
+        paymentPanel.classList.remove("is-loading");
+        ["bank-amount", "bank-expiry", "bank-payment-code"].forEach(function (id) {
+          setText(id, "—");
+        });
+        setQrState("error", QR_TEXT.noCode);
         paymentNote.textContent = "Không thể khởi tạo thanh toán.";
         setMessage(
           "Không thể tạo thông tin thanh toán: " +
@@ -250,6 +294,14 @@
     }
 
     retryButton.addEventListener("click", initializePayment);
+    // Nút "Tải lại mã QR": tải lại ảnh nếu đã có mã, nếu chưa thì tạo lại thanh toán
+    qrReload.addEventListener("click", function () {
+      if (paymentCode) {
+        renderPaymentQr(paymentAmount, paymentCode);
+      } else {
+        initializePayment();
+      }
+    });
     checkButton.addEventListener("click", async function () {
       try {
         await refreshPaymentStatus();
@@ -259,6 +311,7 @@
       }
     });
     async function copyValue(value, label) {
+      if (!value || value === "—") return;
       try {
         await navigator.clipboard.writeText(value);
         paymentNote.textContent = "Đã sao chép " + label + ".";
@@ -284,6 +337,7 @@
     window.addEventListener("pagehide", function () {
       stopPolling();
       stopExpiryTimer();
+      window.clearTimeout(qrSlowTimer);
     }, { once: true });
 
     if (!Number.isInteger(orderId) || orderId <= 0) {
@@ -314,7 +368,8 @@
       renderOrder(order);
       const download = document.createElement("button");
       download.type = "button";
-      download.className = "ow-confirm-button";
+      download.className = "ow-confirm-button ow-confirm-button--pdf";
+      download.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>Tải phiếu đơn hàng PDF</span>';
       download.textContent = "Tải phiếu đơn hàng PDF";
       document.querySelector(".ow-confirm-buttons")?.append(download);
       download.onclick = async () => {
@@ -343,6 +398,9 @@
       };
       if (paymentMethod === "bank_transfer") {
         confirmationGrid.classList.remove("is-cod");
+        // Chip trạng thái đổi từ "ĐANG TẢI ĐƠN HÀNG" sang bước đang diễn ra
+        status.dataset.paymentState = "pending";
+        status.textContent = "ĐANG TẠO MÃ THANH TOÁN";
         title.textContent = "Hoàn tất thanh toán chuyển khoản";
         intro.textContent = "Đơn hàng đã được tạo. Hãy chuyển đúng số tiền và nội dung bên dưới; trạng thái chỉ được xác nhận bởi SePay.";
         paymentPanel.hidden = false;

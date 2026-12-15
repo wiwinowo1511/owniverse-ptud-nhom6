@@ -1,62 +1,81 @@
-/* Khung trang thông báo */
+/* Khung trang: tiêu đề bên trái, nút bên phải, danh sách ở hàng dưới */
 .notifications-page {
-  width: min(100% - 32px, 900px);
-  min-height: 55vh;
-  margin: clamp(32px, 6vw, 64px) auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px 16px;
 }
 
 .notifications-title {
-  margin-bottom: 24px;
-  font-family: var(--font-heading, "Montserrat", sans-serif);
-  font-size: clamp(1.7rem, 3vw, 2.4rem);
-  line-height: 1.2;
+  margin: 0; /* thay cho margin-bottom: 24px, khoảng cách do gap đảm nhiệm */
 }
 
-/* Danh sách thông báo */
 .notifications-page .site-header__notification-list {
-  overflow: hidden;
-  border: 1px solid var(--border-gray, #E5E7EB);
-  border-radius: 12px;
-  background: var(--pure-white, #FFFFFF);
+  grid-column: 1 / -1;
 }
 
-/* Trạng thái mục và danh sách thông báo trống */
-.notifications-page .site-header__notification-item,
-.notifications-page .site-header__notification-empty {
-  padding: 20px 24px;
+/* Nút "Đánh dấu tất cả đã đọc" */
+.notifications-mark-all {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid #DDD6FE;
+  border-radius: 999px;
+  background: #F5F3FF;
+  color: #6D28D9;
+  font-family: var(--font-body, "Inter", sans-serif);
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease,
+              border-color 0.2s ease, transform 0.15s ease;
 }
 
-.notifications-page .site-header__notification-item+.site-header__notification-item {
-  border-top: 1px solid var(--border-gray, #E5E7EB);
+.notifications-mark-all::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-.notifications-page .site-header__notification-item-title {
-  display: block;
-  margin-bottom: 4px;
+.notifications-mark-all:hover {
+  border-color: #A78BFA;
+  background: #A78BFA;
+  color: #FFFFFF;
 }
 
-.notifications-page .site-header__notification-item-message {
-  color: #5F5F6B;
+.notifications-mark-all:active {
+  transform: scale(0.97);
 }
 
-.notifications-page .site-header__notification-item-time {
-  display: block;
-  margin-top: 8px;
-  color: #777783;
-  font-size: 0.82rem;
+.notifications-mark-all:focus-visible {
+  outline: 2px solid #A78BFA;
+  outline-offset: 2px;
 }
 
-.notifications-page .site-header__notification-empty {
-  padding-block: 48px;
-  color: #5F5F6B;
-  text-align: center;
+.notifications-mark-all:disabled {
+  opacity: 0.55;
+  cursor: wait;
 }
 
-/* Thu gọn khoảng cách thông báo trên thiết bị di động */
+.notifications-mark-all[hidden] {
+  display: none;
+}
+
+/* Điện thoại: nút xuống hàng riêng, chiếm cả chiều ngang */
 @media (max-width: 480px) {
+  .notifications-page {
+    grid-template-columns: 1fr;
+  }
 
-  .notifications-page .site-header__notification-item,
-  .notifications-page .site-header__notification-empty {
-    padding: 16px;
+  .notifications-mark-all {
+    justify-content: center;
+    width: 100%;
   }
 }

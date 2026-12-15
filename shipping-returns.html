@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="owniverse-api-base" content="https://owniverse-api.onrender.com">
   <meta name="description" content="Thông tin về xử lý đơn hàng, vận chuyển và cách gửi yêu cầu đổi trả tại Owniverse.">
   <title>Chính sách vận chuyển &amp; đổi trả | Owniverse</title>
 
@@ -13,7 +14,9 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/chuanHeader.css">
   <link rel="stylesheet" href="css/chuanFooter.css">
+  <link rel="stylesheet" href="css/pages/notifications.css">
   <link rel="stylesheet" href="css/pages/policies.css">
+  <script src="js/auth/auth.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -46,30 +49,13 @@
       </nav>
 
       <div class="site-header__actions">
-        <a href="#policy-content" class="site-header__action">
+        <a href="#artist-search" class="site-header__action">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
           Tìm kiếm
         </a>
-        <div class="site-header__notification-menu">
-          <button class="site-header__notification-trigger" type="button" aria-label="Thông báo"
-                  aria-expanded="false" aria-controls="site-header__notification-dropdown">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
-              <path d="M10 21h4"></path>
-            </svg>
-            <span class="site-header__notification-indicator" hidden></span>
-          </button>
-          <section class="site-header__notification-dropdown" id="site-header__notification-dropdown"
-                   aria-label="Thông báo gần đây" hidden>
-            <div class="site-header__notification-heading"><h2>Thông báo</h2></div>
-            <ul class="site-header__notification-list" data-recent-notifications></ul>
-            <a class="site-header__notification-all" href="noti.html">Xem tất cả</a>
-          </section>
-        </div>
         <a href="cart.html" class="site-header__action">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="9" cy="21" r="1"></circle>
@@ -172,7 +158,7 @@
             <li><a href="products.html">Tất cả sản phẩm</a></li>
             <li><a href="cart.html">Giỏ hàng</a></li>
             <li><a href="account.html">Đơn hàng</a></li>
-            <li><a href="#policy-content">Tìm kiếm</a></li>
+            <li><a href="#" onclick="window.scrollTo(0,0); document.getElementById('site-header__search-toggle')?.click(); return false;">Tìm kiếm</a></li>
           </ul>
         </div>
         <div class="site-footer__column">
@@ -207,6 +193,7 @@
   </footer>
   <script src="js/cart/cart-store.js"></script>
   <script src="js/common/notifications.js"></script>
+  <script src="js/common/global-search.js"></script>
 <script src="js/common/mouse-trail.js"></script>
 </body>
 </html>

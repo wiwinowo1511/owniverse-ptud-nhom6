@@ -5,26 +5,27 @@
   <meta name="owniverse-api-base" content="https://owniverse-api.onrender.com">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" href="./images/icons/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="./images/icons/favicon-32x32.png">
-  <link rel="apple-touch-icon" href="./images/icons/apple-touch-icon.png">
-  <link rel="manifest" href="./images/icons/site.webmanifest">
-
   <title>Xác thực email | OWNIVERSE</title>
+  <link rel="icon" href="images/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="images/icons/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
+  <link rel="manifest" href="images/icons/site.webmanifest">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@500;600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="./css/style.css">
-  <link rel="stylesheet" href="./css/chuanHeader.css">
-  <link rel="stylesheet" href="./css/chuanFooter.css">
-  <link rel="stylesheet" href="./css/auth/register.css">
-  <link rel="stylesheet" href="./css/pages/galaxy-theme.css">
-  <link rel="stylesheet" href="./css/pages/galaxy-pages.css">
-
-  <style>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/chuanHeader.css">
+  <link rel="stylesheet" href="css/chuanFooter.css">
+  <link rel="stylesheet" href="css/auth/register.css">
+  <script src="js/cart/cart-common.js"></script>
+  <link rel="stylesheet" href="css/pages/notifications.css">
+  <link rel="stylesheet" href="css/pages/galaxy-theme.css">
+  <link rel="stylesheet" href="css/pages/galaxy-pages.css">
+<style>
     #otpForm {
       display: grid;
       gap: 14px;
@@ -93,27 +94,30 @@
       display: none
     }
   </style>
+  <script src="js/common/feedback.js"></script>
+  <script src="js/auth/auth.js"></script>
+  <script src="js/common/auth-guard.js"></script>
 </head>
 
 <body class="auth-layout auth-theme auth-split">
   <div class="ow-galaxy-scene" aria-hidden="true">
-    <div class="ow-galaxy-space" data-galaxy-space>
-      <canvas class="ow-galaxy-stars"></canvas>
-      <div class="ow-galaxy-nebula"></div>
-      <div class="ow-galaxy-dust"></div>
-      <div class="ow-galaxy-streak"></div>
-      <div class="ow-galaxy-streak ow-galaxy-streak--second"></div>
-      <div class="ow-starfield ow-starfield--distant"></div>
-      <div class="ow-starfield ow-starfield--bright"></div>
-    </div>
-    <div class="ow-horizon-planet">
-      <canvas class="ow-planet"></canvas>
-      <canvas class="ow-planet-sparkles"></canvas>
-    </div>
-    <div class="ow-galaxy-horizon"></div>
+  <div class="ow-galaxy-space" data-galaxy-space>
+    <canvas class="ow-galaxy-stars"></canvas>
+    <div class="ow-galaxy-nebula"></div>
+    <div class="ow-galaxy-dust"></div>
+    <div class="ow-galaxy-streak"></div>
+    <div class="ow-galaxy-streak ow-galaxy-streak--second"></div>
+    <div class="ow-starfield ow-starfield--distant"></div>
+    <div class="ow-starfield ow-starfield--bright"></div>
   </div>
+  <div class="ow-horizon-planet">
+    <canvas class="ow-planet"></canvas>
+    <canvas class="ow-planet-sparkles"></canvas>
+  </div>
+  <div class="ow-galaxy-horizon"></div>
+</div>
 
-  <header class="site-header">
+<header class="site-header">
     <div class="container site-header__inner">
 
       <!-- Logo chính (ngang) chuẩn Brand Identity -->
@@ -141,17 +145,15 @@
         </div>
       </a>
 
-
       <nav class="site-header__nav" aria-label="Điều hướng chính">
         <ul>
-          <li><a href="index.html" class="active" aria-current="page">Trang chủ</a></li>
+          <li><a href="index.html">Trang chủ</a></li>
           <li><a href="about.html">Về chúng tôi</a></li>
           <li><a href="products.html">Sản phẩm</a></li>
           <li><a href="artist.html">Nghệ sĩ</a></li>
           <li><a href="community.html">Cộng đồng</a></li>
         </ul>
       </nav>
-
 
       <!-- Cụm tiện ích kèm Icon nét mảnh chuẩn mục Icon & Elements -->
       <div class="site-header__actions">
@@ -164,19 +166,21 @@
           Tìm kiếm
         </a>
         <a href="cart.html" class="site-header__action">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-            aria-hidden="true">
-            <circle cx="9" cy="21" r="1"></circle>
-            <circle cx="20" cy="21" r="1"></circle>
-            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-          </svg>
+          <span class="site-header__cart-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+              aria-hidden="true">
+              <circle cx="9" cy="21" r="1"></circle>
+              <circle cx="20" cy="21" r="1"></circle>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </svg>
+            <span class="site-header__cart-badge" data-cart-count hidden>0</span>
+          </span>
           Giỏ hàng
         </a>
         <a href="account.html" class="site-header__account" aria-label="Tài khoản">
           Tài<br>khoản
         </a>
       </div>
-
 
     </div>
   </header>
@@ -323,16 +327,12 @@
 
     </div>
   </footer>
-
-  <script src="./js/common/galaxy-background.js"></script>
-  <script src="./js/cart/cart-common.js"></script>
-  <script src="./js/cart/cart-store.js"></script>
-  <script src="./js/common/feedback.js"></script>
-  <script src="./js/auth/auth.js"></script>
-  <script src="./js/auth/password-toggle.js"></script>
-  <script src="./js/auth/verify-email.js"></script>
+  <script src="js/common/galaxy-background.js"></script>
+  <script src="js/cart/cart-store.js"></script>
+  <script src="js/auth/password-toggle.js"></script>
+  <script src="js/auth/verify-email.js"></script>
+  <script src="js/common/notifications.js"></script>
   <script src="js/common/global-search.js"></script>
   <script src="js/common/mouse-trail.js"></script>
 </body>
-
 </html>

@@ -1,175 +1,307 @@
 (function () {
   "use strict";
-  let rows = [];
-  let errorMessage = "";
 
-  function value(item, key) {
+  /* ===== Cấu hình ===== */
+  var API = "/api/users/me/notifications";
+  var RECENT_LIMIT = 5;
+  var LIST_LIMIT = 100;
+
+  /* ===== Trạng thái ===== */
+  var state = { rows: [], error: "" };
+  var menu = null; // { root, trigger, dropdown, indicator, list }
+
+  /* ===== Tiện ích dữ liệu ===== */
+  // Đọc field không phân biệt hoa/thường (API có thể trả isRead hoặc IsRead)
+  function pick(item, key) {
     if (!item || typeof item !== "object") return undefined;
-    const actual = Object.keys(item).find(function (name) { return name.toLowerCase() === key.toLowerCase(); });
-    return actual ? item[actual] : undefined;
+    var name = Object.keys(item).find(function (k) {
+      return k.toLowerCase() === key.toLowerCase();
+    });
+    return name ? item[name] : undefined;
   }
 
+  function isRead(row) {
+    return Boolean(pick(row, "isRead"));
+  }
+
+  function unreadTotal() {
+    return state.rows.filter(function (r) { return !isRead(r); }).length;
+  }
+
+  function canCallApi() {
+    return typeof apiRequest === "function" &&
+      (typeof isLoggedIn !== "function" || isLoggedIn());
+  }
+
+  function inArtistPanel() {
+    return window.location.pathname.indexOf("/artist-panel/") !== -1;
+  }
+
+  function hrefOf(row) {
+    var fallback = window.location.pathname.indexOf("/artist-panel/notifications.html") !== -1
+      ? "notifications.html"
+      : "noti.html";
+    try {
+      var url = new URL(String(pick(row, "targetUrl") || fallback), window.location.origin);
+      // Chỉ cho điều hướng trong cùng origin
+      return url.origin === window.location.origin
+        ? url.href
+        : new URL(fallback, window.location.href).href;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  /* ===== Gọi API ===== */
   async function load() {
-    if (typeof apiRequest !== "function" || !isLoggedIn()) {
-      rows = [];
-      errorMessage = "Hãy đăng nhập để xem thông báo.";
-      render();
-      return;
+    if (!canCallApi()) {
+      state.rows = [];
+      state.error = "Hãy đăng nhập để xem thông báo.";
+      return render();
     }
     try {
-      const result = await apiRequest("/api/users/me/notifications?limit=100", { auth: true });
-      rows = Array.isArray(result) ? result : [];
-      errorMessage = "";
-    } catch (error) {
-      rows = [];
-      errorMessage = error.message || "Không tải được thông báo.";
+      var result = await apiRequest(API + "?limit=" + LIST_LIMIT, { auth: true });
+      state.rows = Array.isArray(result) ? result : [];
+      state.error = "";
+    } catch (e) {
+      state.rows = [];
+      state.error = (e && e.message) || "Không tải được thông báo.";
     }
     render();
   }
 
-  function hrefOf(notification) {
-    const path = String(value(notification, "targetUrl") || "");
-    const artistNotifications = window.location.pathname.includes("/artist-panel/notifications.html");
-    try {
-      const fallback = artistNotifications ? "notifications.html" : "noti.html";
-      const url = new URL(path || fallback, window.location.origin);
-      return url.origin === window.location.origin ? url.href : new URL(fallback, window.location.href).href;
-    } catch (error) {
-      return artistNotifications ? "notifications.html" : "noti.html";
-    }
+  async function markRead(id) {
+    await apiRequest(API + "/" + encodeURIComponent(id) + "/read", {
+      method: "PATCH",
+      auth: true
+    });
+    state.rows = state.rows.map(function (row) {
+      return String(pick(row, "notificationId")) === String(id)
+        ? Object.assign({}, row, { isRead: true })
+        : row;
+    });
+    render();
   }
 
-  function makeItem(notification, compact) {
-    const item = document.createElement("li");
-    item.className = "site-header__notification-item";
-    const isRead = Boolean(value(notification, "isRead"));
-    if (!isRead) item.classList.add("is-unread");
-    const link = document.createElement("a");
+  async function markAllRead() {
+    await apiRequest(API + "/read-all", { method: "POST", auth: true });
+    state.rows = state.rows.map(function (row) {
+      return Object.assign({}, row, { isRead: true });
+    });
+    render();
+  }
+
+  /* ===== Dựng phần tử ===== */
+  function makeItem(row, compact) {
+    var read = isRead(row);
+    var id = pick(row, "notificationId");
+
+    var li = document.createElement("li");
+    li.className = "site-header__notification-item" + (read ? "" : " is-unread");
+
+    var link = document.createElement("a");
     link.className = "site-header__notification-link";
-    link.href = hrefOf(notification);
-    const title = document.createElement("strong");
+    link.href = hrefOf(row);
+
+    var title = document.createElement("strong");
     title.className = "site-header__notification-item-title";
-    title.textContent = value(notification, "title") || "Thông báo";
-    const message = document.createElement("p");
+    title.textContent = pick(row, "title") || "Thông báo";
+
+    var message = document.createElement("p");
     message.className = "site-header__notification-item-message";
-    message.textContent = value(notification, "message") || "";
+    message.textContent = pick(row, "message") || "";
+
     link.append(title, message);
-    if (!compact && value(notification, "createdAt")) {
-      const date = new Date(value(notification, "createdAt"));
+
+    if (!compact && pick(row, "createdAt")) {
+      var date = new Date(pick(row, "createdAt"));
       if (!Number.isNaN(date.getTime())) {
-        const time = document.createElement("time");
+        var time = document.createElement("time");
+        time.className = "site-header__notification-item-time";
         time.dateTime = date.toISOString();
         time.textContent = date.toLocaleString("vi-VN");
         link.appendChild(time);
       }
     }
+
+    // Bấm vào thông báo chưa đọc: đánh dấu đã đọc rồi mới chuyển trang
     link.addEventListener("click", async function (event) {
-      const id = value(notification, "notificationId");
-      if (isRead || !id) return;
+      if (read || !id) return;
       event.preventDefault();
       try {
-        await apiRequest("/api/users/me/notifications/" + encodeURIComponent(id) + "/read", { method: "PATCH", auth: true });
-        rows = rows.map(function (row) {
-          return String(value(row, "notificationId")) === String(id)
-            ? Object.assign({}, row, { isRead: true })
-            : row;
-        });
-        render();
-      } catch (error) { console.warn("Không thể cập nhật thông báo đã đọc", error); }
+        await markRead(id);
+      } catch (e) {
+        console.warn("Không thể cập nhật thông báo đã đọc", e);
+      }
       window.location.assign(link.href);
     });
-    item.appendChild(link);
-    return item;
+
+    li.appendChild(link);
+    return li;
   }
 
-  function renderList(list, items, compact) {
+  function renderList(list, rows, compact) {
     if (!list) return;
     list.replaceChildren();
-    if (!items.length) {
-      const empty = document.createElement("li");
+    if (!rows.length) {
+      var empty = document.createElement("li");
       empty.className = "site-header__notification-empty";
-      empty.textContent = errorMessage || "Không có thông báo";
+      empty.textContent = state.error || "Không có thông báo";
       list.appendChild(empty);
       return;
     }
-    items.forEach(function (row) { list.appendChild(makeItem(row, compact)); });
+    rows.forEach(function (row) { list.appendChild(makeItem(row, compact)); });
   }
 
-  function markAllButton(container, className) {
-    let button = container.querySelector("[data-notification-mark-all]");
+  // Tạo nút "Đánh dấu tất cả đã đọc" một lần cho mỗi container, sau đó chỉ ẩn/hiện
+  function ensureMarkAll(container, className, placeAfter) {
+    var button = container.querySelector("[data-notification-mark-all]");
     if (!button) {
       button = document.createElement("button");
       button.type = "button";
-      button.dataset.notificationMarkAll = "";
       button.className = className;
+      button.dataset.notificationMarkAll = "";
       button.textContent = "Đánh dấu tất cả đã đọc";
-      container.appendChild(button);
+
+      if (placeAfter) placeAfter.insertAdjacentElement("afterend", button);
+      else container.appendChild(button);
+
       button.addEventListener("click", async function () {
         button.disabled = true;
         try {
-          await apiRequest("/api/users/me/notifications/read-all", { method: "POST", auth: true });
-          rows = rows.map(function (row) { return Object.assign({}, row, { isRead: true }); });
+          await markAllRead();
+        } catch (e) {
+          state.error = (e && e.message) || "Không thể cập nhật thông báo.";
           render();
-        } catch (error) {
-          errorMessage = error.message || "Không thể cập nhật thông báo.";
-          render();
-        } finally { button.disabled = false; }
+        } finally {
+          button.disabled = false;
+        }
       });
     }
-    button.hidden = !rows.some(function (row) { return !Boolean(value(row, "isRead")); });
+    button.hidden = unreadTotal() === 0;
+  }
+
+  /* ===== Menu chuông trên header ===== */
+  function setDropdown(open) {
+    if (!menu) return;
+    menu.dropdown.hidden = !open;
+    menu.trigger.setAttribute("aria-expanded", String(open));
+  }
+
+  function ensureHeaderMenu() {
+    if (menu) return menu;
+    var actions = document.querySelector(".site-header__actions");
+    var cartLink = actions && actions.querySelector('a[href="cart.html"]');
+    if (!actions || !cartLink) return null;
+
+    var root = document.createElement("div");
+    root.className = "site-header__notification-menu";
+    root.innerHTML =
+      '<button class="site-header__notification-trigger" type="button" aria-label="Thông báo" aria-expanded="false">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path>' +
+        "</svg>" +
+        '<span class="site-header__notification-indicator" hidden></span>' +
+      "</button>" +
+      '<section class="site-header__notification-dropdown" aria-label="Thông báo gần đây" hidden>' +
+        '<div class="site-header__notification-heading"><h2>Thông báo</h2></div>' +
+        '<ul class="site-header__notification-list" data-recent-notifications></ul>' +
+        '<a class="site-header__notification-all" href="noti.html">Xem tất cả</a>' +
+      "</section>";
+    actions.insertBefore(root, cartLink);
+
+    menu = {
+      root: root,
+      trigger: root.querySelector(".site-header__notification-trigger"),
+      dropdown: root.querySelector(".site-header__notification-dropdown"),
+      indicator: root.querySelector(".site-header__notification-indicator"),
+      list: root.querySelector("[data-recent-notifications]")
+    };
+
+    menu.trigger.addEventListener("click", function (event) {
+      event.stopPropagation();
+      var willOpen = menu.dropdown.hidden;
+      setDropdown(willOpen);
+      if (willOpen) load(); // làm mới mỗi lần mở
+    });
+    document.addEventListener("click", function (event) {
+      if (!menu.root.contains(event.target)) setDropdown(false);
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") setDropdown(false);
+    });
+    return menu;
+  }
+
+  /* ===== Render từng vùng ===== */
+  function renderPage() {
+    var page = document.querySelector(".notifications-page");
+    renderList(document.querySelector("[data-notification-list]"), state.rows, false);
+    // Đặt nút ngay sau tiêu đề để CSS grid đưa nó lên cùng hàng với h1
+    if (page) {
+      ensureMarkAll(page, "notifications-mark-all", page.querySelector(".notifications-title"));
+    }
+  }
+
+  function renderArtistPopover() {
+    var popover = document.querySelector("[data-notification-popover]");
+    if (!popover) return;
+    renderList(
+      popover.querySelector("[data-artist-notification-list]"),
+      state.rows.slice(0, RECENT_LIMIT),
+      true
+    );
+    ensureMarkAll(popover, "artist-panel-notification-mark-all");
+  }
+
+  function renderHeaderMenu() {
+    var parts = ensureHeaderMenu();
+    if (!parts) return;
+    parts.indicator.hidden = unreadTotal() === 0;
+    renderList(parts.list, state.rows.slice(0, RECENT_LIMIT), true);
+    ensureMarkAll(parts.dropdown, "site-header__notification-mark-all");
+  }
+
+  function renderBadges() {
+    var count = unreadTotal();
+
+    var toggle = document.querySelector("[data-notification-toggle]");
+    if (toggle) {
+      toggle.setAttribute("aria-label", count ? "Thông báo, " + count + " chưa đọc" : "Thông báo");
+    }
+    var badge = document.querySelector("[data-notification-count]");
+    if (badge) {
+      badge.textContent = String(count);
+      badge.hidden = count === 0;
+    }
+    if (menu) {
+      menu.trigger.setAttribute(
+        "aria-label",
+        count ? "Thông báo, " + count + " chưa đọc" : "Thông báo"
+      );
+    }
   }
 
   function render() {
-    const pageList = document.querySelector("[data-notification-list]");
-    renderList(pageList, rows, false);
-    const page = document.querySelector(".notifications-page");
-    if (page) markAllButton(page, "notifications-mark-all");
-
-    const popover = document.querySelector("[data-notification-popover]");
-    if (popover) {
-      renderList(popover.querySelector("[data-artist-notification-list]"), rows.slice(0, 5), true);
-      markAllButton(popover, "artist-panel-notification-mark-all");
-    }
-    const unreadCount = rows.filter(function (row) { return !Boolean(value(row, "isRead")); }).length;
-    const trigger = document.querySelector("[data-notification-toggle]");
-    if (trigger) trigger.setAttribute("aria-label", unreadCount ? "Thông báo, " + unreadCount + " chưa đọc" : "Thông báo");
-    const badge = document.querySelector("[data-notification-count]");
-    if (badge) {
-      badge.textContent = String(unreadCount);
-      badge.hidden = unreadCount === 0;
-    }
-
-    const actions = document.querySelector(".site-header__actions");
-    const cartLink = actions && actions.querySelector('a[href="cart.html"]');
-    if (actions && cartLink) {
-      let menu = actions.querySelector(".site-header__notification-menu");
-      if (!menu) {
-        menu = document.createElement("div");
-        menu.className = "site-header__notification-menu";
-        menu.innerHTML = '<button class="site-header__notification-trigger" type="button" aria-label="Thông báo" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg><span class="site-header__notification-indicator" hidden></span></button><section class="site-header__notification-dropdown" aria-label="Thông báo gần đây" hidden><div class="site-header__notification-heading"><h2>Thông báo</h2></div><ul class="site-header__notification-list" data-recent-notifications></ul><a class="site-header__notification-all" href="noti.html">Xem tất cả</a></section>';
-        actions.insertBefore(menu, cartLink);
-        const button = menu.querySelector(".site-header__notification-trigger");
-        const dropdown = menu.querySelector(".site-header__notification-dropdown");
-        button.addEventListener("click", function () { dropdown.hidden = !dropdown.hidden; });
-        document.addEventListener("click", function (event) { if (!menu.contains(event.target)) dropdown.hidden = true; });
-      }
-      const button = menu.querySelector(".site-header__notification-trigger");
-      const indicator = button.querySelector(".site-header__notification-indicator");
-      const dropdown = menu.querySelector(".site-header__notification-dropdown");
-      indicator.hidden = unreadCount === 0;
-      renderList(dropdown.querySelector("[data-recent-notifications]"), rows.slice(0, 5), true);
-      markAllButton(dropdown, "site-header__notification-mark-all");
-    }
+    renderPage();
+    renderArtistPopover();
+    renderHeaderMenu();
+    renderBadges();
     window.dispatchEvent(new CustomEvent("owniverse-notifications-updated", {
-      detail: { rows: rows.slice(), errorMessage: errorMessage }
+      detail: { rows: state.rows.slice(), errorMessage: state.error }
     }));
   }
 
+  /* ===== Khởi tạo ===== */
   function init() {
     load();
-    const trigger = document.querySelector("[data-notification-toggle]");
-    if (trigger) trigger.addEventListener("click", load);
+    var toggle = document.querySelector("[data-notification-toggle]");
+    if (toggle) toggle.addEventListener("click", load);
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
-  else init();
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    init();
+  }
 })();

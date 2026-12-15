@@ -1,42 +1,155 @@
-/* Khung trang tin tức */
+/* Khung nội dung và khoảng lề theo trang chủ.
+   Các biến --news-* lấy từ biến của website (style.css) và có giá trị dự phòng,
+   nên trang vẫn hiển thị đúng nếu một biến chưa được khai báo. */
 .news-page {
-  padding: 28px 0 84px;
+  --news-gutter: clamp(16px, 4vw, 72px);
+  --news-surface: #f8f6fc;
+  --news-border: #e7deee;
+  --news-accent: #563388;
+  --news-mark: url("../../images/news/owniverse-orbit.svg");
+
+  --news-white: var(--pure-white, #fff);
+  --news-muted: var(--text-muted, #626273);
+  --news-soft: var(--brand-purple-soft, #d9c8f0);
+  --news-heading: var(--font-heading, "Montserrat", sans-serif);
+  --news-radius-sm: var(--radius-sm, 8px);
+  --news-radius-image: var(--radius-image, 12px);
+  --news-radius-pill: var(--radius-pill, 999px);
+  --news-shadow: var(--shadow-md, 0 4px 12px rgba(11, 11, 15, 0.08));
+
+  /* Trang chi tiết */
+  --news-detail-max: 1320px;                 /* bề rộng tối đa của khung chi tiết */
+  --news-body-pad: clamp(16px, 3vw, 32px);   /* khoảng cách trên/dưới của chữ so với viền thẻ nội dung */
+  --news-body-pad-x: clamp(14px, 2vw, 24px); /* khoảng cách trái/phải của chữ so với viền thẻ nội dung */
+
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
-.news-container {
-  width: min(100% - 48px, 1190px);
-  margin: 0 auto;
+/* Reset nhẹ chỉ cho trang tin tức (độ ưu tiên bằng 0, mọi quy tắc bên dưới đều ghi đè được),
+   để giao diện không phụ thuộc vào phần reset chung của style.css. */
+:where(.news-page) a {
+  color: inherit;
+  text-decoration: none;
 }
 
-/* Đường dẫn điều hướng trang tin tức */
+:where(.news-page) :is(h1, h2, h3, p, ul, ol, figure) {
+  margin: 0;
+}
+
+:where(.news-page) :is(ul, ol) {
+  padding: 0;
+}
+
+:where(.news-page) img {
+  max-width: 100%;
+}
+
+.news-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.news-shell {
+  padding-inline: var(--news-gutter);
+}
+
+/* Breadcrumb nằm đè lên banner ở trang danh sách */
+.news-breadcrumb,
+#news-list-view,
+#news-detail-view {
+  grid-area: 1 / 1;
+}
+
 .news-breadcrumb {
-  margin-bottom: 30px;
-  color: var(--text-muted, #626273);
-  font-size: 0.875rem;
+  z-index: 1;
+  align-self: start;
+  padding-block: 18px;
+  font-size: 0.8125rem;
+}
+
+/* Bỏ nền/viền/bóng nếu style.css chung có áp cho breadcrumb */
+.news-breadcrumb,
+.news-breadcrumb :is(ol, li, a, span) {
+  background: none;
+  box-shadow: none;
+  border: 0;
 }
 
 .news-breadcrumb ol {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   list-style: none;
 }
 
 .news-breadcrumb li+li::before {
   content: "›";
-  margin-right: 10px;
-  color: #9a9aa3;
+  margin-inline-end: 10px;
+  opacity: 0.72;
 }
 
 .news-breadcrumb a:hover {
-  color: var(--bg-black, #0b0b0f);
   text-decoration: underline;
 }
 
-/* Tiêu đề giới thiệu trang tin tức */
+/* Nền sáng (trạng thái lỗi / không tìm thấy) */
+.news-breadcrumb a,
+.news-breadcrumb li {
+  color: var(--news-muted);
+}
+
+.news-breadcrumb li:last-child {
+  min-width: 0;
+  max-width: 46ch;
+  overflow: hidden;
+  color: #3b3347;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Trên nền banner tối */
+.news-layout:has(#news-list-view:not([hidden])) .news-breadcrumb :is(a, li),
+.news-layout:has(#news-detail-content:not([hidden])) .news-breadcrumb :is(a, li) {
+  color: rgba(233, 225, 242, 0.78);
+}
+
+.news-layout:has(#news-list-view:not([hidden])) .news-breadcrumb a:hover,
+.news-layout:has(#news-detail-content:not([hidden])) .news-breadcrumb a:hover {
+  color: var(--news-white);
+}
+
+.news-layout:has(#news-list-view:not([hidden])) .news-breadcrumb li:last-child,
+.news-layout:has(#news-detail-content:not([hidden])) .news-breadcrumb li:last-child {
+  color: var(--news-white);
+}
+
+/* Banner tối với dải tím và biểu tượng quỹ đạo */
 .news-intro {
-  margin-bottom: 32px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--news-white);
+  background: radial-gradient(ellipse at 84% 110%, #55348a 0%, #241638 43%, transparent 72%), #100e16;
+}
+
+.news-intro::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 50% 8% auto auto;
+  width: min(34%, 400px);
+  aspect-ratio: 4 / 3;
+  background: var(--news-mark) center / contain no-repeat;
+  opacity: 0.85;
+  transform: translateY(-48%) rotate(-4deg);
+  pointer-events: none;
+}
+
+.news-intro__inner {
+  padding-block: 66px clamp(26px, 3vw, 42px);
 }
 
 .news-intro h1,
@@ -46,86 +159,118 @@
 .news-article-body>h2,
 .news-promo h2,
 .news-message h1 {
-  font-family: var(--font-heading, "Montserrat", sans-serif);
+  font-family: var(--news-heading);
   font-weight: 800;
 }
 
+/* Tiêu đề viết hoa theo wireframe nên giãn chữ nhẹ hơn bản chữ thường */
 .news-intro h1 {
-  margin-bottom: 10px;
-  font-size: clamp(2.2rem, 5vw, 3.25rem);
-  letter-spacing: 0.025em;
+  font-size: clamp(2.6rem, 5.1vw, 4.6rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
 }
 
 .news-intro p {
-  max-width: 1050px;
-  color: var(--text-secondary, #4b4b5a);
-  font-size: 1.08rem;
-  line-height: 1.65;
+  max-width: 62ch;
+  margin-block-start: 12px;
+  color: #e9e1f2;
+  font-size: clamp(0.9rem, 1.25vw, 1rem);
+  line-height: 1.6;
 }
 
-.news-section-title {
-  margin-bottom: 14px;
-  font-size: 1.45rem;
-  line-height: 1.3;
+/* Bộ lọc theo danh mục */
+#news-list-view {
+  background: var(--news-surface);
 }
 
-/* Bộ lọc danh mục tin tức */
 .news-categories-section {
-  margin-bottom: 48px;
+  background: var(--news-white);
+  border-block-end: 1px solid var(--news-border);
+}
+
+.news-categories-section__inner {
+  display: flex;
+  align-items: center;
+  gap: 10px 24px;
+  min-height: 72px;
+  padding-block: 12px;
+}
+
+.news-categories-section .news-section-title {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 0.9rem;
 }
 
 .news-categories {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .news-categories a {
   display: inline-flex;
-  min-height: 46px;
   align-items: center;
-  justify-content: center;
-  padding: 10px 24px;
-  border: 1px solid #c9c9cf;
-  border-radius: 8px;
-  color: #2b2c31;
-  font-size: 0.92rem;
-  text-align: center;
-  transition: var(--transition, all 0.2s ease);
-}
-
-.news-categories a:hover,
-.news-categories a:focus-visible {
-  border-color: #27292f;
-}
-
-.news-categories a.is-active {
-  border-color: #27292f;
-  background: #27292f;
-  color: #fff;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--news-border);
+  border-radius: var(--news-radius-pill);
+  color: #493955;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
+.news-categories a:hover {
+  border-color: var(--news-accent);
+}
+
+.news-categories a.is-active {
+  border-color: var(--news-accent);
+  background: var(--news-accent);
+  color: var(--news-white);
+}
+
+/* Bài mới nhất và bố cục các thẻ tin */
+.news-latest {
+  padding-block: clamp(24px, 3vw, 40px) clamp(36px, 5vw, 68px);
+}
+
+.news-section-title {
+  margin-block-end: 12px;
+  font-size: 1.45rem;
+  line-height: 1.3;
+}
+
 .news-latest__header {
-  margin-bottom: 22px;
+  margin-block-end: 19px;
+}
+
+.news-latest__header .news-section-title {
+  margin-block-end: 6px;
+  font-size: clamp(1.65rem, 3vw, 2.45rem);
+  line-height: 1.2;
+  letter-spacing: -0.045em;
 }
 
 .news-latest__header p,
 .news-promo p {
-  color: var(--text-muted, #626273);
+  color: var(--news-muted);
+  font-size: 0.9rem;
 }
 
 .news-status {
-  min-height: 1.5em;
-  margin-bottom: 16px;
-  color: var(--text-muted, #626273);
+  margin-block-end: 16px;
+  color: var(--news-muted);
 }
 
-/* Lưới thẻ tin tức */
+.news-status:empty {
+  margin: 0;
+}
+
 .news-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 32px 28px;
+  gap: 16px 20px;
   padding: 0;
   list-style: none;
 }
@@ -134,66 +279,83 @@
   min-width: 0;
 }
 
-/* Thẻ bài viết tin tức */
 .news-card {
   position: relative;
+  display: flex;
+  flex-direction: column;
   height: 100%;
   overflow: hidden;
-  border: 1px solid #c9c9cf;
-  background: #fff;
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  border: 1px solid var(--news-border);
+  border-radius: var(--news-radius-image);
+  background: var(--news-white);
+  box-shadow: 0 5px 18px #2b174408;
+  transition: box-shadow 0.2s ease;
 }
 
 .news-card:hover,
 .news-card:focus-within {
-  box-shadow: var(--shadow-md, 0 4px 12px rgba(11, 11, 15, 0.08));
-  transform: translateY(-2px);
+  box-shadow: var(--news-shadow);
+}
+
+.news-card:focus-within {
+  outline: 2px solid var(--news-accent);
+  outline-offset: 2px;
 }
 
 .news-card__media {
-  display: grid;
-  min-height: 190px;
-  aspect-ratio: 1.78;
-  place-items: center;
+  position: relative;
+  flex: none;
+  min-width: 0;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: #e4e5e9;
-  color: #6b6d74;
+  background: radial-gradient(ellipse at 80% 70%, #513178, #211731 75%);
 }
 
 .news-card__media img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
+/* Bài chưa có ảnh: khối tím với biểu tượng thương hiệu, không dùng ảnh giả */
 .news-card__media.is-empty::after {
-  content: "ẢNH BÀI VIẾT";
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--news-mark) center / clamp(44px, 28%, 76px) auto no-repeat;
+  opacity: 0.74;
 }
 
 .news-card__body {
   display: flex;
-  min-height: 190px;
+  flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  padding: 20px;
+  gap: 6px;
+  min-width: 0;
+  padding: 18px 20px;
+  overflow-wrap: anywhere;
 }
 
 .news-card__category {
-  margin-bottom: 8px;
-  color: var(--text-muted, #626273);
-  font-size: 0.78rem;
-  font-weight: 600;
+  color: var(--news-accent);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .news-card__title {
-  margin: 0 0 10px;
-  font-family: var(--font-heading, "Montserrat", sans-serif);
-  font-size: 1.1rem;
+  font-family: var(--news-heading);
+  font-size: clamp(1.05rem, 1.5vw, 1.375rem);
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
 }
 
+/* Cả thẻ bấm được nhưng chỉ có một liên kết cho trình đọc màn hình */
 .news-card__title a::after {
   position: absolute;
   z-index: 1;
@@ -203,39 +365,52 @@
 
 .news-card__date,
 .news-card__excerpt {
-  color: var(--text-muted, #626273);
-  font-size: 0.9rem;
+  color: var(--news-muted);
+}
+
+.news-card__date {
+  font-size: 0.75rem;
 }
 
 .news-card__excerpt {
   display: -webkit-box;
   overflow: hidden;
-  margin-bottom: 18px;
+  font-size: 0.875rem;
+  line-height: 1.55;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
+.news-card__cta,
 .news-card__more {
-  position: relative;
-  z-index: 2;
-  margin-top: auto;
-  padding-top: 20px;
-  color: #27292f;
-  font-weight: 600;
+  margin-block-start: auto;
+  padding-block-start: 6px;
+  color: var(--news-accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-color: #b8a2d1;
+  text-underline-offset: 4px;
 }
 
-/* Thông báo trạng thái tin tức */
+.news-card:hover .news-card__cta,
+.news-card:focus-within .news-card__cta,
+.news-card__more:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Các trạng thái tải, rỗng và lỗi */
 .news-message {
   margin: 24px 0;
   padding: 24px;
-  border: 1px solid #d5d5da;
-  background: #f7f7f8;
+  border: 1px solid var(--news-border);
+  border-radius: var(--news-radius-sm);
+  background: var(--news-white);
 }
 
-.news-message p {
-  margin-bottom: 14px;
+.news-message:has(.news-button) p {
+  margin-block-end: 14px;
 }
 
 .news-message--error {
@@ -243,43 +418,40 @@
   background: #fff8f8;
 }
 
-/* Nút hành động trong trang tin tức */
+/* Các nút hành động và phân trang */
 .news-button {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
   justify-content: center;
   padding: 10px 20px;
-  border: 1px solid #c9c9cf;
-  border-radius: 8px;
-  background: #fff;
-  color: #25262b;
+  border: 1px solid var(--news-border);
+  border-radius: var(--news-radius-sm);
+  background: var(--news-white);
+  color: var(--news-accent);
   cursor: pointer;
   font: inherit;
   text-align: center;
-  transition: var(--transition, all 0.2s ease);
 }
 
 .news-button:hover {
-  border-color: #27292f;
-  background: #f1f1f3;
+  border-color: var(--news-accent);
+  background: #f1ebfa;
 }
 
 .news-button--dark {
-  border-color: #27292f;
-  background: #27292f;
-  color: #fff;
+  border-color: var(--news-accent);
+  background: var(--news-accent);
+  color: var(--news-white);
   font-weight: 700;
 }
 
 .news-button--dark:hover {
-  background: #454750;
-  color: #fff;
+  background: #43266f;
 }
 
-/* Điều hướng phân trang tin tức */
 .news-pagination {
-  margin-top: 34px;
+  margin-block-start: 28px;
 }
 
 .news-pagination__list {
@@ -293,105 +465,158 @@
 
 .news-pagination__item {
   display: grid;
-  min-width: 42px;
-  min-height: 42px;
+  min-width: 44px;
+  min-height: 44px;
   place-items: center;
   padding: 0 12px;
-  border: 1px solid #c9c9cf;
-  background: #fff;
+  border: 1px solid var(--news-border);
+  border-radius: var(--news-radius-sm);
+  background: var(--news-white);
 }
 
 a.news-pagination__item:hover,
 .news-pagination__item[aria-current="page"] {
-  border-color: #27292f;
-  background: #27292f;
-  color: #fff;
+  border-color: var(--news-accent);
+  background: var(--news-accent);
+  color: var(--news-white);
 }
 
 .news-pagination__item[aria-disabled="true"] {
-  color: #8b8b92;
+  color: var(--news-muted);
 }
 
 .news-pagination__gap {
   border-color: transparent;
+  background: transparent;
 }
 
-/* Khối quảng bá giữa trang tin tức */
 .news-promo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  margin-top: 88px;
-  padding: 24px 28px;
-  border: 1px solid #c9c9cf;
-  background: #f5f5f6;
+  gap: 14px 24px;
+  padding-block: 24px;
+  border-block-start: 1px solid var(--news-border);
+  background: #efe8fa;
 }
 
 .news-promo h2 {
-  margin-bottom: 6px;
+  margin-block-end: 6px;
   font-size: 1.05rem;
 }
 
-/* Trang chi tiết bài viết */
+/* Viền focus rõ ràng cho bàn phím */
+.news-page :is(a, button):focus-visible {
+  outline: 2px solid var(--news-accent);
+  outline-offset: 2px;
+}
+
+.news-layout:has(#news-list-view:not([hidden])) .news-breadcrumb a:focus-visible,
+.news-layout:has(#news-detail-content:not([hidden])) .news-breadcrumb a:focus-visible {
+  outline-color: var(--news-white);
+}
+
+/* ===== Trang chi tiết bài viết ===== */
 .news-detail {
-  padding-bottom: 24px;
+  background: var(--news-surface);
+  padding-bottom: clamp(40px, 6vw, 80px);
 }
 
-.news-detail__header {
-  margin-bottom: 28px;
+/* Trạng thái tải / không tìm thấy / lỗi: chỉ chiếm chỗ khi thật sự có thông báo */
+.news-detail__state {
+  padding-block: 0;
 }
 
-.news-detail h1 {
-  margin-bottom: 12px;
-  font-size: clamp(1.9rem, 4vw, 2.8rem);
-  line-height: 1.25;
+.news-detail__state:has(> :not([hidden]):not(:empty)) {
+  padding-block: 72px 40px;
+}
+
+.news-message h1 {
+  margin-bottom: 14px;
+  font-size: 1.6rem;
+}
+
+/* Banner chỉ có chữ; mép trái thẳng hàng với khung bên dưới */
+.news-detail-hero__inner {
+  padding-block: 76px clamp(32px, 5vw, 56px);
+}
+
+.news-detail-hero__inner,
+.news-layout:has(#news-detail-view:not([hidden])) .news-breadcrumb {
+  padding-inline: max(var(--news-gutter), calc((100% - var(--news-detail-max)) / 2));
+}
+
+.news-detail-hero h1 {
+  max-width: 30ch;
+  margin: 0;
+  font-size: clamp(1.9rem, 4.2vw, 3.2rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.news-detail-hero .news-detail__meta {
+  max-width: none;
+  margin-block-start: 20px;
 }
 
 .news-detail__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  color: var(--text-muted, #626273);
+  align-items: center;
+  gap: 8px 4px;
+  color: #e9e1f2;
+  font-size: 0.875rem;
 }
 
 .news-detail__meta-separator {
   margin: 0 6px;
+  opacity: 0.6;
 }
 
-.news-detail__cover,
-.news-detail__inline-figure {
-  margin: 28px 0;
-  background: #e4e5e9;
+/* Nhãn danh mục dạng pill */
+.news-detail__category {
+  padding: 5px 12px;
+  border: 1px solid rgba(217, 200, 240, 0.4);
+  border-radius: var(--news-radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--news-white);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.news-detail__cover {
+/* Khung chung của trang chi tiết */
+.news-detail__wrap {
+  position: relative;
+  z-index: 2;
+  max-width: calc(var(--news-detail-max) + 2 * var(--news-gutter));
+  margin-inline: auto;
+}
+
+/* Bố cục: chỉ còn thẻ nội dung (cụm chia sẻ đã chuyển lên banner) */
+.news-detail__layout {
   display: grid;
-  min-height: 220px;
-  aspect-ratio: 2.15;
-  place-items: center;
-  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  margin-top: clamp(20px, 3vw, 36px);
 }
 
-.news-detail__cover img {
-  width: 100%;
-  height: 100%;
-  max-height: 620px;
-  object-fit: cover;
-}
-
-/* Khu vực chia sẻ bài viết */
+/* Cụm chia sẻ nằm trong banner, ngay dưới dòng ngày đăng */
 .news-share {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px 28px;
-  margin: 30px 0 42px;
+  gap: 10px 14px;
+  margin-block-start: 18px;
 }
 
-.news-share h2,
-.news-article-body>h2 {
-  font-size: 1.15rem;
+.news-share h2 {
+  color: #000;
+  font-size: 1.2em;
+  letter-spacing: 0.1em;
 }
 
 .news-share__actions {
@@ -400,30 +625,124 @@ a.news-pagination__item:hover,
   gap: 10px;
 }
 
-.news-share__status {
-  flex-basis: 100%;
-  min-height: 1.5em;
-  color: #356b3b;
+/* Nút chia sẻ dạng icon tròn */
+.news-share__actions .news-button {
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border-color: #000;
+  border-radius: var(--news-radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  color: #000;
+  font-size: 0;                    /* ẩn chữ nhưng trình đọc màn hình vẫn đọc được */
+  line-height: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-/* Nội dung chính của bài viết */
+.news-share__actions .news-button::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background-color: currentColor;
+  -webkit-mask: var(--share-icon) center / contain no-repeat;
+  mask: var(--share-icon) center / contain no-repeat;
+}
+
+#news-share-facebook {
+  --share-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z'/%3E%3C/svg%3E");
+}
+
+#news-share-x {
+  --share-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z'/%3E%3C/svg%3E");
+}
+
+#news-share-copy {
+  --share-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/svg%3E");
+}
+
+/* Hover theo màu thương hiệu từng mạng */
+#news-share-facebook:hover {
+  border-color: #1877f2;
+  background: #1877f2;
+  color: #fff;
+}
+
+#news-share-x:hover {
+  border-color: #0b0b0f;
+  background: #0b0b0f;
+  color: #fff;
+}
+
+#news-share-copy:hover {
+  border-color: var(--news-accent);
+  background: var(--news-accent);
+  color: #fff;
+}
+
+.news-share__status {
+  color: #b9e8c0;
+  font-size: 0.8125rem;
+}
+
+.news-share__status:empty {
+  display: none;
+}
+
+/* Thẻ nội dung: ảnh sát mép trên, chữ có padding riêng */
 .news-article-body {
-  margin: 0 auto;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;                /* ảnh tự bo theo góc thẻ */
+  border: 1px solid var(--news-border);
+  border-radius: 16px;
+  background: var(--news-white);
+  box-shadow: 0 5px 18px #2b174408;
+}
+
+.news-article-body__cover {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-bottom: 1px solid var(--news-border);
+  background: radial-gradient(ellipse at 80% 70%, #513178, #211731 75%);
+}
+
+.news-article-body__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
 }
 
 .news-article-body__content {
-  max-width: 760px;
-  margin: 18px auto 0;
-  font-size: 1.05rem;
+  padding: var(--news-body-pad) var(--news-body-pad-x);
+  color: #2b2636;
+  font-size: 1.1rem;
   line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+
+/* Đoạn mở đầu nổi bật */
+.news-article-body__content > p:first-child {
+  color: #3b3347;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.75;
 }
 
 .news-article-body__content h2 {
-  margin: 38px 0 12px;
-  font-family: var(--font-heading, "Montserrat", sans-serif);
-  font-size: 1.45rem;
+  margin: 42px 0 14px;
+  padding-left: 14px;
+  border-left: 4px solid var(--news-accent);
+  font-family: var(--news-heading);
+  font-size: clamp(1.25rem, 2.2vw, 1.55rem);
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
 }
 
 .news-article-body__content p {
@@ -431,70 +750,185 @@ a.news-pagination__item:hover,
   white-space: pre-line;
 }
 
+.news-detail__inline-figure {
+  margin: 32px 0;
+  overflow: hidden;
+  border: 1px solid var(--news-border);
+  border-radius: var(--news-radius-image);
+  background: var(--news-surface);
+  box-shadow: var(--news-shadow);
+}
+
 .news-detail__inline-figure img {
+  display: block;
   width: 100%;
-  max-height: 640px;
+  max-height: 480px;
   object-fit: contain;
 }
 
-/* Danh sách bài viết liên quan */
+/* Tin liên quan + nút quay lại */
 .news-related {
   margin-top: 64px;
+  padding-top: 36px;
+  border-top: 1px solid var(--news-border);
 }
 
-.news-grid--related .news-card__body {
-  min-height: 120px;
+.news-related .news-section-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.news-related .news-section-title::before {
+  content: "";
+  width: 4px;
+  height: 1.1em;
+  border-radius: 2px;
+  background: var(--news-accent);
 }
 
 .news-back {
-  margin-top: 34px;
+  margin-top: 40px;
+}
+
+/* Thanh tiến độ đọc */
+.news-progress {
+  position: fixed;
+  z-index: 1000;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--news-accent), #a97be0);
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
 }
 
 [hidden] {
   display: none !important;
 }
 
-/* Chia lưới tin tức thành hai cột trên màn hình trung bình */
+/* Lưới 2 cột trên màn hình vừa */
 @media (min-width: 600px) {
   .news-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* Chia lưới tin tức thành ba cột trên màn hình rộng */
+/* Lưới 3 cột; từ 3 bài trở lên thì bài đầu là bài nổi bật (7/12), hai bài kế bên là thẻ ngang (5/12), các bài còn lại chia đều 3 cột */
 @media (min-width: 960px) {
   .news-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-}
 
-/* Thu gọn bố cục tin tức trên thiết bị di động */
-@media (max-width: 599px) {
-  .news-container {
-    width: min(100% - 32px, 1190px);
+  #news-grid:has(> :nth-child(3)) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
   }
 
-  .news-page {
-    padding-top: 20px;
+  #news-grid:has(> :nth-child(3)) > li {
+    grid-column: span 4;
+  }
+
+  #news-grid:has(> :nth-child(3)) > :first-child {
+    grid-column: span 7;
+    grid-row: span 2;
+  }
+
+  #news-grid:has(> :nth-child(3)) > :is(:nth-child(2), :nth-child(3)) {
+    grid-column: span 5;
+  }
+
+  #news-grid:has(> :nth-child(3)) > :first-child .news-card__media {
+    aspect-ratio: 2.5;
+  }
+
+  #news-grid:has(> :nth-child(3)) > :first-child .news-card__media img {
+    object-position: center 36%;
+  }
+
+  #news-grid:has(> :nth-child(3)) > :first-child .news-card__title {
+    font-size: clamp(1.5rem, 2.25vw, 2rem);
+  }
+
+  #news-grid:has(> :nth-child(3)) > :is(:nth-child(2), :nth-child(3)) .news-card {
+    display: grid;
+    grid-template-columns: 41% minmax(0, 1fr);
+  }
+
+  #news-grid:has(> :nth-child(3)) > :is(:nth-child(2), :nth-child(3)) .news-card__media {
+    aspect-ratio: auto;
+  }
+
+  #news-grid:has(> :nth-child(3)) > :is(:nth-child(2), :nth-child(3)) .news-card__body {
+    justify-content: center;
+  }
+
+  #news-grid:has(> :nth-child(3)) > :is(:nth-child(2), :nth-child(3)) .news-card__cta {
+    margin-block-start: 0;
+  }
+}
+
+@media (max-width: 850px) {
+  .news-intro::after {
+    inset-inline-end: -5%;
+    width: min(54%, 350px);
+    opacity: 0.27;
+  }
+
+  .news-categories-section__inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Điện thoại: bài đầu là thẻ lớn, các bài sau là thẻ ngang gọn (vẫn giữ mô tả ngắn) */
+@media (max-width: 599px) {
+  .news-intro__inner {
+    padding-block-start: 57px;
+  }
+
+  .news-intro::after {
+    inset-inline-end: -12%;
+    width: 65%;
   }
 
   .news-categories a {
-    flex: 1 1 calc(50% - 10px);
-    padding: 9px 12px;
+    padding-inline: 10px;
+    font-size: 0.75rem;
   }
 
-  .news-card__media {
-    min-height: 170px;
+  .news-card__body {
+    padding: 12px 13px;
   }
 
-  .news-promo {
-    align-items: flex-start;
-    flex-direction: column;
-    margin-top: 56px;
-    padding: 20px;
+  #news-grid > :first-child .news-card__title {
+    font-size: 1.45rem;
   }
 
-  .news-detail__cover {
-    min-height: 180px;
+  #news-grid > :not(:first-child) .news-card {
+    display: grid;
+    grid-template-columns: 34% minmax(0, 1fr);
+  }
+
+  #news-grid > :not(:first-child) .news-card__media {
+    aspect-ratio: auto;
+  }
+
+  /* Trang chi tiết */
+  .news-detail-hero__inner {
+    padding-block: 57px 28px;
+  }
+
+  .news-article-body__content {
+    font-size: 1rem;
+  }
+
+  .news-article-body__content > p:first-child {
+    font-size: 1.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .news-progress {
+    display: none;
   }
 }

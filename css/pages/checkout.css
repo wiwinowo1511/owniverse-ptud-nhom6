@@ -2237,3 +2237,399 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* =====================================================
+   KHUNG MÃ QR VÀ MÀN HÌNH CHỜ
+   Dán vào CUỐI css/pages/checkout.css để ghi đè các rule
+   .ow-bank-qr-frame / .ow-bank-qr-image cũ.
+   Trạng thái điều khiển bằng [data-qr-state]: loading | ready | error
+   ===================================================== */
+
+/* Khung ngoài: viền gradient 2px quanh thẻ QR */
+.ow-bank-qr-frame {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  aspect-ratio: auto;
+  padding: 2px;
+  overflow: visible;
+  border: 0;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #a78bfa 0%, #ec4899 52%, #67e8f9 100%);
+  background-size: 200% 200%;
+  box-shadow: 0 22px 44px -22px rgba(4, 2, 20, .9);
+}
+
+/* Quầng sáng phía sau khung */
+.ow-bank-qr-frame::after {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  z-index: -1;
+  border-radius: 34px;
+  background: radial-gradient(closest-side, rgba(168, 85, 247, .4), transparent);
+  filter: blur(10px);
+  opacity: .6;
+  pointer-events: none;
+}
+
+.ow-bank-qr-frame[data-qr-state="loading"] {
+  animation: ow-qr-border 3.2s ease-in-out infinite;
+}
+
+.ow-bank-qr-frame[data-qr-state="loading"]::after {
+  animation: ow-qr-glow 2s ease-in-out infinite;
+}
+
+/* Thẻ trong: nền trắng ngả tím nhạt thay cho khối trắng phẳng */
+.ow-qr-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 12px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #ffffff 0%, #f3edff 100%);
+}
+
+/* Bốn góc ngắm quanh vùng QR */
+.ow-qr-viewport {
+  --corner: #7c3aed;
+  --corner-len: 22px;
+  --corner-w: 3px;
+  position: relative;
+  padding: 10px;
+}
+
+.ow-qr-viewport::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--corner), var(--corner)) 0 0 / var(--corner-len) var(--corner-w),
+    linear-gradient(var(--corner), var(--corner)) 0 0 / var(--corner-w) var(--corner-len),
+    linear-gradient(var(--corner), var(--corner)) 100% 0 / var(--corner-len) var(--corner-w),
+    linear-gradient(var(--corner), var(--corner)) 100% 0 / var(--corner-w) var(--corner-len),
+    linear-gradient(var(--corner), var(--corner)) 0 100% / var(--corner-len) var(--corner-w),
+    linear-gradient(var(--corner), var(--corner)) 0 100% / var(--corner-w) var(--corner-len),
+    linear-gradient(var(--corner), var(--corner)) 100% 100% / var(--corner-len) var(--corner-w),
+    linear-gradient(var(--corner), var(--corner)) 100% 100% / var(--corner-w) var(--corner-len);
+  background-repeat: no-repeat;
+}
+
+[data-qr-state="loading"] .ow-qr-viewport::before {
+  animation: ow-qr-corners 1.6s ease-in-out infinite;
+}
+
+/* Vùng chứa QR luôn vuông, nền trắng để giữ vùng yên tĩnh cho camera quét */
+.ow-qr-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(124, 58, 237, .1);
+}
+
+/* Ảnh QR: nằm chồng lên khung xương, hiện dần khi tải xong */
+.ow-bank-qr-image {
+  --qr-zoom: 1; /* nếu thấy QR hơi nhỏ trong khung, thử 1.1 – 1.2 */
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: #fff;
+  object-fit: contain;
+  visibility: hidden;
+  opacity: 0;
+  transform: scale(.94);
+  transition: opacity .5s ease, transform .5s cubic-bezier(.2, .8, .2, 1);
+}
+
+[data-qr-state="ready"] .ow-bank-qr-image {
+  visibility: visible;
+  opacity: 1;
+  transform: scale(var(--qr-zoom));
+}
+
+/* Khung xương: hình QR giả + vệt quét */
+.ow-qr-pattern {
+  position: absolute;
+  inset: 0;
+  transition: opacity .35s ease, visibility .35s ease;
+}
+
+[data-qr-state="ready"] .ow-qr-pattern {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.ow-qr-dots {
+  position: absolute;
+  inset: 12%;
+  background-image: radial-gradient(circle, #ddd5f7 0 38%, transparent 42%);
+  background-size: 11px 11px;
+  animation: ow-qr-blink 1.8s ease-in-out infinite;
+}
+
+.ow-qr-finder {
+  position: absolute;
+  box-sizing: border-box;
+  width: 27%;
+  aspect-ratio: 1;
+  border: 6px solid #cfc3f5;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.ow-qr-finder::after {
+  content: "";
+  position: absolute;
+  inset: 16%;
+  border-radius: 3px;
+  background: #cfc3f5;
+}
+
+.ow-qr-finder--tl { top: 10%; left: 10%; }
+.ow-qr-finder--tr { top: 10%; right: 10%; }
+.ow-qr-finder--bl { bottom: 10%; left: 10%; }
+
+.ow-qr-scan {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 34%;
+  border-bottom: 2px solid #a855f7;
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0) 0%, rgba(139, 92, 246, .16) 70%, rgba(168, 85, 247, .5) 100%);
+  box-shadow: 0 8px 22px rgba(168, 85, 247, .5);
+  transform: translateY(-100%);
+  animation: ow-qr-scan 2.1s cubic-bezier(.45, .05, .35, 1) infinite;
+}
+
+/* Lỗi: dừng chuyển động, làm mờ khung xương */
+[data-qr-state="error"] .ow-qr-pattern {
+  opacity: .35;
+}
+
+[data-qr-state="error"] .ow-qr-scan {
+  display: none;
+}
+
+[data-qr-state="error"] .ow-qr-dots {
+  animation: none;
+}
+
+/* Chú thích dưới QR */
+.ow-qr-card .ow-qr-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 20px;
+  margin: 0;
+  color: #4c1d95;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+
+[data-qr-state="error"] .ow-qr-caption {
+  color: #b42318;
+}
+
+.ow-qr-wait {
+  display: none;
+  gap: 4px;
+}
+
+[data-qr-state="loading"] .ow-qr-wait {
+  display: inline-flex;
+}
+
+.ow-qr-wait i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #7c3aed;
+  animation: ow-qr-bounce 1s ease-in-out infinite;
+}
+
+.ow-qr-wait i:nth-child(2) { animation-delay: .15s; }
+.ow-qr-wait i:nth-child(3) { animation-delay: .3s; }
+
+/* Nút tải lại QR (chỉ hiện khi lỗi) */
+.ow-qr-reload {
+  position: absolute;
+  bottom: 14%;
+  left: 50%;
+  z-index: 2;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(105deg, #7c3aed, #a21caf);
+  color: #fff;
+  font: 700 12px/1.2 var(--font-body, Inter, sans-serif);
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translateX(-50%);
+  box-shadow: 0 8px 20px -8px rgba(124, 58, 237, .8);
+}
+
+.ow-qr-reload:hover {
+  background: linear-gradient(105deg, #8b5cf6, #c026d3);
+}
+
+/* =====================================================
+   KHUNG XƯƠNG CHO CÁC Ô PHỤ THUỘC API (số tiền, hạn thanh toán, nội dung CK)
+   ===================================================== */
+.ow-bank-transfer.is-loading :is(#bank-amount, #bank-expiry, #bank-payment-code) {
+  display: inline-block;
+  color: transparent;
+  border-radius: 8px;
+  background: linear-gradient(100deg, rgba(167, 139, 250, .14) 30%, rgba(240, 171, 252, .34) 50%, rgba(167, 139, 250, .14) 70%);
+  background-size: 220% 100%;
+  animation: ow-skeleton 1.4s linear infinite;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ow-bank-transfer.is-loading #bank-amount {
+  min-width: 5.5em;
+  min-height: 1.15em;
+}
+
+.ow-bank-transfer.is-loading #bank-expiry {
+  min-width: 10em;
+  min-height: 1.3em;
+}
+
+.ow-bank-transfer.is-loading #bank-payment-code {
+  min-height: 1.4em;
+  border-style: solid;
+  border-color: transparent;
+}
+
+/* Chưa có dữ liệu thì chưa cho sao chép */
+.ow-bank-transfer.is-loading :is(#copy-payment-amount, #copy-payment-code) {
+  opacity: .4;
+  pointer-events: none;
+}
+
+@keyframes ow-skeleton {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+
+@keyframes ow-qr-scan {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(294%); }
+}
+
+@keyframes ow-qr-border {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes ow-qr-glow {
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+@keyframes ow-qr-corners {
+  50% { opacity: .4; }
+}
+
+@keyframes ow-qr-blink {
+  50% { opacity: .45; }
+}
+
+@keyframes ow-qr-bounce {
+  0%, 80%, 100% { transform: translateY(0); opacity: .4; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ow-bank-qr-frame,
+  .ow-bank-qr-frame::after,
+  .ow-qr-viewport::before,
+  .ow-qr-dots,
+  .ow-qr-scan,
+  .ow-qr-wait i,
+  .ow-bank-transfer.is-loading :is(#bank-amount, #bank-expiry, #bank-payment-code) {
+    animation: none !important;
+  }
+
+  .ow-qr-scan {
+    top: 50%;
+    transform: none;
+  }
+
+  .ow-bank-qr-image {
+    transition: none;
+  }
+}
+/* =====================================================
+   KHUNG QR HÌNH CHỮ NHẬT: kéo dài theo chiều cao cột thông tin
+   ===================================================== */
+.ow-bank-transfer .ow-bank-transfer-layout {
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  align-items: stretch; /* cột QR cao bằng cột thông tin */
+}
+
+.ow-bank-transfer .ow-bank-qr-frame {
+  display: flex;
+  align-self: stretch;
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+}
+
+.ow-bank-transfer .ow-qr-card {
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  justify-content: center;
+}
+
+/* Vùng ngắm QR giãn ra chiếm hết chiều cao còn lại */
+.ow-bank-transfer .ow-qr-viewport {
+  flex: 1;
+  display: flex;
+}
+
+/* Bỏ ràng buộc hình vuông, cho giãn theo chiều cao khung */
+.ow-bank-transfer .ow-qr-stage {
+  flex: 1;
+  width: 100%;
+  aspect-ratio: auto;
+  min-height: 300px;
+}
+
+.ow-bank-transfer .ow-bank-qr-image {
+  --qr-zoom: 1.1; /* QR còn nhỏ thì tăng 1.15; đừng quá 1.2 để không cắt vùng viền yên tĩnh */
+  object-fit: contain;
+}
+
+@media (max-width: 640px) {
+  .ow-bank-transfer .ow-bank-transfer-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ow-bank-transfer .ow-bank-qr-frame {
+    width: min(100%, 340px);
+    margin-inline: auto;
+  }
+
+  .ow-bank-transfer .ow-qr-stage {
+    flex: none;
+    aspect-ratio: 1; /* trên điện thoại giữ vuông cho gọn */
+    min-height: 0;
+  }
+}
