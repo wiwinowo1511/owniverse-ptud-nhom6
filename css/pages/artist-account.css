@@ -693,6 +693,12 @@ html.artist-sidebar-open .artist-panel-sidebar {
   transition: border-color .16s ease, background-color .16s ease, color .16s ease;
 }
 
+.artist-panel-notification-mark-all[data-notification-mark-all-unread] {
+  background: #fefce8;
+  color: #a16207;
+  border-color: #fde047;
+}
+
 .artist-panel-notification-mark-all:hover,
 .artist-panel-notification-mark-all:focus-visible {
   border-color: var(--artist-panel-accent);

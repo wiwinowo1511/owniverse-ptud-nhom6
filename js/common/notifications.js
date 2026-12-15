@@ -20,6 +20,16 @@
     return name ? item[name] : undefined;
   }
 
+  // Trả về bản sao của row với trạng thái đã đọc mới (giữ đúng tên field API đang dùng)
+  function withRead(row, value) {
+    var copy = Object.assign({}, row);
+    var name = Object.keys(copy).find(function (k) {
+      return k.toLowerCase() === "isread";
+    });
+    copy[name || "isRead"] = value;
+    return copy;
+  }
+
   function isRead(row) {
     return Boolean(pick(row, "isRead"));
   }
@@ -70,23 +80,36 @@
     render();
   }
 
-  async function markRead(id) {
-    await apiRequest(API + "/" + encodeURIComponent(id) + "/read", {
+  // Đặt trạng thái đã đọc (true) hoặc chưa đọc (false) cho một thông báo
+  async function setRead(id, value) {
+    await apiRequest(API + "/" + encodeURIComponent(id) + (value ? "/read" : "/unread"), {
       method: "PATCH",
       auth: true
     });
     state.rows = state.rows.map(function (row) {
       return String(pick(row, "notificationId")) === String(id)
-        ? Object.assign({}, row, { isRead: true })
+        ? withRead(row, value)
         : row;
     });
     render();
   }
 
+  function markRead(id) {
+    return setRead(id, true);
+  }
+
   async function markAllRead() {
     await apiRequest(API + "/read-all", { method: "POST", auth: true });
     state.rows = state.rows.map(function (row) {
-      return Object.assign({}, row, { isRead: true });
+      return withRead(row, true);
+    });
+    render();
+  }
+
+  async function markAllUnread() {
+    await apiRequest(API + "/unread-all", { method: "POST", auth: true });
+    state.rows = state.rows.map(function (row) {
+      return withRead(row, false);
     });
     render();
   }
@@ -137,6 +160,27 @@
     });
 
     li.appendChild(link);
+
+    // Trang đầy đủ: nút chuyển đổi đã đọc <-> chưa đọc cho từng thông báo.
+    // Đặt ngoài thẻ <a> để không lồng phần tử tương tác.
+    if (!compact && id) {
+      var toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "notifications-item-read" + (read ? " is-read" : "");
+      toggle.textContent = read ? "Đánh dấu chưa đọc" : "Đánh dấu đã đọc";
+      toggle.addEventListener("click", async function () {
+        toggle.disabled = true;
+        try {
+          await setRead(id, !read); // setRead tự render lại danh sách
+        } catch (e) {
+          toggle.disabled = false;
+          toggle.textContent = "Không thành công, thử lại";
+          console.warn("Không thể cập nhật trạng thái thông báo", e);
+        }
+      });
+      li.appendChild(toggle);
+    }
+
     return li;
   }
 
@@ -153,32 +197,61 @@
     rows.forEach(function (row) { list.appendChild(makeItem(row, compact)); });
   }
 
-  // Tạo nút "Đánh dấu tất cả đã đọc" một lần cho mỗi container, sau đó chỉ ẩn/hiện
+  // Tạo nút "Đánh dấu tất cả đã đọc" và "Đánh dấu tất cả chưa đọc" cho mỗi container, sau đó chỉ ẩn/hiện
   function ensureMarkAll(container, className, placeAfter) {
-    var button = container.querySelector("[data-notification-mark-all]");
-    if (!button) {
-      button = document.createElement("button");
-      button.type = "button";
-      button.className = className;
-      button.dataset.notificationMarkAll = "";
-      button.textContent = "Đánh dấu tất cả đã đọc";
+    var markAllReadBtn = container.querySelector("[data-notification-mark-all-read]");
+    var markAllUnreadBtn = container.querySelector("[data-notification-mark-all-unread]");
 
-      if (placeAfter) placeAfter.insertAdjacentElement("afterend", button);
-      else container.appendChild(button);
+    if (!markAllReadBtn) {
+      markAllReadBtn = document.createElement("button");
+      markAllReadBtn.type = "button";
+      markAllReadBtn.className = className;
+      markAllReadBtn.dataset.notificationMarkAllRead = "";
+      markAllReadBtn.textContent = "Đánh dấu tất cả đã đọc";
 
-      button.addEventListener("click", async function () {
-        button.disabled = true;
+      if (placeAfter) placeAfter.insertAdjacentElement("afterend", markAllReadBtn);
+      else container.appendChild(markAllReadBtn);
+
+      markAllReadBtn.addEventListener("click", async function () {
+        markAllReadBtn.disabled = true;
         try {
           await markAllRead();
         } catch (e) {
           state.error = (e && e.message) || "Không thể cập nhật thông báo.";
           render();
         } finally {
-          button.disabled = false;
+          markAllReadBtn.disabled = false;
         }
       });
     }
-    button.hidden = unreadTotal() === 0;
+
+    if (!markAllUnreadBtn) {
+      markAllUnreadBtn = document.createElement("button");
+      markAllUnreadBtn.type = "button";
+      markAllUnreadBtn.className = className;
+      markAllUnreadBtn.dataset.notificationMarkAllUnread = "";
+      markAllUnreadBtn.textContent = "Đánh dấu tất cả chưa đọc";
+
+      if (placeAfter) placeAfter.insertAdjacentElement("afterend", markAllUnreadBtn);
+      else container.appendChild(markAllUnreadBtn);
+
+      markAllUnreadBtn.addEventListener("click", async function () {
+        markAllUnreadBtn.disabled = true;
+        try {
+          await markAllUnread();
+        } catch (e) {
+          state.error = (e && e.message) || "Không thể cập nhật thông báo.";
+          render();
+        } finally {
+          markAllUnreadBtn.disabled = false;
+        }
+      });
+    }
+
+    var unreadCount = unreadTotal();
+    var readCount = state.rows.length - unreadCount;
+    markAllReadBtn.hidden = unreadCount === 0;
+    markAllUnreadBtn.hidden = readCount === 0;
   }
 
   /* ===== Menu chuông trên header ===== */

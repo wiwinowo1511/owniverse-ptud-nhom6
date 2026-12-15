@@ -1604,6 +1604,14 @@ app.MapPost("/api/users/me/notifications/read-all", async (HttpContext ctx) =>
     ctx.Items["SkipApiStateSave"] = true;
     return Results.Ok(new { message = "Đã đánh dấu tất cả thông báo đã đọc", updatedCount = count });
 });
+app.MapPost("/api/users/me/notifications/unread-all", async (HttpContext ctx) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+    if (user is null) return Msg(401, "Bạn chưa đăng nhập");
+    var count = await communityRepository.MarkAllNotificationsUnreadAsync(user.Id, ctx.RequestAborted);
+    ctx.Items["SkipApiStateSave"] = true;
+    return Results.Ok(new { message = "Đã đánh dấu tất cả thông báo chưa đọc", updatedCount = count });
+});
 app.MapGet("/api/communities/{id:int}/members", async (int id, HttpContext ctx) =>
 {
     if (CheckRole(ctx, Roles.Admin, Roles.Artist) is { } denied) return denied;
