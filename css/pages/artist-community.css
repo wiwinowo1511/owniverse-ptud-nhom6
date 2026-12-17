@@ -2394,7 +2394,7 @@
   display: block;
   width: 100%;
   height: auto;
-  max-height: none;
+  max-height: min(42vh, 360px);
   aspect-ratio: auto;
   object-fit: contain;
   margin: 16px 0 0;
@@ -2405,8 +2405,102 @@
 .artist-community-page video.community-post-media {
   width: 100%;
   height: auto;
+  max-height: min(42vh, 360px);
+  object-fit: contain;
   border-radius: 12px;
   background: #0B0B0F;
+}
+
+@media (max-width: 600px) {
+  .artist-community-page img.community-post-media,
+  .artist-community-page video.community-post-media {
+    max-height: min(34vh, 240px);
+  }
+}
+
+.artist-community-page .community-post-image-trigger {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  cursor: zoom-in;
+  line-height: 0;
+  text-align: left;
+}
+
+.artist-community-page .community-post-image-trigger:focus-visible {
+  outline: 2px solid #7952B8;
+  outline-offset: 3px;
+}
+
+.artist-community-page img.community-post-media {
+  margin: 0;
+}
+
+.community-image-viewer {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: 100vw;
+  max-width: 100dvw;
+  max-height: 100vh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: max(64px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  border: 0;
+  background: #09080D;
+}
+
+.community-image-viewer:not([open]) {
+  display: none;
+}
+
+.community-image-viewer::backdrop {
+  background: rgba(9, 8, 13, 0.96);
+}
+
+.community-image-viewer__image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.community-image-viewer__close {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+  font: 32px/1 "Inter", sans-serif;
+  cursor: pointer;
+}
+
+.community-image-viewer__close:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.community-image-viewer__close:focus-visible {
+  outline: 2px solid #E9DBFF;
+  outline-offset: 3px;
 }
 
 /* Đường dẫn điều hướng */

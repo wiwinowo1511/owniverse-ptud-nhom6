@@ -551,6 +551,38 @@ function renderPostAction(button, iconName, label, count) {
   }
 }
 
+function openCommunityImage(src, alt) {
+  let dialog = document.querySelector(".community-image-viewer");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.className = "community-image-viewer";
+    dialog.setAttribute("aria-label", "Xem ảnh bài viết");
+
+    const closeButton = document.createElement("button");
+    closeButton.className = "community-image-viewer__close";
+    closeButton.type = "button";
+    closeButton.setAttribute("aria-label", "Đóng ảnh");
+    closeButton.textContent = "×";
+    closeButton.addEventListener("click", function () {
+      dialog.close();
+    });
+
+    const image = document.createElement("img");
+    image.className = "community-image-viewer__image";
+
+    dialog.addEventListener("click", function (event) {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.append(closeButton, image);
+    document.body.appendChild(dialog);
+  }
+
+  const image = dialog.querySelector(".community-image-viewer__image");
+  image.src = src;
+  image.alt = alt;
+  if (!dialog.open) dialog.showModal();
+}
+
 function createCommunityPost(post, artist, isOfficial) {
   const article = document.createElement("article");
   article.className = "community-post" + (isOfficial ? " community-post--official" : "");
@@ -668,8 +700,17 @@ function createCommunityPost(post, artist, isOfficial) {
     } else {
       media.alt = "Hình ảnh bài đăng của " + (isOfficial ? artist.name : post.author);
       media.loading = "lazy";
+      const imageTrigger = document.createElement("button");
+      imageTrigger.className = "community-post-image-trigger";
+      imageTrigger.type = "button";
+      imageTrigger.setAttribute("aria-label", "Phóng to ảnh bài viết");
+      imageTrigger.addEventListener("click", function () {
+        openCommunityImage(media.currentSrc || media.src, media.alt);
+      });
+      imageTrigger.appendChild(media);
+      article.appendChild(imageTrigger);
     }
-    article.appendChild(media);
+    if (isVideo) article.appendChild(media);
   }
 
   const actions = document.createElement("div");
