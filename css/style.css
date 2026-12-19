@@ -323,3 +323,8 @@ html {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Chỉ hiện icon giỏ hàng, ẩn chữ kèm theo */
+.site-header__cart-label {
+  display: none;
+}

@@ -202,6 +202,16 @@ function ensureCartBadge() {
     link.setAttribute("aria-label", "Giỏ hàng");
     link.title = "Giỏ hàng";
 
+    // Giữ chỉ icon, ẩn chữ kèm theo (nếu có) bằng cách bọc vào span .site-header__cart-label
+    Array.from(link.childNodes).forEach(function (node) {
+      if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+        var label = document.createElement("span");
+        label.className = "site-header__cart-label";
+        label.textContent = node.textContent;
+        node.parentNode.replaceChild(label, node);
+      }
+    });
+
     let icon = link.querySelector(".site-header__cart-icon");
     let svg = link.querySelector("svg");
     if (!svg) {

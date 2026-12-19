@@ -46,7 +46,7 @@ Phí vận chuyển về Việt Nam chưa được xác định do yêu cầu đ
 
 | Tiêu chí | Đề xuất dự án | Lợi ích |
 |---|---|---|
-| **Trang chủ** | Tổ chức nội dung theo nghệ sĩ; bố trí khối "Sắp mở bán" có đếm ngược thời gian; gắn nhãn trạng thái (Chính hãng, Đặt trước, Giới hạn); không sử dụng quảng cáo bên ngoài. | Người dùng tiếp cận nghệ sĩ yêu thích ngay từ trang đầu; đếm ngược khuyến khích khách hàng quay lại vào thời điểm mở bán; giao diện không quảng cáo tăng mức độ tin cậy. |
+| **Trang chủ** | Tổ chức nội dung theo nghệ sĩ; không sử dụng quảng cáo bên ngoài; giao diện tiếng Việt. | Người dùng tiếp cận nghệ sĩ yêu thích ngay từ trang đầu; giao diện không quảng cáo tăng mức độ tin cậy. (Khối "Sắp mở bán" chưa triển khai trong bản hiện tại.) |
 | **Danh mục sản phẩm** | Phân loại theo hai trục: nghệ sĩ (tham khảo Weverse) và loại sản phẩm (tham khảo Ktown4u); chỉ kinh doanh merchandise. | Đáp ứng cả hai nhu cầu: tìm theo nghệ sĩ và tìm theo loại sản phẩm; định vị thương hiệu rõ ràng, tập trung. |
 | **Tìm kiếm và lọc** | Tìm kiếm từ khóa có gợi ý; lọc theo 8 tiêu chí (nghệ sĩ, loại sản phẩm, kích thước, màu sắc, giá, tình trạng, bộ sưu tập, chất liệu); tùy chọn ẩn sản phẩm hết hàng; sắp xếp theo giá và độ mới. | Rút ngắn thời gian tìm sản phẩm phù hợp; tạo điểm khác biệt so với cả ba đối thủ (đều không có bộ lọc đa tiêu chí); đáp ứng yêu cầu tối thiểu 5 tiêu chí lọc của đề bài. |
 | **Chi tiết sản phẩm** | Hiển thị giá đã bao gồm thuế, tình trạng theo từng biến thể, giới hạn số lượng mua, thời gian giao hàng đối với hàng đặt trước, bảng kích thước và giấy ủy quyền chính hãng. | Khách hàng có đủ thông tin để ra quyết định; giảm đổi trả do chọn sai kích thước; khẳng định nguồn gốc chính hãng, hạn chế rủi ro hàng giả. |
