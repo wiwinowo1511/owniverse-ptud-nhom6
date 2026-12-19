@@ -33,6 +33,7 @@
   <link rel="stylesheet" href="css/pages/notifications.css">
   <link rel="stylesheet" href="css/pages/galaxy-theme.css">
   <link rel="stylesheet" href="css/pages/galaxy-pages.css">
+  <link rel="stylesheet" href="css/common/recommendations.css">
   <script src="js/common/feedback.js"></script>
   <script src="js/auth/auth.js"></script>
   <script src="js/common/auth-guard.js"></script>
@@ -202,6 +203,24 @@
 
       </div>
     </section>
+
+    <!-- Gợi ý mua thêm để đủ miễn phí vận chuyển (css/common/recommendations.css, js/pages/reco-mount.js) -->
+    <section class="reco reco--dark" aria-labelledby="reco-cart-title" hidden>
+      <div class="reco__inner">
+        <header class="reco__head">
+          <div>
+            <p class="reco__eyebrow">Gợi ý cho bạn</p>
+            <h2 class="reco__title" id="reco-cart-title">Có thể bạn cũng thích</h2>
+            <p class="reco__sub"></p>
+          </div>
+          <div class="reco__tools">
+            <button type="button" class="reco__arrow" data-reco-prev aria-label="Cuộn sang trái" hidden>&#8249;</button>
+            <button type="button" class="reco__arrow" data-reco-next aria-label="Cuộn sang phải" hidden>&#8250;</button>
+          </div>
+        </header>
+        <div class="reco-rail" data-reco="cart" aria-busy="true"></div>
+      </div>
+    </section>
   </main>
 
   <!-- ==================== FOOTER (dùng chung) ==================== -->
@@ -301,6 +320,9 @@
   <script src="js/pages/products.js"></script>
   <script src="js/cart/cart-store.js"></script>
   <script src="js/pages/cart-page.js"></script>
+  <script src="js/pages/recently-viewed.js"></script>
+  <script src="js/common/recommendations.js"></script>
+  <script src="js/pages/reco-mount.js"></script>
   <script src="js/common/notifications.js"></script>
   <script src="js/pages/cart-checkout-bridge.js"></script>
   <script src="js/common/global-search.js"></script>

@@ -13,6 +13,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // FREE SHIPPING POLICY
   const FREE_SHIPPING_THRESHOLD = 1000000;
+  window.OwniverseFreeShippingThreshold = FREE_SHIPPING_THRESHOLD; // khối gợi ý dưới giỏ hàng dùng chung mốc này
 
   const freeShippingMessage =
     document.getElementById(
@@ -205,6 +206,8 @@ document.addEventListener("DOMContentLoaded", function () {
   window.addEventListener("storage", function (event) {
     if (event.key === CART_STORAGE_KEY || event.key === null) renderCart();
   });
+  // Thêm nhanh từ khối gợi ý dưới giỏ hàng -> vẽ lại danh sách và tiến độ freeship
+  document.addEventListener("reco:cart-added", renderCart);
   window.addEventListener("pageshow", function (event) {
     if (event.persisted) renderCart();
   });

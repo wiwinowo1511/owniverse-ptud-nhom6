@@ -29,6 +29,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/pages/artist.css">
+  <link rel="stylesheet" href="css/common/recommendations.css">
 <script src="js/cart/cart-common.js"></script>
 <script src="js/pages/recently-viewed.js"></script>
 <link rel="stylesheet" href="css/pages/notifications.css">
@@ -331,54 +332,40 @@
       </section>
 
 
-      <!-- Sản phẩm liên quan (dữ liệu mẫu theo wireframe, thay bằng sản phẩm thật) -->
- <section aria-labelledby="related-title">
-  <h2 class="section-title" id="related-title">Sản phẩm liên quan</h2>
-  <div class="product-detail__related-grid">
+      <!-- Gợi ý: cùng nghệ sĩ/loại + đã xem gần đây (css/common/recommendations.css, js/pages/reco-mount.js) -->
+      <section class="reco reco--embedded" aria-labelledby="related-title" hidden>
+        <div class="reco__inner">
+          <header class="reco__head">
+            <div>
+              <p class="reco__eyebrow">Gợi ý cho bạn</p>
+              <h2 class="reco__title" id="related-title">Có thể bạn cũng thích</h2>
+              <p class="reco__sub">Cùng nghệ sĩ, cùng loại và những món hợp gu của bạn.</p>
+            </div>
+            <div class="reco__tools">
+              <button type="button" class="reco__arrow" data-reco-prev aria-label="Cuộn sang trái" hidden>&#8249;</button>
+              <button type="button" class="reco__arrow" data-reco-next aria-label="Cuộn sang phải" hidden>&#8250;</button>
+            </div>
+          </header>
+          <div class="reco-rail" data-reco="related" aria-busy="true"></div>
+        </div>
+      </section>
 
-
-    <article class="product-detail__related-card">
-      <div class="product-detail__related-thumb">
-        <img src="images/products/Kairo-Hoodie-01.jpg" alt="Áo hoodie Kairo">
-      </div>
-      <h3 class="product-detail__related-name">Áo hoodie Kairo</h3>
-      <p class="product-detail__related-price">900.000đ</p>
-      <a href="product-detail.html?id=4" class="btn btn-secondary">Xem chi tiết</a>
-    </article>
-
-
-    <article class="product-detail__related-card">
-      <div class="product-detail__related-thumb">
-        <img src="images/products/mira-album-01.png" alt="Album Beyond The Star - Mira">
-      </div>
-      <h3 class="product-detail__related-name">Album Beyond The Star - Mira </h3>
-      <p class="product-detail__related-price">499.000đ</p>
-      <a href="product-detail.html?id=8" class="btn btn-secondary">Xem chi tiết</a>
-    </article>
-
-
-    <article class="product-detail__related-card">
-      <div class="product-detail__related-thumb">
-        <img src="images/products/Mira-moc-khoa-01.jpg" alt="Móc khóa - Mira">
-      </div>
-      <h3 class="product-detail__related-name">Móc khóa - Mira</h3>
-      <p class="product-detail__related-price">100.000đ</p>
-      <a href="product-detail.html?id=6" class="btn btn-secondary">Xem chi tiết</a>
-    </article>
-
-
-    <article class="product-detail__related-card">
-      <div class="product-detail__related-thumb">
-        <img src="images/products/Kairo-tui-tote-01.png" alt="Túi tote signature của Kairo">
-      </div>
-      <h3 class="product-detail__related-name">Túi tote Signature của Kairo</h3>
-      <p class="product-detail__related-price">250.000đ</p>
-      <a href="product-detail.html?id=7" class="btn btn-secondary">Xem chi tiết</a>
-    </article>
-
-
-  </div>
-</section>
+      <section class="reco reco--embedded" aria-labelledby="viewed-title" hidden>
+        <div class="reco__inner">
+          <header class="reco__head">
+            <div>
+              <p class="reco__eyebrow">Tiếp tục khám phá</p>
+              <h2 class="reco__title" id="viewed-title">Bạn đã xem gần đây</h2>
+            </div>
+            <div class="reco__tools">
+              <button type="button" class="reco__link" data-reco-clear>Xóa lịch sử</button>
+              <button type="button" class="reco__arrow" data-reco-prev aria-label="Cuộn sang trái" hidden>&#8249;</button>
+              <button type="button" class="reco__arrow" data-reco-next aria-label="Cuộn sang phải" hidden>&#8250;</button>
+            </div>
+          </header>
+          <div class="reco-rail" data-reco="viewed" aria-busy="true"></div>
+        </div>
+      </section>
       </div><!-- /#product-content -->
     </div>
   </main>
@@ -389,6 +376,8 @@
 <script src="js/cart/cart-store.js"></script>
 <script src="js/pages/wishlist.js"></script>
 <script src="js/pages/product-detail.js"></script>
+<script src="js/common/recommendations.js"></script>
+<script src="js/pages/reco-mount.js"></script>
 
 <link rel="stylesheet" href="css/chuanFooter.css">
 <footer class="site-footer">

@@ -50,15 +50,18 @@
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
 
-  // Tra sản phẩm hiện hành theo id; bỏ qua id không còn trong danh mục.
-  function resolveProducts() {
+  // Tra sản phẩm hiện hành theo id; bỏ qua id không còn trong danh mục (và id cần loại trừ).
+  function resolveEntries(excludeId) {
     if (typeof getProductById !== "function") return [];
     return getRecentlyViewed()
-      .map(function (item) { return getProductById(item.id); })
-      .filter(Boolean);
+      .map(function (item) { return { item: item, product: getProductById(item.id) }; })
+      .filter(function (entry) {
+        return entry.product && (excludeId == null || String(entry.product.id) !== String(excludeId));
+      });
   }
 
-  function cardHtml(product) {
+  // Thẻ dự phòng khi chưa nạp recommendations.js
+  function fallbackCardHtml(product) {
     const url = typeof getProductDetailUrl === "function"
       ? getProductDetailUrl(product.id)
       : "product-detail.html?id=" + encodeURIComponent(product.id);
@@ -77,8 +80,9 @@
   }
 
   /**
-   * Hiển thị lưới sản phẩm đã xem.
-   * options: { grid, empty, clearButton } (các phần tử DOM)
+   * Hiển thị sản phẩm đã xem.
+   * options: { grid, empty, clearButton, excludeId, keepWhenEmpty }
+   * Có OwniverseReco -> dùng thẻ/dải cuộn dùng chung; không -> thẻ dự phòng.
    */
   function renderRecentlyViewed(options) {
     const grid = options && options.grid;
@@ -87,11 +91,17 @@
     const clearButton = options.clearButton;
 
     function paint() {
-      const products = resolveProducts();
-      const hasItems = products.length > 0;
-      // Dùng style.display vì CSS .home-recently-viewed-grid đè thuộc tính hidden
-      grid.style.display = hasItems ? "" : "none";
-      grid.innerHTML = hasItems ? products.map(cardHtml).join("") : "";
+      const entries = resolveEntries(options.excludeId);
+      const hasItems = entries.length > 0;
+
+      if (window.OwniverseReco) {
+        window.OwniverseReco.renderRail(grid, entries.map(function (entry) {
+          return { product: entry.product, reason: window.OwniverseReco.timeAgo(entry.item.viewedAt) };
+        }), { keepWhenEmpty: options.keepWhenEmpty });
+      } else {
+        grid.style.display = hasItems ? "" : "none";
+        grid.innerHTML = hasItems ? entries.map(function (entry) { return fallbackCardHtml(entry.product); }).join("") : "";
+      }
       if (empty) empty.hidden = hasItems;
       if (clearButton) clearButton.style.display = hasItems ? "" : "none";
     }

@@ -303,42 +303,6 @@ function renderProducts(products) {
         return;
     }
 
-    async function loadArtistProducts(artist) {
-        const container = document.getElementById("artist-product-list");
-        if (!container) {
-            console.error("Artist detail initialization failed: product list is missing.");
-            return;
-        }
-        container.replaceChildren();
-        const status = document.createElement("p");
-        status.className = "artist-detail-empty";
-        status.textContent = "Đang tải merchandise...";
-        status.setAttribute("role", "status");
-        container.appendChild(status);
-
-        try {
-            if (!Number.isInteger(Number(artist.id)) || Number(artist.id) < 1) {
-                throw new Error("Không xác định được mã nghệ sĩ để tải merchandise.");
-            }
-            const products = await apiRequest(
-                "/api/products?artistId=" + encodeURIComponent(artist.id)
-            );
-            if (!Array.isArray(products)) {
-                throw new Error("Dữ liệu merchandise từ máy chủ không hợp lệ.");
-            }
-            renderProducts(products.map(product => ({
-                ...product,
-                artist: product.artist || artist.name
-            })));
-        } catch (error) {
-            container.replaceChildren();
-            const message = document.createElement("p");
-            message.className = "artist-detail-empty";
-            message.setAttribute("role", "alert");
-            message.textContent = error.message || "Không thể tải merchandise của nghệ sĩ.";
-            container.appendChild(message);
-        }
-    }
     /* Tạo thẻ sản phẩm */
     products.forEach(product => {
         const card = template.content.cloneNode(true);
@@ -369,6 +333,43 @@ function renderProducts(products) {
         }
         container.appendChild(card);
     });
+}
+
+async function loadArtistProducts(artist) {
+    const container = document.getElementById("artist-product-list");
+    if (!container) {
+        console.error("Artist detail initialization failed: product list is missing.");
+        return;
+    }
+    container.replaceChildren();
+    const status = document.createElement("p");
+    status.className = "artist-detail-empty";
+    status.textContent = "Đang tải merchandise...";
+    status.setAttribute("role", "status");
+    container.appendChild(status);
+
+    try {
+        if (!Number.isInteger(Number(artist.id)) || Number(artist.id) < 1) {
+            throw new Error("Không xác định được mã nghệ sĩ để tải merchandise.");
+        }
+        const products = await apiRequest(
+            "/api/products?artistId=" + encodeURIComponent(artist.id)
+        );
+        if (!Array.isArray(products)) {
+            throw new Error("Dữ liệu merchandise từ máy chủ không hợp lệ.");
+        }
+        renderProducts(products.map(product => ({
+            ...product,
+            artist: product.artist || artist.name
+        })));
+    } catch (error) {
+        container.replaceChildren();
+        const message = document.createElement("p");
+        message.className = "artist-detail-empty";
+        message.setAttribute("role", "alert");
+        message.textContent = error.message || "Không thể tải merchandise của nghệ sĩ.";
+        container.appendChild(message);
+    }
 }
 
 /* =====================================================
@@ -421,6 +422,11 @@ function renderArtist(artist) {
     currentArtistId = artist.id;
     if (typeof initFollowArtist === "function") {
         initFollowArtist(artist);
+    }
+
+    /* Nghệ sĩ tương tự (cùng thể loại) */
+    if (window.OwniverseRecoMount) {
+        window.OwniverseRecoMount.similarArtists(artist.id);
     }
 }
 

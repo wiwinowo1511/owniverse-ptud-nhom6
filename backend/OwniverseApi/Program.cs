@@ -1522,9 +1522,14 @@ app.MapGet("/api/users/me/following", async (HttpContext ctx) =>
 });
 
 // Gợi ý nghệ sĩ để theo dõi: trừ nghệ sĩ đang follow, ưu tiên cùng thể loại với nghệ sĩ đang follow.
+// Tham số tùy chọn: ?like={artistId} (nghệ sĩ tương tự, dùng ở trang chi tiết nghệ sĩ) và ?limit={1..12}.
 app.MapGet("/api/artists/suggested", async (HttpContext ctx) =>
 {
     var user = await GetCurrentUserFromDatabaseAsync(ctx);
+    int? likeId = int.TryParse(ctx.Request.Query["like"].ToString(), out var parsedLike) ? parsedLike : null;
+    var limit = int.TryParse(ctx.Request.Query["limit"].ToString(), out var parsedLimit)
+        ? Math.Clamp(parsedLimit, 1, 12)
+        : 6;
     var followedIds = new HashSet<int>();
     if (user is not null)
     {
@@ -1544,13 +1549,26 @@ app.MapGet("/api/artists/suggested", async (HttpContext ctx) =>
         .GroupBy(token => token)
         .ToDictionary(group => group.Key, group => group.Count());
 
+    // Nghệ sĩ đang xem hồ sơ: loại khỏi kết quả và cộng trọng số thể loại của họ.
+    if (likeId is int likedId)
+    {
+        var liked = artists.FirstOrDefault(a => a.Id == likedId);
+        if (liked is not null)
+        {
+            foreach (var token in GenreTokens(liked.Genre))
+            {
+                tasteWeights[token] = tasteWeights.GetValueOrDefault(token) + 3;
+            }
+        }
+    }
+
     int TasteScore(Artist a) => GenreTokens(a.Genre).Sum(token => tasteWeights.GetValueOrDefault(token));
 
     var suggested = artists
-        .Where(a => a.Status == "active" && !followedIds.Contains(a.Id))
+        .Where(a => a.Status == "active" && !followedIds.Contains(a.Id) && a.Id != likeId)
         .OrderByDescending(a => TasteScore(a))
         .ThenBy(a => a.Name)
-        .Take(6)
+        .Take(limit)
         .Select(a => new
         {
             a.Id,
