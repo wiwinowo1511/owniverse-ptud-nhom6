@@ -1521,6 +1521,52 @@ app.MapGet("/api/users/me/following", async (HttpContext ctx) =>
     return Results.Ok(await communityRepository.GetFollowingArtistIdsAsync(user.Id, ctx.RequestAborted));
 });
 
+// Gợi ý nghệ sĩ để theo dõi: trừ nghệ sĩ đang follow, ưu tiên cùng thể loại với nghệ sĩ đang follow.
+app.MapGet("/api/artists/suggested", async (HttpContext ctx) =>
+{
+    var user = await GetCurrentUserFromDatabaseAsync(ctx);
+    var followedIds = new HashSet<int>();
+    if (user is not null)
+    {
+        followedIds = new HashSet<int>(await communityRepository.GetFollowingArtistIdsAsync(user.Id, ctx.RequestAborted));
+    }
+
+    string followedGenre = "";
+    if (followedIds.Count > 0)
+    {
+        var followedArtists = artists.Where(a => followedIds.Contains(a.Id)).ToList();
+        followedGenre = followedArtists
+            .GroupBy(a => a.Genre)
+            .OrderByDescending(g => g.Count())
+            .FirstOrDefault()?.Key ?? "";
+    }
+
+    var suggested = artists
+        .Where(a => a.Status == "active" && !followedIds.Contains(a.Id))
+        .OrderByDescending(a => !string.IsNullOrEmpty(followedGenre) && string.Equals(a.Genre, followedGenre, StringComparison.OrdinalIgnoreCase) ? 1 : 0)
+        .ThenBy(a => a.Name)
+        .Take(6)
+        .Select(a => new
+        {
+            a.Id,
+            a.Slug,
+            a.Name,
+            a.Handle,
+            a.Genre,
+            a.Description,
+            a.Cover,
+            a.Avatar,
+            a.Summary,
+            a.CommunityLink,
+            Social = a.Social,
+            Promotion = a.Promotion,
+            Status = a.Status
+        })
+        .ToList();
+
+    return Results.Ok(suggested);
+});
+
 // API cộng đồng đọc/ghi trực tiếp PostgreSQL.
 app.MapGet("/api/communities", async (HttpContext ctx) =>
 {

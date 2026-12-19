@@ -416,11 +416,105 @@ function renderArtist(artist) {
     setLink("artist-promotion-link", promotion.link);
     /* Release và Merchandise */
     loadArtistProducts(artist);
+
+    /* Theo dõi nghệ sĩ */
+    currentArtistId = artist.id;
+    if (typeof initFollowArtist === "function") {
+        initFollowArtist(artist);
+    }
 }
 
 /* =====================================================
-   7. BÁO LỖI (không tìm thấy nghệ sĩ / không kết nối được backend)
+   7. THEO DÕI NGHỆ SĨ (FOLLOW ARTIST)
    ===================================================== */
+
+let currentArtistId = null;
+let isFollowing = false;
+let followStateLoaded = false;
+
+function renderFollowButton() {
+    const btn = document.getElementById("artist-follow-btn");
+    const label = document.querySelector(".artist-detail-follow-label");
+    if (!btn) return;
+    btn.disabled = !(followStateLoaded && typeof isLoggedIn === "function" && isLoggedIn() && currentArtistId);
+    btn.classList.toggle("is-following", isFollowing);
+    btn.setAttribute("aria-pressed", String(isFollowing));
+    if (label) label.textContent = isFollowing ? "Đã theo dõi" : "Theo dõi";
+}
+
+async function loadFollowState() {
+    if (typeof isLoggedIn !== "function" || !isLoggedIn()) {
+        followStateLoaded = true;
+        renderFollowButton();
+        return;
+    }
+    try {
+        const ids = await apiRequest("/api/users/me/following", { auth: true });
+        const followingIds = new Set((Array.isArray(ids) ? ids : []).map(Number));
+        isFollowing = currentArtistId != null && followingIds.has(currentArtistId);
+    } catch (error) {
+        console.warn("Không tải được trạng thái theo dõi:", error);
+    }
+    followStateLoaded = true;
+    renderFollowButton();
+}
+
+async function toggleFollowArtist() {
+    if (typeof isLoggedIn !== "function" || !isLoggedIn()) {
+        const slug = document.querySelector('[name="artist-slug"]')?.value || "";
+        if (typeof goToLogin === "function") goToLogin("artist-detail.html?artist=" + encodeURIComponent(slug));
+        return;
+    }
+    if (!currentArtistId) return;
+
+    const btn = document.getElementById("artist-follow-btn");
+    btn.disabled = true;
+
+    const method = isFollowing ? "DELETE" : "POST";
+    try {
+        await apiRequest("/api/artists/" + currentArtistId + "/follow", { method: method, auth: true });
+        isFollowing = !isFollowing;
+
+        if (typeof showToast === "function") {
+            showToast(isFollowing ? "Đã theo dõi nghệ sĩ" : "Đã bỏ theo dõi nghệ sĩ");
+        }
+    } catch (error) {
+        console.error("Follow error:", error);
+        if (error.status === 403 && typeof showAppMessage === "function") {
+            showAppMessage("Chỉ tài khoản khách hàng mới có thể theo dõi nghệ sĩ.", { type: "warning" });
+        } else if (typeof showToast === "function") {
+            showToast(error.message || "Không thể cập nhật trạng thái theo dõi.");
+        }
+    } finally {
+        renderFollowButton();
+        btn.disabled = false;
+    }
+}
+
+function initFollowArtist(artist) {
+    const btn = document.getElementById("artist-follow-btn");
+    if (!btn) return;
+
+    // Ẩn nút nếu tài khoản hiện tại là nghệ sĩ (không thể follow bản thân / vai trò artist không được follow)
+    const currentUser = typeof getCurrentUser === "function" ? getCurrentUser() : null;
+    if (currentUser && currentUser.Role === "artist") {
+        btn.hidden = true;
+        return;
+    }
+
+    btn.hidden = false;
+    renderFollowButton();
+
+    if (typeof isLoggedIn === "function" && isLoggedIn()) {
+        loadFollowState();
+    } else {
+        followStateLoaded = true;
+        renderFollowButton();
+    }
+
+    btn.onclick = toggleFollowArtist;
+}
+
 
 function showArtistError(message) {
     document.title = "Không tìm thấy nghệ sĩ | Owniverse";

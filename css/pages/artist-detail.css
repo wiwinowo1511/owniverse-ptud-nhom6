@@ -246,6 +246,28 @@
     white-space: nowrap;
 }
 
+/* Nút theo dõi nghệ sĩ */
+.artist-detail-follow-btn {
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 10px 16px;
+}
+
+.artist-detail-follow-btn.is-following {
+    background: var(--brand-purple);
+    border-color: var(--brand-purple);
+    color: var(--bg-black);
+}
+
+.artist-detail-follow-btn.is-following:hover {
+    background: #8b5cf6;
+    border-color: #8b5cf6;
+}
+
 /* =====================================================
   5. MẠNG XÃ HỘI
   ===================================================== */

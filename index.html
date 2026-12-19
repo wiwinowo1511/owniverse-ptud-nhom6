@@ -230,6 +230,40 @@
       </div>
     </section>
 
+    <!-- SẢN PHẨM ĐÃ XEM GẦN ĐÂY -->
+    <section class="index-section home-recently-viewed" aria-labelledby="recently-viewed-title">
+      <div class="container">
+        <header class="home-section-heading">
+          <h2 id="recently-viewed-title">Sản phẩm bạn đã xem gần đây</h2>
+          <button type="button" class="btn btn--secondary recently-viewed__clear">Xóa lịch sử</button>
+        </header>
+
+        <div class="home-recently-viewed-grid" id="recently-viewed-grid"></div>
+
+        <div id="recently-viewed-empty" class="recently-viewed__empty" hidden>
+          <p>Bạn chưa xem sản phẩm nào gần đây. Hãy khám phá merchandise của nghệ sĩ yêu thích!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- GỢI Ý NGHỆ SĨ CHO BẠN -->
+    <section class="index-section home-suggested-artists" aria-labelledby="suggested-artists-title">
+      <div class="container">
+        <header class="home-section-heading">
+          <h2 id="suggested-artists-title">Gợi ý nghệ sĩ cho bạn</h2>
+          <a href="artist.html">
+            Xem tất cả <span aria-hidden="true">→</span>
+          </a>
+        </header>
+
+        <div class="home-suggested-artist-grid" id="suggested-artist-grid"></div>
+
+        <div id="suggested-artists-empty" class="suggested-artists__empty" hidden>
+          <p>Hiện chưa có gợi ý nghệ sĩ. Hãy đăng nhập để nhận gợi ý cá nhân hóa.</p>
+        </div>
+      </div>
+    </section>
+
     <!-- BỘ SƯU TẬP ĐẶC BIỆT -->
     <section class="index-section home-collection" aria-labelledby="collection-title">
       <div class="container">
@@ -411,13 +445,77 @@
       grid.setAttribute('aria-busy', 'false');
     })();
   </script>
-  <script src="js/pages/index-carousel.js"></script>
-  <script src="js/pages/adv-index.js"></script>
-  <script src="js/pages/products.js"></script>
-  <script src="js/pages/home-products.js"></script>
-  <script src="js/common/notifications.js"></script>
-  <script src="js/common/global-search.js"></script>
+<script src="js/pages/index-carousel.js"></script>
+<script src="js/pages/adv-index.js"></script>
+<script src="js/pages/products.js"></script>
+<script src="js/pages/home-products.js"></script>
+<script src="js/pages/recently-viewed.js"></script>
+<script src="js/pages/suggested-artists.js"></script>
+<script src="js/common/notifications.js"></script>
+<script src="js/common/global-search.js"></script>
 <script src="js/common/mouse-trail.js"></script>
+<script>
+  (function () {
+    const grid = document.getElementById('recently-viewed-grid');
+    const empty = document.getElementById('recently-viewed-empty');
+    const clearBtn = document.querySelector('.recently-viewed__clear');
+    if (!grid) return;
+
+    function renderRecentlyViewed() {
+      const items = typeof OwniverseRecentlyViewed !== 'undefined' ? OwniverseRecentlyViewed.get() : [];
+      if (!items || items.length === 0) {
+        grid.hidden = true;
+        if (empty) empty.hidden = false;
+        return;
+      }
+      grid.hidden = false;
+      if (empty) empty.hidden = true;
+      grid.innerHTML = items.map(function (p) {
+        const name = escapeHtml(p.name || '');
+        const price = typeof formatPrice === 'function' ? formatPrice(p.price || 0) : '';
+        const artist = escapeHtml(p.artist || '');
+        const img = p.image ? escapeHtml(encodeURI(p.image)) : '';
+        return '<article class="recently-viewed__card">' +
+          '<a href="product-detail.html?id=' + encodeURIComponent(p.id) + '" class="recently-viewed__thumb">' +
+          (img ? '<img src="' + img + '" alt="' + name + '" loading="lazy">' : '<div class="recently-viewed__placeholder">?</div>') +
+          '</a>' +
+          '<div class="recently-viewed__body">' +
+          '<a href="product-detail.html?id=' + encodeURIComponent(p.id) + '" class="recently-viewed__title">' + name + '</a>' +
+          '<p class="recently-viewed__artist">' + artist + '</p>' +
+          '<p class="recently-viewed__price">' + price + '</p>' +
+          '</div>' +
+          '</article>';
+      }).join('');
+    }
+
+    function escapeHtml(value) {
+      return String(value || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    renderRecentlyViewed();
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        if (typeof OwniverseRecentlyViewed !== 'undefined') OwniverseRecentlyViewed.clear();
+        renderRecentlyViewed();
+        if (typeof showToast === 'function') showToast('Đã xóa lịch sử xem sản phẩm');
+      });
+    }
+
+    const suggestedGrid = document.getElementById('suggested-artist-grid');
+    const suggestedEmpty = document.getElementById('suggested-artists-empty');
+    if (suggestedGrid && typeof OwniverseSuggestedArtists !== 'undefined') {
+      OwniverseSuggestedArtists.render(suggestedGrid).then(function () {
+        if (suggestedEmpty) {
+          const hasCards = suggestedGrid.querySelectorAll('.suggested-artist-card').length > 0;
+          suggestedEmpty.hidden = hasCards;
+        }
+      });
+    }
+  })();
+</script>
 </body>
 
 </html>

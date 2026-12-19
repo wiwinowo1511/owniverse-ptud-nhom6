@@ -48,6 +48,9 @@ document.addEventListener("DOMContentLoaded", function () {
   // 3) Có sản phẩm -> đổ dữ liệu lên trang
   const productId = product.id;
   fillProductInfo(product);
+  if (typeof OwniverseRecentlyViewed !== "undefined") {
+    OwniverseRecentlyViewed.add(product);
+  }
   renderRelatedProducts(product);
   setupProductTabs(product);
   setupWishlistButton(product);

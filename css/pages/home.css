@@ -999,3 +999,252 @@
     aspect-ratio: 4 / 3;
   }
 }
+
+/* ==========================================================
+   10. SẢN PHẨM ĐÃ XEM GẦN ĐÂY (TRANG CHỦ)
+========================================================== */
+.home-page .home-recently-viewed-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 18px);
+}
+
+.home-page .recently-viewed__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.home-page .recently-viewed__thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-image);
+  background: var(--img-frame);
+}
+
+.home-page .recently-viewed__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: var(--transition);
+}
+
+.home-page .recently-viewed__thumb:hover img {
+  transform: scale(1.05);
+}
+
+.home-page .recently-viewed__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: var(--img-frame);
+}
+
+.home-page .recently-viewed__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.home-page .recently-viewed__title {
+  font-size: clamp(0.8rem, 1.6vw, 0.9rem);
+  font-weight: 700;
+  color: var(--bg-black);
+  line-height: 1.3;
+  text-decoration: none;
+  transition: var(--transition);
+  margin: 0;
+}
+
+.home-page .recently-viewed__title:hover {
+  color: var(--brand-purple);
+}
+
+.home-page .recently-viewed__artist {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.home-page .recently-viewed__price {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--bg-black);
+  margin: 0;
+}
+
+.home-page .recently-viewed__clear {
+  font-size: 0.75rem;
+  padding: 6px 12px;
+}
+
+.home-page .recently-viewed__empty {
+  grid-column: 1 / -1;
+  padding: 32px 18px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+  border: 1px dashed var(--border-gray);
+  border-radius: var(--radius-card);
+  background: var(--bg-soft);
+}
+
+/* ==========================================================
+   11. GỢI Ý NGHỆ SĨ CHO BẠN (TRANG CHỦ)
+========================================================== */
+.home-page .home-suggested-artist-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 18px);
+}
+
+.home-page .suggested-artist-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-gray);
+  border-radius: var(--radius-card);
+  background: var(--pure-white);
+  transition: var(--transition);
+}
+
+.home-page .suggested-artist-card:hover {
+  border-color: var(--brand-purple);
+  box-shadow: 0 10px 25px rgba(17, 24, 39, 0.07);
+}
+
+.home-page .suggested-artist__thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  background: var(--img-frame);
+}
+
+.home-page .suggested-artist__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: var(--transition);
+}
+
+.home-page .suggested-artist-card:hover .suggested-artist__thumb img {
+  transform: scale(1.04);
+}
+
+.home-page .suggested-artist__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--text-muted);
+  font-size: 1.5rem;
+  font-weight: 800;
+  background: var(--img-frame);
+}
+
+.home-page .suggested-artist__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+}
+
+.home-page .suggested-artist__name {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--bg-black);
+  line-height: 1.4;
+}
+
+.home-page .suggested-artist__handle {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--brand-purple);
+  font-weight: 700;
+}
+
+.home-page .suggested-artist__genre {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.home-page .suggested-artist__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.home-page .suggested-artist__view {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.home-page .suggested-artist__follow {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+
+.home-page .suggested-artist__follow.is-following {
+  background: var(--brand-purple);
+  border-color: var(--brand-purple);
+  color: var(--bg-black);
+}
+
+.home-page .suggested-artist__follow.is-following:hover {
+  background: #8b5cf6;
+  border-color: #8b5cf6;
+}
+
+.home-page .suggested-artist__loading,
+.home-page .suggested-artist__empty {
+  grid-column: 1 / -1;
+  padding: 32px 18px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+  border: 1px dashed var(--border-gray);
+  border-radius: var(--radius-card);
+  background: var(--bg-soft);
+}
+
+@media (max-width: 1024px) {
+  .home-page .home-recently-viewed-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .home-page .home-suggested-artist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .home-page .home-recently-viewed-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-page .home-suggested-artist-grid {
+    grid-template-columns: 1fr;
+  }
+}
