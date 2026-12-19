@@ -201,9 +201,6 @@ function ensureCartBadge() {
   document.querySelectorAll('.site-header__action[href="' + CART_PAGE + '"]').forEach(function (link) {
     link.setAttribute("aria-label", "Giỏ hàng");
     link.title = "Giỏ hàng";
-    Array.from(link.childNodes).forEach(function (node) {
-      if (node.nodeType === Node.TEXT_NODE) node.remove();
-    });
 
     let icon = link.querySelector(".site-header__cart-icon");
     let svg = link.querySelector("svg");
@@ -279,4 +276,12 @@ window.addEventListener("storage", function (event) {
 });
 window.addEventListener("pageshow", function (event) {
   if (event.persisted) notifyCartChange();
+});
+
+// Xóa giỏ và cài badge về 0 khi tài khoản đăng xuất
+window.addEventListener("owniverse:logout", function () {
+  try { localStorage.removeItem(CART_STORAGE_KEY); } catch (error) {}
+  try { sessionStorage.removeItem(CART_STORAGE_KEY); } catch (error) {}
+  saveCart([]);
+  updateCartCount();
 });

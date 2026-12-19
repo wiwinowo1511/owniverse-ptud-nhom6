@@ -152,10 +152,13 @@ function clearSession() {
     sessionStorage.removeItem(CURRENT_USER_KEY);
     sessionStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(LAST_ACTIVITY_KEY);
+    localStorage.removeItem("owniverse_cart");
+    sessionStorage.removeItem("owniverse_cart");
     if (idleLogoutTimer !== null) {
         window.clearTimeout(idleLogoutTimer);
         idleLogoutTimer = null;
     }
+    window.dispatchEvent(new CustomEvent("owniverse:logout"));
 }
 
 // Đã đăng nhập? (có người dùng và có token)
