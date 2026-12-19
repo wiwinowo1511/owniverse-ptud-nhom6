@@ -1,55 +1,121 @@
 /* ==========================================================
    OWNIVERSE - Sản phẩm đã xem gần đây (Recently Viewed)
-   Lưu trong localStorage, tối đa 8 sản phẩm, dedupe theo id,
-   sản phẩm vừa xem sẽ được đưa lên đầu danh sách.
+   Lưu trong localStorage (key: owniverse_recently_viewed), tối đa 8 sản phẩm,
+   dedupe theo id, sản phẩm vừa xem được đưa lên đầu danh sách.
+   Chỉ lưu id + thời điểm xem; khi hiển thị sẽ tra lại PRODUCTS nên giá,
+   ảnh, tên luôn là dữ liệu mới nhất (kể cả giá khuyến mãi).
    ========================================================== */
-const RECENTLY_VIEWED_KEY = "owniverse_recently_viewed";
-const RECENTLY_VIEWED_MAX = 8;
+(function () {
+  const KEY = "owniverse_recently_viewed";
+  const MAX_ITEMS = 8;
 
-function getRecentlyViewed() {
-  try {
-    const raw = localStorage.getItem(RECENTLY_VIEWED_KEY);
-    const data = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(data)) return [];
-    return data.filter(function (item) {
-      return item && item.id !== undefined && item.id !== null;
+  function getRecentlyViewed() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      const data = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(data)) return [];
+      return data.filter(function (item) {
+        return item && item.id !== undefined && item.id !== null;
+      });
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function saveRecentlyViewed(list) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(list));
+    } catch (error) {
+      console.warn("Không thể lưu lịch sử xem:", error);
+    }
+  }
+
+  function addRecentlyViewed(product) {
+    if (!product || product.id === undefined || product.id === null) return;
+    const list = getRecentlyViewed().filter(function (item) {
+      return String(item.id) !== String(product.id);
     });
-  } catch (error) {
-    return [];
+    list.unshift({ id: product.id, viewedAt: Date.now() });
+    if (list.length > MAX_ITEMS) list.length = MAX_ITEMS;
+    saveRecentlyViewed(list);
   }
-}
 
-function saveRecentlyViewed(list) {
-  try {
-    localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(list));
-  } catch (error) {
-    console.warn("Không thể lưu lịch sử xem:", error);
+  function clearRecentlyViewed() {
+    try { localStorage.removeItem(KEY); } catch (error) { /* bỏ qua */ }
   }
-}
 
-function addRecentlyViewed(product) {
-  if (!product || product.id === undefined) return;
-  let list = getRecentlyViewed();
-  list = list.filter(function (item) { return String(item.id) !== String(product.id); });
-  list.unshift({
-    id: product.id,
-    name: product.name || "",
-    image: product.image || "",
-    price: product.price || 0,
-    artist: product.artist || "",
-    category: product.category || "",
-    viewedAt: Date.now()
-  });
-  if (list.length > RECENTLY_VIEWED_MAX) list.length = RECENTLY_VIEWED_MAX;
-  saveRecentlyViewed(list);
-}
+  function esc(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
 
-function clearRecentlyViewed() {
-  try { localStorage.removeItem(RECENTLY_VIEWED_KEY); } catch (error) {}
-}
+  // Tra sản phẩm hiện hành theo id; bỏ qua id không còn trong danh mục.
+  function resolveProducts() {
+    if (typeof getProductById !== "function") return [];
+    return getRecentlyViewed()
+      .map(function (item) { return getProductById(item.id); })
+      .filter(Boolean);
+  }
 
-window.OwniverseRecentlyViewed = {
-  add: addRecentlyViewed,
-  get: getRecentlyViewed,
-  clear: clearRecentlyViewed
-};
+  function cardHtml(product) {
+    const url = typeof getProductDetailUrl === "function"
+      ? getProductDetailUrl(product.id)
+      : "product-detail.html?id=" + encodeURIComponent(product.id);
+    const name = esc(product.name);
+    const img = product.image ? esc(encodeURI(product.image)) : "";
+    const price = typeof formatPrice === "function" ? formatPrice(product.price || 0) : "";
+    return '<article class="recently-viewed__card">' +
+      '<a href="' + url + '" class="recently-viewed__thumb">' +
+      (img ? '<img src="' + img + '" alt="' + name + '" loading="lazy">' : '<div class="recently-viewed__placeholder">?</div>') +
+      '</a>' +
+      '<div class="recently-viewed__body">' +
+      '<a href="' + url + '" class="recently-viewed__title">' + name + '</a>' +
+      '<p class="recently-viewed__artist">' + esc(product.artist) + '</p>' +
+      '<p class="recently-viewed__price">' + price + '</p>' +
+      '</div></article>';
+  }
+
+  /**
+   * Hiển thị lưới sản phẩm đã xem.
+   * options: { grid, empty, clearButton } (các phần tử DOM)
+   */
+  function renderRecentlyViewed(options) {
+    const grid = options && options.grid;
+    if (!grid) return;
+    const empty = options.empty;
+    const clearButton = options.clearButton;
+
+    function paint() {
+      const products = resolveProducts();
+      const hasItems = products.length > 0;
+      // Dùng style.display vì CSS .home-recently-viewed-grid đè thuộc tính hidden
+      grid.style.display = hasItems ? "" : "none";
+      grid.innerHTML = hasItems ? products.map(cardHtml).join("") : "";
+      if (empty) empty.hidden = hasItems;
+      if (clearButton) clearButton.style.display = hasItems ? "" : "none";
+    }
+
+    paint();
+    // Giá khuyến mãi được nạp bất đồng bộ -> vẽ lại sau khi có
+    if (typeof productPromotionsReady !== "undefined" && productPromotionsReady && productPromotionsReady.then) {
+      productPromotionsReady.then(paint).catch(function () {});
+    }
+
+    if (clearButton && !clearButton.dataset.rvBound) {
+      clearButton.dataset.rvBound = "1";
+      clearButton.addEventListener("click", function () {
+        clearRecentlyViewed();
+        paint();
+        if (typeof showToast === "function") showToast("Đã xóa lịch sử xem sản phẩm");
+      });
+    }
+  }
+
+  window.OwniverseRecentlyViewed = {
+    add: addRecentlyViewed,
+    get: getRecentlyViewed,
+    clear: clearRecentlyViewed,
+    render: renderRecentlyViewed
+  };
+})();

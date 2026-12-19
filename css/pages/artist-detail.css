@@ -257,6 +257,10 @@
     padding: 10px 16px;
 }
 
+.artist-detail-follow-btn[hidden] {
+    display: none;
+}
+
 .artist-detail-follow-btn.is-following {
     background: var(--brand-purple);
     border-color: var(--brand-purple);

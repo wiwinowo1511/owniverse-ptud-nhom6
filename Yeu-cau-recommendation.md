@@ -10,19 +10,20 @@ Thêm vào trang chủ Owniverse:
 
 ### 2.1 Sản phẩm đã xem gần đây (Recently Viewed Products)
 - **Vị trí:** Trang chủ (`index.html`), section sau "Sản phẩm nổi bật"
-- **Nguồn dữ liệu:** `localStorage` (key: `owniverse_recently_viewed`), không cần backend
+- **Nguồn dữ liệu:** `localStorage` (key: `owniverse_recently_viewed`), không cần backend. Chỉ lưu `{id, viewedAt}`; khi hiển thị tra lại `PRODUCTS` nên giá/ảnh/khuyến mãi luôn mới nhất
 - **Hành vi:** Khi user xem trang chi tiết sản phẩm (`product-detail.html`), sản phẩm được ghi vào lịch sử xem (tối đa 8 mục, dedupe theo id, sản phẩm mới nhất lên đầu)
 - **Hiển thị:** Lưới thẻ sản phẩm (ảnh, tên, giá, nghệ sĩ), nút "Xóa lịch sử"
 - **Trạng thái rỗng:** Hiển thị thông báo khi chưa có sản phẩm nào được xem
 
 ### 2.2 Gợi ý nghệ sĩ để theo dõi (Suggested Artists to Follow)
 - **Vị trí:** Trang chủ (`index.html`), section sau "Sản phẩm đã xem gần đây"
-- **API backend:** `GET /api/artists/suggested` (yêu cầu đăng nhập)
+- **API backend:** `GET /api/artists/suggested` (công khai; nếu gửi kèm Bearer token thì được cá nhân hóa, khách chưa đăng nhập nhận danh sách chung)
 - **Logic gợi ý:**
   - Lấy danh sách nghệ sĩ đã follow từ `GET /api/users/me/following`
   - Loại trừ các nghệ sĩ đang follow
-  - Xác định thể loại (genre) phổ biến nhất trong danh sách đã follow
-  - Ưu tiên gợi ý nghệ sĩ cùng thể loại đó
+  - Tách genre thành các thẻ theo dấu `/` (vd. `Pop / R&B / Dance-pop`), đếm tần suất thẻ trong danh sách đã follow
+  - Chấm điểm mỗi nghệ sĩ theo tổng tần suất các thẻ trùng, ưu tiên điểm cao, đồng điểm xếp theo tên
+  - Tài khoản `artist`/`admin` không hiển thị mục này
   - Giới hạn 6 nghệ sĩ
 - **Hiển thị:** Lưới thẻ nghệ sĩ (avatar, tên, handle, thể loại, nút "Xem hồ sơ", nút "Theo dõi" / "Đã theo dõi")
 - **Nút follow:** Gọi `POST /api/artists/{id}/follow` hoặc `DELETE /api/artists/{id}/follow`
@@ -62,9 +63,9 @@ Thêm vào trang chủ Owniverse:
 ## 4. API Backend (mới thêm)
 
 ### `GET /api/artists/suggested`
-- **Auth:** Bắt buộc (Bearer token)
+- **Auth:** Tùy chọn (Bearer token để cá nhân hóa)
 - **Mô tả:** Trả về danh sách nghệ sĩ gợi ý để theo dõi
-- **Logic:** Loại trừ nghệ sĩ đã follow, ưu tiên cùng thể loại với nghệ sĩ đã follow nhiều nhất
+- **Logic:** Loại trừ nghệ sĩ đã follow, chấm điểm theo số thẻ thể loại trùng với các nghệ sĩ đã follow
 - **Trả về:** Mảng đối tượng nghệ sĩ (`id`, `slug`, `name`, `handle`, `genre`, `description`, `cover`, `avatar`, `summary`, `communityLink`, `social`, `promotion`, `status`)
 
 ### API đã có sẵn (không thay đổi)

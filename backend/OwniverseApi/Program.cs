@@ -1531,19 +1531,24 @@ app.MapGet("/api/artists/suggested", async (HttpContext ctx) =>
         followedIds = new HashSet<int>(await communityRepository.GetFollowingArtistIdsAsync(user.Id, ctx.RequestAborted));
     }
 
-    string followedGenre = "";
-    if (followedIds.Count > 0)
-    {
-        var followedArtists = artists.Where(a => followedIds.Contains(a.Id)).ToList();
-        followedGenre = followedArtists
-            .GroupBy(a => a.Genre)
-            .OrderByDescending(g => g.Count())
-            .FirstOrDefault()?.Key ?? "";
-    }
+    // Genre là chuỗi ghép ("Pop / R&B / Dance-pop") nên tách thành các thẻ rồi chấm điểm theo số thẻ trùng.
+    static HashSet<string> GenreTokens(string? genre) =>
+        (genre ?? "")
+            .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(token => token.ToLowerInvariant())
+            .ToHashSet();
+
+    var tasteWeights = artists
+        .Where(a => followedIds.Contains(a.Id))
+        .SelectMany(a => GenreTokens(a.Genre))
+        .GroupBy(token => token)
+        .ToDictionary(group => group.Key, group => group.Count());
+
+    int TasteScore(Artist a) => GenreTokens(a.Genre).Sum(token => tasteWeights.GetValueOrDefault(token));
 
     var suggested = artists
         .Where(a => a.Status == "active" && !followedIds.Contains(a.Id))
-        .OrderByDescending(a => !string.IsNullOrEmpty(followedGenre) && string.Equals(a.Genre, followedGenre, StringComparison.OrdinalIgnoreCase) ? 1 : 0)
+        .OrderByDescending(a => TasteScore(a))
         .ThenBy(a => a.Name)
         .Take(6)
         .Select(a => new

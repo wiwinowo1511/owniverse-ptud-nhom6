@@ -436,10 +436,18 @@ function renderFollowButton() {
     const btn = document.getElementById("artist-follow-btn");
     const label = document.querySelector(".artist-detail-follow-label");
     if (!btn) return;
-    btn.disabled = !(followStateLoaded && typeof isLoggedIn === "function" && isLoggedIn() && currentArtistId);
+    // Khách chưa đăng nhập vẫn bấm được (sẽ được chuyển tới trang đăng nhập);
+    // chỉ khóa nút khi chưa tải xong trạng thái hoặc chưa biết nghệ sĩ nào.
+    btn.disabled = !(followStateLoaded && currentArtistId);
     btn.classList.toggle("is-following", isFollowing);
     btn.setAttribute("aria-pressed", String(isFollowing));
     if (label) label.textContent = isFollowing ? "Đã theo dõi" : "Theo dõi";
+
+    // Theo dõi = tham gia cộng đồng nên đổi nhãn nút cộng đồng cho khớp
+    const communityLink = document.getElementById("artist-community-link");
+    if (communityLink) {
+        communityLink.textContent = isFollowing ? "VÀO CỘNG ĐỒNG" : "+ THAM GIA CỘNG ĐỒNG";
+    }
 }
 
 async function loadFollowState() {
@@ -468,6 +476,7 @@ async function toggleFollowArtist() {
     if (!currentArtistId) return;
 
     const btn = document.getElementById("artist-follow-btn");
+    if (btn.disabled) return;
     btn.disabled = true;
 
     const method = isFollowing ? "DELETE" : "POST";
@@ -487,7 +496,6 @@ async function toggleFollowArtist() {
         }
     } finally {
         renderFollowButton();
-        btn.disabled = false;
     }
 }
 
@@ -495,9 +503,10 @@ function initFollowArtist(artist) {
     const btn = document.getElementById("artist-follow-btn");
     if (!btn) return;
 
-    // Ẩn nút nếu tài khoản hiện tại là nghệ sĩ (không thể follow bản thân / vai trò artist không được follow)
+    // Chỉ tài khoản khách hàng được follow: ẩn nút với artist và admin (backend trả 403)
     const currentUser = typeof getCurrentUser === "function" ? getCurrentUser() : null;
-    if (currentUser && currentUser.Role === "artist") {
+    const role = String((currentUser && currentUser.role) || "").toLowerCase();
+    if (role === "artist" || role === "admin") {
         btn.hidden = true;
         return;
     }

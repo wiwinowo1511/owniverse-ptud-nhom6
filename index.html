@@ -455,66 +455,23 @@
 <script src="js/common/global-search.js"></script>
 <script src="js/common/mouse-trail.js"></script>
 <script>
-  (function () {
-    const grid = document.getElementById('recently-viewed-grid');
-    const empty = document.getElementById('recently-viewed-empty');
-    const clearBtn = document.querySelector('.recently-viewed__clear');
-    if (!grid) return;
-
-    function renderRecentlyViewed() {
-      const items = typeof OwniverseRecentlyViewed !== 'undefined' ? OwniverseRecentlyViewed.get() : [];
-      if (!items || items.length === 0) {
-        grid.hidden = true;
-        if (empty) empty.hidden = false;
-        return;
-      }
-      grid.hidden = false;
-      if (empty) empty.hidden = true;
-      grid.innerHTML = items.map(function (p) {
-        const name = escapeHtml(p.name || '');
-        const price = typeof formatPrice === 'function' ? formatPrice(p.price || 0) : '';
-        const artist = escapeHtml(p.artist || '');
-        const img = p.image ? escapeHtml(encodeURI(p.image)) : '';
-        return '<article class="recently-viewed__card">' +
-          '<a href="product-detail.html?id=' + encodeURIComponent(p.id) + '" class="recently-viewed__thumb">' +
-          (img ? '<img src="' + img + '" alt="' + name + '" loading="lazy">' : '<div class="recently-viewed__placeholder">?</div>') +
-          '</a>' +
-          '<div class="recently-viewed__body">' +
-          '<a href="product-detail.html?id=' + encodeURIComponent(p.id) + '" class="recently-viewed__title">' + name + '</a>' +
-          '<p class="recently-viewed__artist">' + artist + '</p>' +
-          '<p class="recently-viewed__price">' + price + '</p>' +
-          '</div>' +
-          '</article>';
-      }).join('');
-    }
-
-    function escapeHtml(value) {
-      return String(value || '')
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
-
-    renderRecentlyViewed();
-
-    if (clearBtn) {
-      clearBtn.addEventListener('click', function () {
-        if (typeof OwniverseRecentlyViewed !== 'undefined') OwniverseRecentlyViewed.clear();
-        renderRecentlyViewed();
-        if (typeof showToast === 'function') showToast('Đã xóa lịch sử xem sản phẩm');
+  document.addEventListener('DOMContentLoaded', function () {
+    if (typeof OwniverseRecentlyViewed !== 'undefined') {
+      OwniverseRecentlyViewed.render({
+        grid: document.getElementById('recently-viewed-grid'),
+        empty: document.getElementById('recently-viewed-empty'),
+        clearButton: document.querySelector('.recently-viewed__clear')
       });
     }
 
     const suggestedGrid = document.getElementById('suggested-artist-grid');
     const suggestedEmpty = document.getElementById('suggested-artists-empty');
     if (suggestedGrid && typeof OwniverseSuggestedArtists !== 'undefined') {
-      OwniverseSuggestedArtists.render(suggestedGrid).then(function () {
-        if (suggestedEmpty) {
-          const hasCards = suggestedGrid.querySelectorAll('.suggested-artist-card').length > 0;
-          suggestedEmpty.hidden = hasCards;
-        }
+      OwniverseSuggestedArtists.render(suggestedGrid).then(function (count) {
+        if (suggestedEmpty) suggestedEmpty.hidden = count !== 0;
       });
     }
-  })();
+  });
 </script>
 </body>
 
