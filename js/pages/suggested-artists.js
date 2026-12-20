@@ -1,8 +1,9 @@
 /* ==========================================================
    OWNIVERSE - Gợi ý nghệ sĩ để theo dõi (Suggested Artists)
-   Gọi GET /api/artists/suggested (kèm token nếu đã đăng nhập để
-   backend cá nhân hóa), render thẻ nghệ sĩ kèm nút follow.
-   Bọc trong IIFE để không ghi đè escapeHtml/formatPrice của products.js.
+   Nghệ sĩ được chọn từ sản phẩm người dùng đã mua / có trong giỏ /
+   đã xem (xem recommendations.js), kèm lý do gợi ý và nút theo dõi.
+   Thẻ dùng css/common/artist-suggest.css; lưới và khung do từng trang
+   tự định nghĩa.
    ========================================================== */
 (function () {
   function escapeText(value) {
@@ -14,90 +15,46 @@
       .replace(/'/g, "&#39;");
   }
 
-  function currentRole() {
-    const user = typeof getCurrentUser === "function" ? getCurrentUser() : null;
-    return String((user && user.role) || "").toLowerCase();
-  }
-
   function loggedIn() {
     return typeof isLoggedIn === "function" && isLoggedIn();
   }
 
   // Chỉ tài khoản khách hàng mới theo dõi được; artist/admin không cần mục này.
   function canFollow() {
-    const role = currentRole();
+    const user = typeof getCurrentUser === "function" ? getCurrentUser() : null;
+    const role = String((user && user.role) || "").toLowerCase();
     return role !== "artist" && role !== "admin";
   }
 
-  async function loadFollowingIds() {
-    if (typeof apiRequest !== "function" || !loggedIn()) return new Set();
-    try {
-      const ids = await apiRequest("/api/users/me/following", { auth: true });
-      return new Set((Array.isArray(ids) ? ids : []).map(Number));
-    } catch (error) {
-      return new Set();
-    }
-  }
-
-  function suggestedPath(options) {
-    const params = [];
-    if (options && options.like != null) params.push("like=" + encodeURIComponent(options.like));
-    if (options && options.limit) params.push("limit=" + encodeURIComponent(options.limit));
-    return "/api/artists/suggested" + (params.length ? "?" + params.join("&") : "");
-  }
-
-  async function fetchSuggested(options) {
-    const path = suggestedPath(options);
-    // Có token thì backend loại nghệ sĩ đã follow và ưu tiên cùng thể loại.
-    if (loggedIn()) {
-      try {
-        return await apiRequest(path, { auth: true });
-      } catch (error) {
-        // Token hết hạn (apiRequest đã xóa phiên) -> quay về danh sách chung
-        if (error && error.status && error.status !== 401) throw error;
-      }
-    }
-    return apiRequest(path);
-  }
-
-  function createArtistCardHtml(artist, isFollowing) {
+  function createArtistCardHtml(entry) {
+    const artist = entry.artist;
     const id = escapeText(artist.id);
     const name = escapeText(artist.name || "Nghệ sĩ");
     const handle = escapeText(artist.handle || "");
+    const genre = escapeText(artist.genre || "");
     const avatar = escapeText(encodeURI(artist.avatar || artist.cover || ""));
-    const pressed = isFollowing ? "true" : "false";
-    const label = isFollowing ? "Đã theo dõi" : "Theo dõi";
-    const cls = isFollowing ? "is-following" : "";
     const profileKey = encodeURIComponent(artist.slug || artist.id);
-    // Genre dạng "Pop / R&B / Dance-pop" -> tối đa 3 thẻ nhỏ
-    const tags = String(artist.genre || "")
-      .split("/")
-      .map(function (tag) { return tag.trim(); })
-      .filter(Boolean)
-      .slice(0, 3)
-      .map(function (tag) { return `<span class="suggested-artist__tag">${escapeText(tag)}</span>`; })
-      .join("");
+    const profileUrl = "artist-detail.html?artist=" + profileKey;
 
     return `
     <article class="suggested-artist-card" data-artist-id="${id}">
-      <div class="suggested-artist__thumb">
+      <a class="suggested-artist__thumb" href="${profileUrl}" aria-label="Xem hồ sơ ${name}">
         ${avatar ? `<img src="${avatar}" alt="${name}" loading="lazy">` : `<div class="suggested-artist__placeholder">${escapeText((artist.name || "N").charAt(0))}</div>`}
-      </div>
-      <div class="suggested-artist__identity">
+      </a>
+      <div class="suggested-artist__body">
         <h3 class="suggested-artist__name">${name}</h3>
         ${handle ? `<p class="suggested-artist__handle">${handle.startsWith("@") ? handle : "@" + handle}</p>` : ""}
-      </div>
-      <div class="suggested-artist__body">
-        ${tags ? `<div class="suggested-artist__tags">${tags}</div>` : ""}
+        ${genre ? `<p class="suggested-artist__genre">${genre}</p>` : ""}
+        <p class="suggested-artist__reason">${escapeText(entry.reason)}</p>
         <div class="suggested-artist__actions">
-          <a href="artist-detail.html?artist=${profileKey}" class="btn btn--secondary suggested-artist__view">Xem hồ sơ</a>
-          <button type="button" class="btn btn--primary suggested-artist__follow ${cls}" data-follow-artist-id="${id}" aria-pressed="${pressed}">${label}</button>
+          <a href="${profileUrl}" class="btn btn--secondary suggested-artist__view">Xem hồ sơ</a>
+          <button type="button" class="btn btn--primary suggested-artist__follow" data-follow-artist-id="${id}" aria-pressed="false">Theo dõi</button>
         </div>
       </div>
     </article>`;
   }
 
-  function wireFollowButtons(container) {
+  function wireFollowButtons(container, onFollowed) {
     container.querySelectorAll("[data-follow-artist-id]").forEach(function (btn) {
       btn.addEventListener("click", async function () {
         if (!loggedIn()) {
@@ -121,6 +78,7 @@
           if (typeof showToast === "function") {
             showToast(!wasFollowing ? "Đã theo dõi nghệ sĩ" : "Đã bỏ theo dõi nghệ sĩ");
           }
+          if (typeof onFollowed === "function") onFollowed(artistId, !wasFollowing);
         } catch (error) {
           console.error("Follow error:", error);
           if (typeof showToast === "function") {
@@ -136,38 +94,37 @@
   }
 
   /**
-   * Render danh sách gợi ý vào container.
-   * Trả về số thẻ đã render (0 nếu rỗng/lỗi) để trang chủ tự hiện thông báo rỗng;
-   * trả về -1 nếu tài khoản là artist/admin (mục này bị ẩn).
+   * Vẽ gợi ý nghệ sĩ vào container (lưới do trang quy định).
+   * options: { limit, extraProducts, excludeIds, section }
+   *  section: phần tử khung của trang, sẽ bị ẩn nếu không có gợi ý nào
+   *           (hoặc tài khoản là artist/admin).
+   * Trả về số thẻ đã vẽ, -1 nếu mục bị ẩn do vai trò tài khoản.
    */
   async function renderSuggestedArtists(container, options) {
+    options = options || {};
     if (!container) return 0;
-    container.classList.add("reco-artists");
+    const section = options.section || null;
 
     if (!canFollow()) {
-      const section = container.closest("section");
-      if (section) section.style.display = "none";
+      if (section) section.hidden = true;
       return -1;
     }
-
-    container.innerHTML = '<p class="suggested-artist__loading">Đang tải gợi ý nghệ sĩ...</p>';
-    const shell = container.closest(".reco");
+    if (!window.OwniverseReco) return 0;
 
     try {
-      const [followingIds, suggested] = await Promise.all([loadFollowingIds(), fetchSuggested(options)]);
-      const list = Array.isArray(suggested) ? suggested : [];
-
-      container.innerHTML = list.map(function (artist) {
-        return createArtistCardHtml(artist, followingIds.has(Number(artist.id)));
-      }).join("");
-
+      const entries = await OwniverseReco.recommendArtists({
+        limit: options.limit || 3,
+        extraProducts: options.extraProducts,
+        excludeIds: options.excludeIds
+      });
+      container.innerHTML = entries.map(createArtistCardHtml).join("");
       wireFollowButtons(container);
-      if (shell) shell.hidden = list.length === 0 && !!(options && options.hideWhenEmpty);
-      return list.length;
+      if (section) section.hidden = entries.length === 0 && !options.keepWhenEmpty;
+      return entries.length;
     } catch (error) {
       console.error("Suggested artists error:", error);
       container.innerHTML = "";
-      if (shell && options && options.hideWhenEmpty) shell.hidden = true;
+      if (section && !options.keepWhenEmpty) section.hidden = true;
       return 0;
     }
   }

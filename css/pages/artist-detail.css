@@ -1123,6 +1123,26 @@
     gap: 18px;
 }
 
+/* Lưới gợi ý nghệ sĩ: cùng khung và breakpoint với lưới sản phẩm */
+
+.artist-detail-suggest-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+@media (max-width: 992px) {
+    .artist-detail-suggest-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .artist-detail-suggest-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 /* Thẻ sản phẩm */
 
 .artist-detail-product-grid .product-card {

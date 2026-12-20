@@ -426,7 +426,7 @@ function renderArtist(artist) {
 
     /* Nghệ sĩ tương tự (cùng thể loại) */
     if (window.OwniverseRecoMount) {
-        window.OwniverseRecoMount.similarArtists(artist.id);
+        window.OwniverseRecoMount.similarArtists(artist);
     }
 }
 

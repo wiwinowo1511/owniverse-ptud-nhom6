@@ -1,30 +1,39 @@
 /* ==========================================================
-   OWNIVERSE - Gắn các khối gợi ý vào từng trang
-   Mỗi khối được khai báo bằng thuộc tính data-reco trên dải cuộn:
-     for-you          Trang chủ / danh sách sản phẩm: gợi ý theo gu
-     viewed           Sản phẩm đã xem gần đây (trang chủ, chi tiết SP)
-     related          Trang chi tiết sản phẩm: cùng nghệ sĩ / cùng loại
-     cart             Giỏ hàng: mua thêm để miễn phí vận chuyển
-     after-order      Sau khi đặt hàng: tiếp tục khám phá
-     suggested-artists  Trang chủ: nghệ sĩ nên theo dõi
-   Riêng "similar-artists" (trang chi tiết nghệ sĩ) được gọi bằng
-   OwniverseRecoMount.similarArtists(artistId) sau khi hồ sơ nghệ sĩ tải xong.
+   OWNIVERSE - Gắn gợi ý vào từng trang
+   Mỗi trang dùng KHUNG, TIÊU ĐỀ, THẺ và LƯỚI riêng của trang đó
+   (lớp CSS có sẵn); file này chỉ chọn dữ liệu (recommendations.js)
+   và sinh HTML đúng kiểu thẻ của trang. Khối được khai báo bằng
+   thuộc tính data-reco trên phần tử chứa danh sách:
+
+     home-for-you / home-artists      Trang chủ (lưới .home-featured-grid)
+     pd-related / pd-viewed / pd-artists  Chi tiết sản phẩm
+     cart                              Giỏ hàng (dòng .cart__item)
+     order-products / order-artists    Xác nhận đơn hàng
+     list-products                     Danh sách sản phẩm
+     list-artists                      Danh sách nghệ sĩ
+   Riêng trang chi tiết nghệ sĩ gọi OwniverseRecoMount.similarArtists(artist),
+   trang xác nhận đơn gọi OwniverseRecoMount.afterOrder(order).
    ========================================================== */
 (function () {
   "use strict";
 
   var FALLBACK_FREE_SHIPPING = 1000000;
 
-  function $(selector) { return document.querySelector(selector); }
-  function rail(name) { return document.querySelector('[data-reco="' + name + '"]'); }
-  function shellOf(el) { return el ? el.closest(".reco") : null; }
-  function setText(shell, selector, text) {
-    var el = shell && shell.querySelector(selector);
+  function esc(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function money(value) { return typeof formatPrice === "function" ? formatPrice(value) : value + "đ"; }
+  function slot(name) { return document.querySelector('[data-reco="' + name + '"]'); }
+  function sectionOf(el) { return el ? el.closest("[data-reco-section]") : null; }
+  function show(section, visible) { if (section) section.hidden = !visible; }
+  function setText(section, selector, text) {
+    var el = section && section.querySelector(selector);
     if (el && text != null) el.textContent = text;
   }
-  function money(value) {
-    return typeof formatPrice === "function" ? formatPrice(value) : value + "đ";
-  }
+  function detailUrl(product) { return getProductDetailUrl(product.id); }
+  function imageSrc(product) { return esc(encodeURI(product.image || "")); }
   function whenPromotionsReady(fn) {
     if (typeof productPromotionsReady !== "undefined" && productPromotionsReady && productPromotionsReady.then) {
       productPromotionsReady.then(fn).catch(function () {});
@@ -35,81 +44,166 @@
     var id = new URLSearchParams(window.location.search).get("id");
     return id === null ? null : getProductById(id.trim());
   }
+  function ready() { return !!(window.OwniverseReco && typeof getProductById === "function"); }
 
-  /* ----- Dành riêng cho bạn ----- */
-  function mountForYou() {
-    var el = rail("for-you");
-    if (!el || !window.OwniverseReco) return;
-    var shell = shellOf(el);
-    if (shell) shell.hidden = false;
-    OwniverseReco.showSkeleton(el, 4);
+  /* ---------- Kiểu thẻ theo từng trang ---------- */
 
-    function paint() {
-      Promise.all([
-        OwniverseReco.loadSignals(),
-        OwniverseReco.recommend({ limit: 8, excludeViewed: true })
-      ]).then(function (results) {
-        var signals = results[0];
-        var personalized = signals.followedNames.size > 0 || signals.viewedIds.size > 0;
-        var logged = typeof isLoggedIn === "function" && isLoggedIn();
-        if (personalized) {
-          setText(shell, ".reco__title", "Dành riêng cho bạn");
-          setText(shell, ".reco__sub", signals.followedNames.size > 0
-            ? "Chọn lọc từ nghệ sĩ bạn theo dõi và những sản phẩm bạn đã xem."
-            : "Gợi ý theo những sản phẩm bạn đã xem. Theo dõi nghệ sĩ để chính xác hơn.");
-        } else {
-          setText(shell, ".reco__title", "Có thể bạn sẽ thích");
-          setText(shell, ".reco__sub", logged
-            ? "Theo dõi nghệ sĩ và xem thêm sản phẩm để chúng mình hiểu gu của bạn hơn."
-            : "Đăng nhập và theo dõi nghệ sĩ để nhận gợi ý dành riêng cho bạn.");
-        }
-        OwniverseReco.renderRail(el, results[1]);
-      });
-    }
+  // Trang chủ: giống thẻ "Sản phẩm nổi bật" (home-products.js)
+  function homeCard(entry) {
+    var product = entry.product, name = esc(product.name), url = detailUrl(product);
+    return '<article class="product-card" data-product-id="' + esc(product.id) + '">' +
+      '<a href="' + url + '" aria-label="Xem chi tiết ' + name + '">' +
+        '<img class="product-card__image" src="' + imageSrc(product) + '" alt="' + name + '" loading="lazy"></a>' +
+      '<div class="product-card__body">' +
+        '<h3 class="product-card__title">' + name + "</h3>" +
+        '<p class="product-card__artist">Nghệ sĩ: ' + esc(product.artist) + "</p>" +
+        '<p class="product-card__reason">' + esc(entry.reason) + "</p>" +
+        '<p class="product-card__price">' + money(product.price) + "</p>" +
+        '<a href="' + url + '" class="btn btn--secondary product-card__button">Xem chi tiết</a>' +
+      "</div></article>";
+  }
+
+  // Chi tiết sản phẩm: giống thẻ "Sản phẩm liên quan" gốc
+  function detailCard(entry) {
+    var product = entry.product, name = esc(product.name);
+    return '<article class="product-detail__related-card">' +
+      '<div class="product-detail__related-thumb"><img src="' + imageSrc(product) + '" alt="' + name + '" loading="lazy"></div>' +
+      '<h3 class="product-detail__related-name">' + name + "</h3>" +
+      '<p class="product-detail__related-reason">' + esc(entry.reason) + "</p>" +
+      '<p class="product-detail__related-price">' + money(product.price) + "</p>" +
+      '<a href="' + detailUrl(product) + '" class="btn btn-secondary">Xem chi tiết</a>' +
+    "</article>";
+  }
+
+  // Giỏ hàng: giống dòng sản phẩm .cart__item
+  function cartRow(entry) {
+    var product = entry.product, name = esc(product.name), url = detailUrl(product);
+    var hasPromotion = Number(product.discountPercent) > 0 && Number(product.originalPrice) > Number(product.price);
+    var price = hasPromotion
+      ? '<del class="cart__item-price-original">' + money(product.originalPrice) + '</del><span class="cart__item-price-sale">' + money(product.price) + "</span>"
+      : money(product.price);
+    return '<li class="cart__item cart__suggest-item" data-product-id="' + esc(product.id) + '">' +
+      '<a class="cart__item-media" href="' + url + '"><img class="cart__item-image" src="' + imageSrc(product) + '" alt="' + name + '" loading="lazy"></a>' +
+      '<div class="cart__item-info">' +
+        '<h3 class="cart__item-title"><a href="' + url + '">' + name + "</a></h3>" +
+        '<p class="cart__item-artist">Nghệ sĩ: ' + esc(product.artist) + "</p>" +
+        '<p class="cart__suggest-reason">' + esc(entry.reason) + "</p>" +
+        '<p class="cart__item-price">' + price + "</p>" +
+      "</div>" +
+      '<button type="button" class="cart__btn cart__btn--outline cart__suggest-add" data-reco-add="' + esc(product.id) + '" aria-label="Thêm ' + name + ' vào giỏ hàng">Thêm vào giỏ</button>' +
+    "</li>";
+  }
+
+  // Xác nhận đơn hàng: thẻ gọn trong khung .ow-confirm-card
+  function orderCard(entry) {
+    var product = entry.product, name = esc(product.name);
+    return '<a class="ow-reco-card" href="' + detailUrl(product) + '" aria-label="Xem chi tiết ' + name + '">' +
+      '<img src="' + imageSrc(product) + '" alt="' + name + '" loading="lazy">' +
+      '<span class="ow-reco-card__body"><strong>' + name + "</strong>" +
+      "<em>" + esc(entry.reason) + "</em><span>" + money(product.price) + "</span></span></a>";
+  }
+
+  // Danh sách sản phẩm: giống thẻ tĩnh trong .products-grid
+  function listCard(entry) {
+    var product = entry.product, name = esc(product.name);
+    return '<li class="products-grid__item"><article class="product-card" data-product-id="' + esc(product.id) + '">' +
+      '<div class="product-card__media"><img class="product-card__image" src="' + imageSrc(product) + '" alt="' + name + '" loading="lazy"></div>' +
+      '<div class="product-card__body">' +
+        '<h3 class="product-card__title">' + name + "</h3>" +
+        '<p class="product-card__artist">Nghệ sĩ: ' + esc(product.artist) + "</p>" +
+        '<p class="product-card__reason">' + esc(entry.reason) + "</p>" +
+        '<p class="product-card__price">' + money(product.price) + "</p>" +
+        '<a class="product-card__btn" href="' + detailUrl(product) + '">Xem chi tiết</a>' +
+      "</div></article></li>";
+  }
+
+  /* Vẽ danh sách sản phẩm gợi ý vào container; ẩn khung nếu rỗng */
+  function paintProducts(el, entries, cardFn) {
+    var section = sectionOf(el);
+    el.innerHTML = entries.map(cardFn).join("");
+    show(section, entries.length > 0);
+    return entries.length;
+  }
+
+  /* Gọi lại khi giá khuyến mãi tải xong để giá luôn mới nhất */
+  function live(paint) {
     paint();
     whenPromotionsReady(paint);
   }
 
-  /* ----- Đã xem gần đây ----- */
-  function mountViewed() {
-    var el = rail("viewed");
-    if (!el || !window.OwniverseRecentlyViewed) return;
-    var shell = shellOf(el);
+  /* ---------- Trang chủ ---------- */
+  function mountHome() {
+    var el = slot("home-for-you");
+    if (el && ready()) {
+      var section = sectionOf(el);
+      live(function () {
+        Promise.all([OwniverseReco.loadSignals(), OwniverseReco.recommendProducts({ limit: 6, excludeViewed: true })])
+          .then(function (res) {
+            var signals = res[0];
+            var personalized = signals.followedNames.size > 0 || signals.viewed.length > 0 || signals.purchased.length > 0;
+            setText(section, "h2", personalized ? "Dành riêng cho bạn" : "Có thể bạn sẽ thích");
+            paintProducts(el, res[1], homeCard);
+          });
+      });
+    }
+
+    var viewed = document.getElementById("recently-viewed-grid");
+    if (viewed && window.OwniverseRecentlyViewed) {
+      OwniverseRecentlyViewed.render({
+        grid: viewed,
+        empty: document.getElementById("recently-viewed-empty"),
+        clearButton: document.querySelector(".recently-viewed__clear")
+      });
+    }
+
+    var artists = document.getElementById("suggested-artist-grid");
+    if (artists && window.OwniverseSuggestedArtists) {
+      var empty = document.getElementById("suggested-artists-empty");
+      OwniverseSuggestedArtists.render(artists, { limit: 4, keepWhenEmpty: true }).then(function (count) {
+        if (empty) empty.hidden = count !== 0;
+      });
+    }
+  }
+
+  /* ---------- Chi tiết sản phẩm ---------- */
+  function mountProductDetail() {
+    var related = slot("pd-related");
     var current = currentProductFromUrl();
-    var onHome = !!(shell && shell.querySelector("[data-reco-empty]"));
-    OwniverseRecentlyViewed.render({
-      grid: el,
-      empty: shell && shell.querySelector("[data-reco-empty]"),
-      clearButton: shell && shell.querySelector("[data-reco-clear]"),
-      excludeId: current ? current.id : null,
-      keepWhenEmpty: onHome            // trang chủ luôn hiện, kèm thông báo rỗng
+    if (!related || !current || !ready()) return;
+
+    live(function () {
+      OwniverseReco.recommendProducts({ context: current, limit: 4, perArtist: 4 }).then(function (entries) {
+        paintProducts(related, entries, detailCard);
+      });
     });
-  }
 
-  /* ----- Trang chi tiết sản phẩm ----- */
-  function mountRelated() {
-    var el = rail("related");
-    if (!el || !window.OwniverseReco) return;
-    var current = currentProductFromUrl();
-    if (!current) return;
-    var shell = shellOf(el);
-    if (shell) shell.hidden = false;
-    OwniverseReco.showSkeleton(el, 4);
-
-    function paint() {
-      OwniverseReco.recommend({ context: current, limit: 8, perArtist: 5 }).then(function (entries) {
-        OwniverseReco.renderRail(el, entries);
+    var viewedEl = slot("pd-viewed");
+    if (viewedEl) {
+      live(function () {
+        var entries = OwniverseRecentlyViewed.get().map(function (item) {
+          var product = getProductById(item.id);
+          return product && String(product.id) !== String(current.id)
+            ? { product: product, reason: OwniverseReco.timeAgo(item.viewedAt) } : null;
+        }).filter(Boolean).slice(0, 4);
+        paintProducts(viewedEl, entries, detailCard);
       });
     }
-    paint();
-    whenPromotionsReady(paint);
+
+    var artistsEl = slot("pd-artists");
+    if (artistsEl && window.OwniverseSuggestedArtists) {
+      OwniverseSuggestedArtists.render(artistsEl, {
+        limit: 4,
+        section: sectionOf(artistsEl),
+        extraProducts: [{ product: current, source: "context" }]
+      });
+    }
   }
 
-  /* ----- Giỏ hàng: gợi ý để đủ miễn phí vận chuyển ----- */
+  /* ---------- Giỏ hàng ---------- */
   function mountCart() {
-    var el = rail("cart");
-    if (!el || !window.OwniverseReco) return;
-    var shell = shellOf(el);
+    var el = slot("cart");
+    if (!el || !ready()) return;
+    var section = sectionOf(el);
     var timer = null;
 
     function paint() {
@@ -119,102 +213,112 @@
       var remaining = Math.max(0, threshold + 1 - subtotal);
       var empty = cart.length === 0;
 
-      // Sản phẩm đắt nhất trong giỏ làm "ngữ cảnh" (cùng nghệ sĩ/loại được cộng điểm)
-      var context = null;
+      var context = null;   // món đắt nhất trong giỏ làm ngữ cảnh
       cart.forEach(function (item) {
         var product = getProductById(item.id);
         if (product && (!context || product.price > context.price)) context = product;
       });
 
       if (empty) {
-        setText(shell, ".reco__eyebrow", "Gợi ý cho bạn");
-        setText(shell, ".reco__title", "Bắt đầu với những món này");
-        setText(shell, ".reco__sub", "Merchandise được yêu thích từ các nghệ sĩ bạn quan tâm.");
+        setText(section, ".cart__suggest-title", "Bắt đầu với những món này");
+        setText(section, ".cart__suggest-note", "Merchandise được yêu thích từ các nghệ sĩ bạn quan tâm.");
       } else if (remaining > 0) {
-        setText(shell, ".reco__eyebrow", "Gần miễn phí vận chuyển");
-        setText(shell, ".reco__title", "Thêm một món để được freeship");
-        setText(shell, ".reco__sub", "Bạn còn thiếu " + money(remaining) + ". Những món dưới đây giúp bạn đạt mốc miễn phí vận chuyển.");
+        setText(section, ".cart__suggest-title", "Thêm một món để được freeship");
+        setText(section, ".cart__suggest-note", "Bạn còn thiếu " + money(remaining) + " để được miễn phí vận chuyển.");
       } else {
-        setText(shell, ".reco__eyebrow", "Mua kèm");
-        setText(shell, ".reco__title", "Hoàn thiện bộ sưu tập của bạn");
-        setText(shell, ".reco__sub", "Giỏ hàng đã đủ điều kiện miễn phí vận chuyển. Thêm vài món hợp gu nhé.");
+        setText(section, ".cart__suggest-title", "Hoàn thiện bộ sưu tập của bạn");
+        setText(section, ".cart__suggest-note", "Giỏ hàng đã đủ điều kiện miễn phí vận chuyển. Thêm vài món hợp gu nhé.");
       }
 
-      OwniverseReco.recommend({
-        context: context,
-        limit: 8,
-        perArtist: 4,
+      OwniverseReco.recommendProducts({
+        context: context, limit: 4, perArtist: 4,
         boost: function (product) {
           if (empty || remaining <= 0) return null;
           if (product.price >= remaining) return { score: 8, reason: "Thêm món này là freeship" };
           if (product.price >= remaining / 2) return { score: 1, reason: "Gần đủ freeship" };
           return null;
         }
-      }).then(function (entries) {
-        OwniverseReco.renderRail(el, entries);
-      });
+      }).then(function (entries) { paintProducts(el, entries, cartRow); });
     }
 
-    function schedule() {
-      clearTimeout(timer);
-      timer = setTimeout(paint, 120);   // gom nhiều lần đổi giỏ liên tiếp
-    }
+    function schedule() { clearTimeout(timer); timer = setTimeout(paint, 120); }
 
-    if (shell) shell.hidden = false;
-    OwniverseReco.showSkeleton(el, 4);
-    paint();
+    el.addEventListener("click", function (event) {
+      var btn = event.target.closest("[data-reco-add]");
+      if (!btn || typeof addToCart !== "function") return;
+      var id = btn.getAttribute("data-reco-add");
+      var product = getProductById(id);
+      if (addToCart(id, 1)) {
+        document.dispatchEvent(new CustomEvent("reco:cart-added", { detail: { id: id } }));
+        if (product && typeof showToast === "function") showToast("Đã thêm “" + product.name + "” vào giỏ hàng");
+      }
+    });
+
+    live(paint);
     document.addEventListener("cart:change", schedule);
     window.addEventListener("storage", function (event) {
       if (event.key === "owniverse_cart" || event.key === null) schedule();
     });
-    whenPromotionsReady(paint);
   }
 
-  /* ----- Sau khi đặt hàng ----- */
-  function mountAfterOrder() {
-    var el = rail("after-order");
-    if (!el || !window.OwniverseReco) return;
-    var shell = shellOf(el);
-    if (shell) shell.hidden = false;
-    OwniverseReco.showSkeleton(el, 4);
-    OwniverseReco.recommend({ limit: 8 }).then(function (entries) {
-      OwniverseReco.renderRail(el, entries);
-    });
+  /* ---------- Sau khi đặt hàng ---------- */
+  var afterOrderDone = null;
+  function afterOrder(order) {
+    var productsEl = slot("order-products");
+    var artistsEl = slot("order-artists");
+    if (!ready() || (!productsEl && !artistsEl)) return;
+    var items = order && Array.isArray(order.items) ? order.items : [];
+    var key = String(order && order.id);
+    if (afterOrderDone === key) return;
+    afterOrderDone = key;
+
+    var ordered = items.map(function (item) { return OwniverseReco.productByName(item.productName); }).filter(Boolean);
+
+    if (artistsEl && window.OwniverseSuggestedArtists) {
+      OwniverseSuggestedArtists.render(artistsEl, {
+        limit: 3,
+        section: sectionOf(artistsEl),
+        extraProducts: ordered.map(function (product) { return { product: product, source: "order" }; })
+      });
+    }
+    if (productsEl) {
+      OwniverseReco.recommendProducts({ limit: 4, perArtist: 2, exclude: ordered.map(function (p) { return p.id; }) })
+        .then(function (entries) { paintProducts(productsEl, entries, orderCard); });
+    }
   }
 
-  /* ----- Nghệ sĩ nên theo dõi (trang chủ) ----- */
-  function mountSuggestedArtists() {
-    var grid = rail("suggested-artists");
-    if (!grid || !window.OwniverseSuggestedArtists) return;
-    var empty = document.querySelector("[data-reco-empty-artists]");
-    OwniverseSuggestedArtists.render(grid, { limit: 4 }).then(function (count) {
-      if (empty) empty.hidden = count !== 0;
-    });
+  /* ---------- Danh sách sản phẩm / nghệ sĩ ---------- */
+  function mountLists() {
+    var products = slot("list-products");
+    if (products && ready()) {
+      live(function () {
+        OwniverseReco.recommendProducts({ limit: 4, excludeViewed: false }).then(function (entries) {
+          paintProducts(products, entries, listCard);
+        });
+      });
+    }
+    var artists = slot("list-artists");
+    if (artists && window.OwniverseSuggestedArtists) {
+      OwniverseSuggestedArtists.render(artists, { limit: 4, section: sectionOf(artists) });
+    }
   }
 
-  /* ----- Nghệ sĩ tương tự (trang chi tiết nghệ sĩ) ----- */
-  function similarArtists(artistId) {
-    var grid = rail("similar-artists");
-    if (!grid || !window.OwniverseSuggestedArtists || artistId == null) return;
-    var shell = shellOf(grid);
-    if (shell) shell.hidden = false;
-    OwniverseSuggestedArtists.render(grid, { like: artistId, limit: 4, hideWhenEmpty: true });
+  /* ---------- Chi tiết nghệ sĩ ---------- */
+  function similarArtists(artist) {
+    var el = slot("ad-artists");
+    if (!el || !artist || !window.OwniverseSuggestedArtists) return;
+    OwniverseSuggestedArtists.render(el, { limit: 4, section: sectionOf(el), excludeIds: [artist.id] });
   }
 
   function init() {
-    mountForYou();
-    mountViewed();
-    mountRelated();
+    mountHome();
+    mountProductDetail();
     mountCart();
-    mountAfterOrder();
-    mountSuggestedArtists();
+    mountLists();
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
 
-  window.OwniverseRecoMount = { similarArtists: similarArtists };
+  window.OwniverseRecoMount = { similarArtists: similarArtists, afterOrder: afterOrder };
 })();

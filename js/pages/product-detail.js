@@ -558,8 +558,8 @@ function renderDetailBox(product) {
 
 // Sản phẩm liên quan: cùng nghệ sĩ (ưu tiên) hoặc cùng danh mục, bỏ sản phẩm đang xem, tối đa 4
 function renderRelatedProducts(current) {
-  const grid = document.querySelector(".product-detail__related-grid");
-  if (!grid) return;
+  const grid = document.querySelector(".product-detail__related-grid:not([data-reco])");
+  if (!grid) return; // lưới gợi ý mới do reco-mount.js phụ trách
 
 
   function score(p) {

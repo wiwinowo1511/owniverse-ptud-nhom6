@@ -1,0 +1,147 @@
+/* ==========================================================================
+   OWNIVERSE - Thẻ "Gợi ý nghệ sĩ để theo dõi" dùng chung
+   Giữ nguyên thiết kế thẻ của mục 11 trong home.css (chỉ bỏ tiền tố .home-page)
+   để mọi trang hiển thị cùng một thẻ. KHÔNG khai báo lưới/khung ở đây:
+   mỗi trang tự đặt lưới, container và breakpoint theo bố cục riêng của trang.
+   ========================================================================== */
+.suggested-artist-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-gray);
+  border-radius: var(--radius-card);
+  background: var(--pure-white);
+  transition: var(--transition);
+}
+
+.suggested-artist-card:hover {
+  border-color: var(--brand-purple);
+  box-shadow: 0 10px 25px rgba(17, 24, 39, 0.07);
+}
+
+.suggested-artist__thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  background: var(--img-frame);
+}
+
+.suggested-artist__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: var(--transition);
+}
+
+.suggested-artist-card:hover .suggested-artist__thumb img {
+  transform: scale(1.04);
+}
+
+.suggested-artist__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--text-muted);
+  font-size: 1.5rem;
+  font-weight: 800;
+  background: var(--img-frame);
+}
+
+.suggested-artist__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+}
+
+.suggested-artist__name {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--bg-black);
+  line-height: 1.4;
+}
+
+.suggested-artist__handle {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--brand-purple);
+  font-weight: 700;
+}
+
+.suggested-artist__genre {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.suggested-artist__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.suggested-artist__view {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.suggested-artist__follow {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+
+.suggested-artist__follow.is-following {
+  background: var(--brand-purple);
+  border-color: var(--brand-purple);
+  color: var(--bg-black);
+}
+
+.suggested-artist__follow.is-following:hover {
+  background: #8b5cf6;
+  border-color: #8b5cf6;
+}
+
+.suggested-artist__loading,
+.suggested-artist__empty {
+  grid-column: 1 / -1;
+  padding: 32px 18px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+  border: 1px dashed var(--border-gray);
+  border-radius: var(--radius-card);
+  background: var(--bg-soft);
+}
+
+/* Lý do gợi ý: "Bạn vừa xem ...", "Cùng thể loại với ..." */
+.suggested-artist__reason {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-secondary, #4B4B5A);
+}
+
+.suggested-artist__reason::before {
+  content: "✦ ";
+  color: var(--brand-purple);
+}

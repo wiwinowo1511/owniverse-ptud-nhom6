@@ -32,6 +32,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="css/pages/artist.css">
+  <link rel="stylesheet" href="css/common/artist-suggest.css">
   <script src="js/common/feedback.js"></script>
   <script src="js/auth/auth.js"></script>
   <script src="js/common/auth-guard.js"></script>
@@ -175,6 +176,13 @@
       </p>
     </section>
 
+    <!-- Gợi ý nghệ sĩ để theo dõi (js/pages/reco-mount.js) -->
+    <section class="artists-section artist-suggest" aria-labelledby="artist-suggest-title" data-reco-section hidden>
+      <h2 class="artist-suggest__title" id="artist-suggest-title">Nghệ sĩ bạn có thể thích</h2>
+      <p class="artist-suggest__desc">Gợi ý từ những sản phẩm bạn đã xem, đã mua và các nghệ sĩ cùng thể loại.</p>
+      <div class="artist-suggest__grid" data-reco="list-artists"></div>
+    </section>
+
   </main>
 
   <!-- ================= FOOTER OWNIVERSE ================= -->
@@ -269,6 +277,11 @@
     </div>
   </footer>
   <script src="js/pages/artist.js"></script>
+  <script src="js/pages/products.js"></script>
+  <script src="js/pages/recently-viewed.js"></script>
+  <script src="js/common/recommendations.js"></script>
+  <script src="js/pages/suggested-artists.js"></script>
+  <script src="js/pages/reco-mount.js"></script>
   <script src="js/common/notifications.js"></script>
   <script src="js/common/global-search.js"></script>
   <script src="js/common/mouse-trail.js"></script>

@@ -1413,3 +1413,37 @@ main:has(> .artists-section) .artist-cta .btn-secondary:hover {
 main:has(> .artists-section)>.search-section[hidden]+.artists-section {
   padding-block-start: clamp(20px, 3vw, 36px);
 }
+
+/* ---------- Gợi ý nghệ sĩ để theo dõi (cùng breakpoint 900px / 600px của trang) ---------- */
+.artist-suggest__title {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--bg-black);
+  margin-bottom: 8px;
+}
+
+.artist-suggest__desc {
+  margin-bottom: 20px;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
+.artist-suggest__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+@media (max-width: 900px) {
+  .artist-suggest__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .artist-suggest__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

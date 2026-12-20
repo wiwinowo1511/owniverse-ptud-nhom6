@@ -80,3 +80,15 @@ Thêm vào trang chủ Owniverse:
 - Gợi ý nghệ sĩ dựa trên sản phẩm đã xem (không chỉ dựa trên follow)
 - Trang "Sản phẩm đã xem" độc lập (`recently-viewed.html`)
 - Hiển thị số lượng follower cho mỗi nghệ sĩ
+
+---
+
+## Mở rộng: gợi ý theo hành vi ở nhiều trang
+
+Lõi gợi ý dùng chung: `js/common/recommendations.js` (chỉ tính toán). Mỗi trang tự hiển thị bằng khung, tiêu đề, thẻ, lưới và breakpoint riêng của trang đó (`js/pages/reco-mount.js` chỉ sinh HTML đúng kiểu thẻ của từng trang).
+
+- **Tín hiệu:** nghệ sĩ đang theo dõi, sản phẩm đã mua (`GET /api/orders`, bỏ đơn đã hủy, nhớ 10 phút trong `sessionStorage`), sản phẩm trong giỏ, sản phẩm đã xem, sản phẩm đang xem / vừa đặt.
+- **Gợi ý sản phẩm:** chấm điểm theo nghệ sĩ theo dõi, nghệ sĩ đã mua/đã xem, cùng nghệ sĩ/loại với sản phẩm đang xem, đang giảm giá; xen kẽ nghệ sĩ; mỗi thẻ có lý do ngắn.
+- **Gợi ý nghệ sĩ để theo dõi:** từ nghệ sĩ của sản phẩm vừa đặt > đã mua > đang xem > trong giỏ > đã xem; sau đó bổ sung nghệ sĩ cùng thể loại. Loại nghệ sĩ đã theo dõi; ẩn với tài khoản `artist`/`admin`.
+- **Vị trí:** Trang chủ (Dành riêng cho bạn, Đã xem gần đây, Gợi ý nghệ sĩ), Danh sách sản phẩm, Chi tiết sản phẩm (cùng nghệ sĩ/loại, đã xem, nghệ sĩ), Giỏ hàng (mua thêm để freeship), Xác nhận đơn hàng (nghệ sĩ nên theo dõi + sản phẩm tiếp theo), Chi tiết nghệ sĩ và Danh sách nghệ sĩ (nghệ sĩ bạn có thể thích).
+- **Endpoint** `GET /api/artists/suggested` (có `?like=` và `?limit=`) vẫn còn ở backend nhưng giao diện hiện tính gợi ý nghệ sĩ ở frontend từ `GET /api/artists`.

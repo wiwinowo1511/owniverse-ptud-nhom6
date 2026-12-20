@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/pages/artist.css">
-  <link rel="stylesheet" href="css/common/recommendations.css">
+  <link rel="stylesheet" href="css/common/artist-suggest.css">
 <script src="js/cart/cart-common.js"></script>
 <script src="js/pages/recently-viewed.js"></script>
 <link rel="stylesheet" href="css/pages/notifications.css">
@@ -332,39 +332,20 @@
       </section>
 
 
-      <!-- Gợi ý: cùng nghệ sĩ/loại + đã xem gần đây (css/common/recommendations.css, js/pages/reco-mount.js) -->
-      <section class="reco reco--embedded" aria-labelledby="related-title" hidden>
-        <div class="reco__inner">
-          <header class="reco__head">
-            <div>
-              <p class="reco__eyebrow">Gợi ý cho bạn</p>
-              <h2 class="reco__title" id="related-title">Có thể bạn cũng thích</h2>
-              <p class="reco__sub">Cùng nghệ sĩ, cùng loại và những món hợp gu của bạn.</p>
-            </div>
-            <div class="reco__tools">
-              <button type="button" class="reco__arrow" data-reco-prev aria-label="Cuộn sang trái" hidden>&#8249;</button>
-              <button type="button" class="reco__arrow" data-reco-next aria-label="Cuộn sang phải" hidden>&#8250;</button>
-            </div>
-          </header>
-          <div class="reco-rail" data-reco="related" aria-busy="true"></div>
-        </div>
+      <!-- Gợi ý theo gu (js/pages/reco-mount.js): dùng lưới và thẻ "sản phẩm liên quan" của trang -->
+      <section aria-labelledby="related-title" data-reco-section hidden>
+        <h2 class="section-title" id="related-title">Có thể bạn cũng thích</h2>
+        <div class="product-detail__related-grid" data-reco="pd-related"></div>
       </section>
 
-      <section class="reco reco--embedded" aria-labelledby="viewed-title" hidden>
-        <div class="reco__inner">
-          <header class="reco__head">
-            <div>
-              <p class="reco__eyebrow">Tiếp tục khám phá</p>
-              <h2 class="reco__title" id="viewed-title">Bạn đã xem gần đây</h2>
-            </div>
-            <div class="reco__tools">
-              <button type="button" class="reco__link" data-reco-clear>Xóa lịch sử</button>
-              <button type="button" class="reco__arrow" data-reco-prev aria-label="Cuộn sang trái" hidden>&#8249;</button>
-              <button type="button" class="reco__arrow" data-reco-next aria-label="Cuộn sang phải" hidden>&#8250;</button>
-            </div>
-          </header>
-          <div class="reco-rail" data-reco="viewed" aria-busy="true"></div>
-        </div>
+      <section aria-labelledby="viewed-title" data-reco-section hidden>
+        <h2 class="section-title" id="viewed-title">Bạn đã xem gần đây</h2>
+        <div class="product-detail__related-grid" data-reco="pd-viewed"></div>
+      </section>
+
+      <section aria-labelledby="artists-title" data-reco-section hidden>
+        <h2 class="section-title" id="artists-title">Nghệ sĩ bạn có thể thích</h2>
+        <div class="product-detail__related-grid product-detail__artist-grid" data-reco="pd-artists"></div>
       </section>
       </div><!-- /#product-content -->
     </div>
@@ -377,6 +358,7 @@
 <script src="js/pages/wishlist.js"></script>
 <script src="js/pages/product-detail.js"></script>
 <script src="js/common/recommendations.js"></script>
+<script src="js/pages/suggested-artists.js"></script>
 <script src="js/pages/reco-mount.js"></script>
 
 <link rel="stylesheet" href="css/chuanFooter.css">

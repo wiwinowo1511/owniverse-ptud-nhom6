@@ -147,6 +147,22 @@
   box-shadow: 0 8px 26px rgba(124, 58, 237, .23);
 }
 
+.cart-theme .cart__suggest-title {
+  color: #f3eeff;
+}
+
+.cart-theme .cart__suggest-note {
+  color: #c3b8ec;
+}
+
+.cart-theme .cart__suggest-list {
+  border-top: 0;
+}
+
+.cart-theme .cart__suggest-reason {
+  color: #d8b4fe;
+}
+
 .cart-theme .cart__btn--outline {
   border-color: rgba(192, 132, 252, .38);
   background: rgba(139, 92, 246, .1);
@@ -697,6 +713,10 @@
 @media (min-width: 600px) {
   .cart-theme .cart__item {
     grid-template-columns: 112px minmax(0, 1fr) auto 120px auto;
+  }
+
+  .cart-theme .cart__suggest-item {
+    grid-template-columns: 112px minmax(0, 1fr) 160px;
   }
 
   .cart-theme .cart__item-remove {

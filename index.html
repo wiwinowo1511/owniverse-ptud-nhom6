@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="css/chuanFooter.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/pages/home.css">
-  <link rel="stylesheet" href="css/common/recommendations.css">
+  <link rel="stylesheet" href="css/common/artist-suggest.css">
   <link rel="stylesheet" href="css/pages/adv-index.css">
   <link rel="stylesheet" href="css/pages/news.css">
   <link rel="stylesheet" href="css/pages/notifications.css">
@@ -231,55 +231,51 @@
       </div>
     </section>
 
-    <!-- GỢI Ý SẢN PHẨM / ĐÃ XEM / NGHỆ SĨ (css/common/recommendations.css, js/pages/reco-mount.js) -->
-    <section class="reco" data-reco-section="for-you" aria-labelledby="reco-foryou-title" hidden>
-      <div class="reco__inner">
-        <header class="reco__head">
-          <div>
-            <p class="reco__eyebrow">Gợi ý cho bạn</p>
-            <h2 class="reco__title" id="reco-foryou-title">Có thể bạn sẽ thích</h2>
-            <p class="reco__sub">Đang chọn lọc sản phẩm phù hợp với bạn...</p>
-          </div>
-          <div class="reco__tools">
-            <button type="button" class="reco__arrow" data-reco-prev aria-label="Cuộn sang trái" hidden>&#8249;</button>
-            <button type="button" class="reco__arrow" data-reco-next aria-label="Cuộn sang phải" hidden>&#8250;</button>
-          </div>
+    <!-- DÀNH RIÊNG CHO BẠN (gợi ý theo gu: js/pages/reco-mount.js) -->
+    <section class="index-section home-for-you" data-reco-section aria-labelledby="for-you-title" hidden>
+      <div class="container">
+        <header class="home-section-heading">
+          <h2 id="for-you-title">Dành riêng cho bạn</h2>
+          <a href="products.html">
+            Xem tất cả <span aria-hidden="true">→</span>
+          </a>
         </header>
-        <div class="reco-rail" data-reco="for-you" aria-busy="true"></div>
-        
+
+        <div class="home-featured-grid" data-reco="home-for-you"></div>
       </div>
     </section>
 
-    <section class="reco" data-reco-section="viewed" aria-labelledby="reco-viewed-title">
-      <div class="reco__inner">
-        <header class="reco__head">
-          <div>
-            <p class="reco__eyebrow">Tiếp tục khám phá</p>
-            <h2 class="reco__title" id="reco-viewed-title">Sản phẩm bạn đã xem gần đây</h2>
-            <p class="reco__sub">Quay lại những món bạn đang quan tâm.</p>
-          </div>
-          <div class="reco__tools">
-            <button type="button" class="reco__link" data-reco-clear>Xóa lịch sử</button><button type="button" class="reco__arrow" data-reco-prev aria-label="Cuộn sang trái" hidden>&#8249;</button>
-            <button type="button" class="reco__arrow" data-reco-next aria-label="Cuộn sang phải" hidden>&#8250;</button>
-          </div>
+    <!-- SẢN PHẨM ĐÃ XEM GẦN ĐÂY -->
+    <section class="index-section home-recently-viewed" aria-labelledby="recently-viewed-title">
+      <div class="container">
+        <header class="home-section-heading">
+          <h2 id="recently-viewed-title">Sản phẩm bạn đã xem gần đây</h2>
+          <button type="button" class="btn btn--secondary recently-viewed__clear">Xóa lịch sử</button>
         </header>
-        <div class="reco-rail" data-reco="viewed" aria-busy="true"></div>
-        <div class="reco__empty" data-reco-empty hidden><p>Bạn chưa xem sản phẩm nào gần đây. Hãy khám phá merchandise của nghệ sĩ yêu thích!</p></div>
+
+        <div class="home-recently-viewed-grid" id="recently-viewed-grid"></div>
+
+        <div id="recently-viewed-empty" class="recently-viewed__empty" hidden>
+          <p>Bạn chưa xem sản phẩm nào gần đây. Hãy khám phá merchandise của nghệ sĩ yêu thích!</p>
+        </div>
       </div>
     </section>
 
-    <section class="reco" data-reco-section="artists" aria-labelledby="reco-artists-title">
-      <div class="reco__inner">
-        <header class="reco__head">
-          <div>
-            <p class="reco__eyebrow">Kết nối</p>
-            <h2 class="reco__title" id="reco-artists-title">Gợi ý nghệ sĩ cho bạn</h2>
-            <p class="reco__sub">Theo dõi để vào cộng đồng, nhận tin mới và không bỏ lỡ bộ sưu tập mới.</p>
-          </div>
-          <div class="reco__tools"><a class="reco__link" href="artist.html">Xem tất cả nghệ sĩ →</a></div>
+    <!-- GỢI Ý NGHỆ SĨ CHO BẠN (từ sản phẩm đã mua/xem) -->
+    <section class="index-section home-suggested-artists" aria-labelledby="suggested-artists-title">
+      <div class="container">
+        <header class="home-section-heading">
+          <h2 id="suggested-artists-title">Gợi ý nghệ sĩ cho bạn</h2>
+          <a href="artist.html">
+            Xem tất cả <span aria-hidden="true">→</span>
+          </a>
         </header>
-        <div data-reco="suggested-artists"></div>
-        <div class="reco__empty" data-reco-empty-artists hidden><p>Hiện chưa có gợi ý nghệ sĩ phù hợp. Hãy đăng nhập để nhận gợi ý cá nhân hóa.</p></div>
+
+        <div class="home-suggested-artist-grid" id="suggested-artist-grid"></div>
+
+        <div id="suggested-artists-empty" class="suggested-artists__empty" hidden>
+          <p>Hiện chưa có gợi ý nghệ sĩ. Hãy đăng nhập để nhận gợi ý cá nhân hóa.</p>
+        </div>
       </div>
     </section>
 

@@ -118,6 +118,8 @@
     }
 
     function renderOrder(order) {
+      // Gợi ý theo dõi nghệ sĩ / sản phẩm tiếp theo dựa trên các món vừa đặt
+      if (window.OwniverseRecoMount) window.OwniverseRecoMount.afterOrder(order);
       orderCode = String(order.code || "");
       const items = Array.isArray(order.items) ? order.items : [];
       setText("order-code", orderCode);

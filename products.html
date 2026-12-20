@@ -34,7 +34,6 @@
   <link rel="stylesheet" href="css/chuanFooter.css">
   <!-- CSS riêng trang Products -->
   <link rel="stylesheet" href="css/pages/products.css">
-  <link rel="stylesheet" href="css/common/recommendations.css">
   <!-- CSS dùng chung của giỏ hàng: toast + huy hiệu số lượng -->
   <script src="js/cart/cart-common.js"></script>
   <link rel="stylesheet" href="css/pages/notifications.css">
@@ -421,6 +420,12 @@
             <ul class="products-pagination_list"></ul>
           </nav>
 
+          <!-- Gợi ý theo gu (js/pages/reco-mount.js): dùng lưới và thẻ của danh sách sản phẩm -->
+          <section class="products-reco" aria-labelledby="products-reco-title" data-reco-section hidden>
+            <h2 class="products-reco_title" id="products-reco-title">Có thể bạn sẽ thích</h2>
+            <ul class="products-grid" data-reco="list-products"></ul>
+          </section>
+
         </div>
       </div>
     </section>
@@ -442,24 +447,6 @@
           <img class="products-cta_img" src="images/products/rhea-san-pham-moi-01.png" alt="Album mới của Owniverse"
             loading="lazy">
         </div>
-      </div>
-    </section>
-
-    <!-- Gợi ý theo gu (css/common/recommendations.css, js/pages/reco-mount.js) -->
-    <section class="reco" aria-labelledby="reco-products-title" hidden>
-      <div class="reco__inner">
-        <header class="reco__head">
-          <div>
-            <p class="reco__eyebrow">Gợi ý cho bạn</p>
-            <h2 class="reco__title" id="reco-products-title">Có thể bạn sẽ thích</h2>
-            <p class="reco__sub"></p>
-          </div>
-          <div class="reco__tools">
-            <button type="button" class="reco__arrow" data-reco-prev aria-label="Cuộn sang trái" hidden>&#8249;</button>
-            <button type="button" class="reco__arrow" data-reco-next aria-label="Cuộn sang phải" hidden>&#8250;</button>
-          </div>
-        </header>
-        <div class="reco-rail" data-reco="for-you" aria-busy="true"></div>
       </div>
     </section>
 

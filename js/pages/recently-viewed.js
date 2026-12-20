@@ -60,8 +60,8 @@
       });
   }
 
-  // Thẻ dự phòng khi chưa nạp recommendations.js
-  function fallbackCardHtml(product) {
+  // Thẻ sản phẩm đã xem (kiểu thẻ có sẵn trong home.css)
+  function cardHtml(product) {
     const url = typeof getProductDetailUrl === "function"
       ? getProductDetailUrl(product.id)
       : "product-detail.html?id=" + encodeURIComponent(product.id);
@@ -81,8 +81,7 @@
 
   /**
    * Hiển thị sản phẩm đã xem.
-   * options: { grid, empty, clearButton, excludeId, keepWhenEmpty }
-   * Có OwniverseReco -> dùng thẻ/dải cuộn dùng chung; không -> thẻ dự phòng.
+   * options: { grid, empty, clearButton, excludeId }
    */
   function renderRecentlyViewed(options) {
     const grid = options && options.grid;
@@ -94,14 +93,8 @@
       const entries = resolveEntries(options.excludeId);
       const hasItems = entries.length > 0;
 
-      if (window.OwniverseReco) {
-        window.OwniverseReco.renderRail(grid, entries.map(function (entry) {
-          return { product: entry.product, reason: window.OwniverseReco.timeAgo(entry.item.viewedAt) };
-        }), { keepWhenEmpty: options.keepWhenEmpty });
-      } else {
-        grid.style.display = hasItems ? "" : "none";
-        grid.innerHTML = hasItems ? entries.map(function (entry) { return fallbackCardHtml(entry.product); }).join("") : "";
-      }
+      grid.style.display = hasItems ? "" : "none";
+      grid.innerHTML = hasItems ? entries.map(function (entry) { return cardHtml(entry.product); }).join("") : "";
       if (empty) empty.hidden = hasItems;
       if (clearButton) clearButton.style.display = hasItems ? "" : "none";
     }

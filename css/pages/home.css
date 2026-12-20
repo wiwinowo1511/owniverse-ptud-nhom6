@@ -785,6 +785,14 @@
   overflow-wrap: anywhere;
 }
 
+.home-page .home-featured-grid .product-card__reason {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #6D28D9;
+}
+
 .home-page .home-featured-grid .product-card__button {
   align-self: flex-start;
   padding-inline: 0;

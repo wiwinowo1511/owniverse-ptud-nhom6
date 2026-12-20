@@ -374,6 +374,42 @@
   color: var(--ct-text);
 }
 
+/* 6b. Gợi ý mua thêm dưới danh sách sản phẩm (dùng lại dòng .cart__item) */
+.cart__suggest {
+  margin-top: clamp(28px, 4vw, 44px);
+}
+
+.cart__suggest-title {
+  margin-bottom: 6px;
+  font-family: var(--ct-font-heading);
+  font-size: clamp(18px, 2.2vw, 22px);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ct-text);
+}
+
+.cart__suggest-note {
+  margin-bottom: 14px;
+  font-family: var(--ct-font-body);
+  font-size: 14px;
+  color: var(--ct-text-muted);
+}
+
+.cart__suggest-list {
+  border-top: 1px solid var(--ct-border);
+}
+
+.cart__suggest-item {
+  grid-template-columns: 96px minmax(0, 1fr) 160px;
+}
+
+.cart__suggest-reason {
+  font-family: var(--ct-font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: #6D28D9;
+}
+
 /* 7. Trạng thái giỏ hàng trống */
 .cart__empty {
   display: flex;
@@ -454,6 +490,19 @@
 }
 
 @media (max-width: 599px) {
+  .cart__suggest-item {
+    grid-template-columns: 80px minmax(0, 1fr);
+    grid-template-areas:
+      "media info"
+      "media add";
+  }
+
+  .cart__suggest-item .cart__suggest-add {
+    grid-area: add;
+    justify-self: start;
+    width: auto;
+  }
+
   .cart__item {
     grid-template-columns: 80px minmax(0, 1fr) auto;
     grid-template-areas:

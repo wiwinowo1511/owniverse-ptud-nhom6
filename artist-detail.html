@@ -36,7 +36,7 @@
 
     <!-- CSS riêng -->
     <link rel="stylesheet" href="css/pages/artist-detail.css">
-    <link rel="stylesheet" href="css/common/recommendations.css">
+    <link rel="stylesheet" href="css/common/artist-suggest.css">
     <script src="js/common/feedback.js"></script>
     <script src="js/auth/artist-demo.js"></script>
     <script src="js/auth/auth.js"></script>
@@ -451,19 +451,30 @@
 
         </section>
 
-        <!-- Nghệ sĩ tương tự (css/common/recommendations.css, js/pages/reco-mount.js) -->
-        <section class="reco" aria-labelledby="reco-similar-title" hidden>
-            <div class="reco__inner">
-                <header class="reco__head">
-                    <div>
-                        <p class="reco__eyebrow">Khám phá thêm</p>
-                        <h2 class="reco__title" id="reco-similar-title">Nghệ sĩ tương tự</h2>
-                        <p class="reco__sub">Cùng gu âm nhạc với nghệ sĩ này và có thể bạn sẽ thích.</p>
-                    </div>
-                    <div class="reco__tools"><a class="reco__link" href="artist.html">Xem tất cả nghệ sĩ →</a></div>
-                </header>
-                <div data-reco="similar-artists"></div>
+        <!-- GỢI Ý NGHỆ SĨ (js/pages/reco-mount.js): cùng khung với mục Merchandise -->
+        <section class="artist-detail-section container"
+                 aria-labelledby="artist-suggest-title"
+                 data-reco-section hidden>
+
+            <div class="artist-detail-section-header">
+                <div>
+                    <h2 class="artist-detail-section-title"
+                        id="artist-suggest-title">
+                        NGHỆ SĨ BẠN CÓ THỂ THÍCH
+                    </h2>
+
+                    <p class="artist-detail-section-desc">
+                        Gợi ý từ những sản phẩm bạn đã xem, đã mua và các nghệ sĩ cùng thể loại.
+                    </p>
+                </div>
+
+                <a href="artist.html" class="artist-detail-view-all">
+                    Xem tất cả nghệ sĩ →
+                </a>
             </div>
+
+            <div class="artist-detail-suggest-grid" data-reco="ad-artists"></div>
+
         </section>
 
     </main>
@@ -629,6 +640,8 @@
 
     <!-- ================= JAVASCRIPT ================= -->
     <script src="js/pages/products.js" defer></script>
+<script src="js/pages/recently-viewed.js" defer></script>
+<script src="js/common/recommendations.js" defer></script>
 <script src="js/pages/suggested-artists.js" defer></script>
 <script src="js/pages/reco-mount.js" defer></script>
 <script src="js/pages/artist-detail.js" defer></script>
