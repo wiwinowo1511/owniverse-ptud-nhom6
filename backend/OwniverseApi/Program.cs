@@ -28,8 +28,6 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
-using Dapper;
 using Microsoft.AspNetCore.Identity;
 using Npgsql;
 
@@ -433,60 +431,11 @@ void RemoveSessionsOf(int userId)
         sessions.TryRemove(item.Key, out _);
 }
 
-// Hồ sơ nghệ sĩ gắn với tài khoản đang đăng nhập (null nếu không có) - truy vấn trực tiếp PostgreSQL
-async Task<Artist?> GetMyArtist(HttpContext ctx)
+// Hồ sơ nghệ sĩ gắn với tài khoản đang đăng nhập (null nếu không có)
+Artist? GetMyArtist(HttpContext ctx)
 {
     var user = GetCurrentUser(ctx);
-    if (user is null) return null;
-
-    var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-
-    await using var conn = new Npgsql.NpgsqlConnection(connectionString);
-    await conn.OpenAsync(ctx.RequestAborted);
-
-    var row = await conn.QuerySingleOrDefaultAsync<dynamic>(new CommandDefinition(
-        """
-        SELECT a."artistid" AS Id, a."userid" AS UserId, a."slug" AS Slug, a."name" AS Name,
-               COALESCE(a."style", '') AS Genre, COALESCE(a."bio", '') AS Description,
-               COALESCE(a."coverurl", '') AS Cover, COALESCE(a."avatarurl", '') AS Avatar,
-               LOWER(a."status") AS Status,
-               d."datajson" AS DataJson, a."profiledatajson" AS ProfileDataJson
-        FROM public.artists a
-        LEFT JOIN public.artistapidata d ON d."artistid" = a."artistid"
-        WHERE a."userid" = @UserId
-        """, new { UserId = user.Id }, cancellationToken: ctx.RequestAborted));
-
-    if (row is null) return null;
-
-    var artist = new Artist();
-    string? json = row.DataJson ?? row.ProfileDataJson;
-    if (json is not null)
-    {
-        try { artist = JsonSerializer.Deserialize<Artist>(json, jsonOptions) ?? artist; }
-        catch { /* keep defaults */ }
-    }
-
-    artist.Id = row.Id;
-    artist.UserId = row.UserId;
-    artist.Slug = row.Slug;
-    artist.Name = row.Name;
-    artist.Genre = row.Genre;
-    artist.Description = row.Description;
-    artist.Cover = row.Cover;
-    artist.Avatar = row.Avatar;
-    artist.Status = row.Status;
-
-    var events = await conn.QueryAsync<ArtistActivity>(new CommandDefinition(
-        """
-        SELECT "title" AS Title, "type" AS Type, "datelabel" AS Date,
-               "status" AS Status, "description" AS Description
-        FROM public.artistevents
-        WHERE "artistid" = @ArtistId
-        ORDER BY "sortorder", "eventid"
-        """, new { ArtistId = artist.Id }, cancellationToken: ctx.RequestAborted));
-    artist.Activities = events.ToList();
-
-    return artist;
+    return user is null ? null : artists.FirstOrDefault(a => a.UserId == user.Id);
 }
 
 // Không bao giờ trả mật khẩu về cho frontend
@@ -1400,11 +1349,11 @@ app.MapGet("/api/artists", () =>
 });
 
 // Hồ sơ nghệ sĩ của tài khoản đang đăng nhập (chỉ tài khoản có vai trò artist)
-app.MapGet("/api/artists/me", async Task<IResult> (HttpContext ctx) =>
+app.MapGet("/api/artists/me", IResult (HttpContext ctx) =>
 {
     if (CheckRole(ctx, Roles.Artist) is { } denied) return denied;
 
-    var artist = await GetMyArtist(ctx);
+    var artist = GetMyArtist(ctx);
     return artist is null
         ? Msg(404, "Tài khoản chưa được liên kết với hồ sơ nghệ sĩ nào")
         : Results.Ok(artist);
@@ -1416,7 +1365,7 @@ app.MapPut("/api/artists/me", async Task<IResult> (HttpContext ctx, ArtistSelfUp
 {
     if (CheckRole(ctx, Roles.Artist) is { } denied) return denied;
 
-    var artist = await GetMyArtist(ctx);
+    var artist = GetMyArtist(ctx);
     if (artist is null) return Msg(404, "Tài khoản chưa được liên kết với hồ sơ nghệ sĩ nào");
 
     if (req.Name is { Length: > 100 } || req.RealName is { Length: > 150 } ||
@@ -1496,10 +1445,10 @@ app.MapPut("/api/artists/me", async Task<IResult> (HttpContext ctx, ArtistSelfUp
     return Results.Ok(artist);
 });
 
-app.MapGet("/api/artists/me/events", async Task<IResult> (HttpContext ctx) =>
+app.MapGet("/api/artists/me/events", IResult (HttpContext ctx) =>
 {
     if (CheckRole(ctx, Roles.Artist) is { } denied) return denied;
-    var artist = await GetMyArtist(ctx);
+    var artist = GetMyArtist(ctx);
     return artist is null ? Msg(404, "Tài khoản chưa được liên kết với hồ sơ nghệ sĩ nào")
         : Results.Ok(artist.Activities.Select((activity, index) => ToArtistEvent(artist, activity, index)).ToList());
 });

@@ -198,6 +198,8 @@ async function logoutAndWait() {
         }
     }
     clearSession();
+    // Tự động về trang đăng nhập sau khi xóa phiên, không cần reload thủ công
+    window.location.href = new URL(LOGIN_PAGE, window.location.origin + "/").href;
 }
 
 async function confirmOwniverseLogout(loginDestination = LOGIN_PAGE, confirmLogout = message => window.confirm(message)) {
