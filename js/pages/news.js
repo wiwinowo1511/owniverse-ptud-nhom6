@@ -762,8 +762,9 @@
         }
     }
 
-    function init() {
-        includePartial('header-placeholder', 'chuanHeader.html');
+    async function init() {
+        await includePartial('header-placeholder', 'chuanHeader.html');
+        if (typeof ensureCartBadge === 'function') ensureCartBadge();
         includePartial('footer-placeholder', 'chuanFooter.html');
         bindEvents();
         setupReadingProgress();

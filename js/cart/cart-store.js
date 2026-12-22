@@ -200,7 +200,6 @@ function showToast(message) {
 function ensureCartBadge() {
   document.querySelectorAll('.site-header__action[href="' + CART_PAGE + '"]').forEach(function (link) {
     link.setAttribute("aria-label", "Giỏ hàng");
-    link.title = "Giỏ hàng";
 
     // Giữ chỉ icon, ẩn chữ kèm theo (nếu có) bằng cách bọc vào span .site-header__cart-label
     Array.from(link.childNodes).forEach(function (node) {
