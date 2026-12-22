@@ -15,6 +15,10 @@
       .replace(/'/g, "&#39;");
   }
 
+  const FALLBACK_HANDLES = {
+    kairo: "@kairo.official"
+  };
+
   function loggedIn() {
     return typeof isLoggedIn === "function" && isLoggedIn();
   }
@@ -30,7 +34,7 @@
     const artist = entry.artist;
     const id = escapeText(artist.id);
     const name = escapeText(artist.name || "Nghệ sĩ");
-    const handle = escapeText(artist.handle || "");
+    const handle = escapeText(artist.handle || FALLBACK_HANDLES[String(artist.slug || "").toLowerCase()] || "");
     const genre = escapeText(artist.genre || "");
     const avatar = escapeText(encodeURI(artist.avatar || artist.cover || ""));
     const profileKey = encodeURIComponent(artist.slug || artist.id);
